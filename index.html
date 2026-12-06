@@ -855,7 +855,7 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
   }
 
   /* ป้ายรหัส + ราคา เต็มความกว้างกระดาษ */
-  function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4 } = {}) {
+  function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4, codeFrac = .58, priceFrac = .34 } = {}) {
     const H = Math.round(lengthMm * dpmm), cv = document.createElement('canvas'); cv.width = DOTS; cv.height = H;
     const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
     const iw = DOTS - pad * 2, ih = H - pad * 2;
@@ -866,7 +866,7 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
       const a2 = m.actualBoundingBoxAscent || fs * .72, d2 = m.actualBoundingBoxDescent || 0, wNow = m.width;
       x.save(); x.translate(DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2); x.scale(iw / wNow, 1); x.textAlign = 'center'; x.fillText(txt, 0, 0); x.restore();
     };
-    if (priceText) { const gap = ih * .08, ch = ih * .58, ph = ih - ch - gap; draw(code, pad, ch, 900); draw(priceText, pad + ch + gap, ph, 700); }
+    if (priceText) { const gap = ih * .08, ch = ih * codeFrac, ph = ih * priceFrac, top = pad + Math.max(0, (ih - ch - gap - ph) / 2); draw(code, top, ch, 900); draw(priceText, top + ch + gap, ph, 700); }
     else draw(code, pad, ih, 900);
     return cv;
   }
@@ -1641,7 +1641,7 @@ setInterval(()=>{const t=$('#t-tag');if(t&&!t.classList.contains('hide')&&ppCfg.
 if(PG&&PG.UsbLink.supported()){navigator.usb.addEventListener('connect',e=>{if(e.device.vendorId===PG.VID&&e.device.productId===PG.PID&&!ppDev)ppAttach(new PG.UsbLink(e.device))});
   navigator.usb.addEventListener('disconnect',e=>{if(ppDev&&ppDev.link.dev===e.device){ppDev.dead=true;ppDev=null;ppConnUI('off','ถอดสาย USB แล้ว','เสียบใหม่เพื่อเชื่อมต่ออัตโนมัติ')}})}
 const PP_DPMM=320/45;/* วัดจากเครื่องจริง: 320 จุด = 45 มม. */
-const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len,dpmm:PP_DPMM,pad:Math.round(2*PP_DPMM)});
+const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len,dpmm:PP_DPMM,pad:Math.round(2*PP_DPMM),codeFrac:.29,priceFrac:.34});
 async function ppSend(codes,p){
   if(ppDev){$('#ppPrint').disabled=true;$('#ppTest').disabled=true;let i=0;
     try{for(const c of codes){i++;$('#ppDevInfo').textContent=`กำลังพิมพ์ ${i}/${codes.length}: ${c}`;await ppDev.printRows(PG.rowsFromCanvas(ppCanvas(c,p)),{density:ppCfg.density||80,feed:Math.round((ppCfg.feedMm||18)*PP_DPMM)})}

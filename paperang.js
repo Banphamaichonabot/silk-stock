@@ -219,7 +219,7 @@
   }
 
   /* ป้ายรหัส + ราคา เต็มความกว้างกระดาษ */
-  function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4 } = {}) {
+  function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4, codeFrac = .58, priceFrac = .34 } = {}) {
     const H = Math.round(lengthMm * dpmm), cv = document.createElement('canvas'); cv.width = DOTS; cv.height = H;
     const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
     const iw = DOTS - pad * 2, ih = H - pad * 2;
@@ -230,7 +230,7 @@
       const a2 = m.actualBoundingBoxAscent || fs * .72, d2 = m.actualBoundingBoxDescent || 0, wNow = m.width;
       x.save(); x.translate(DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2); x.scale(iw / wNow, 1); x.textAlign = 'center'; x.fillText(txt, 0, 0); x.restore();
     };
-    if (priceText) { const gap = ih * .08, ch = ih * .58, ph = ih - ch - gap; draw(code, pad, ch, 900); draw(priceText, pad + ch + gap, ph, 700); }
+    if (priceText) { const gap = ih * .08, ch = ih * codeFrac, ph = ih * priceFrac, top = pad + Math.max(0, (ih - ch - gap - ph) / 2); draw(code, top, ch, 900); draw(priceText, top + ch + gap, ph, 700); }
     else draw(code, pad, ih, 900);
     return cv;
   }
