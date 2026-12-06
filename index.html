@@ -925,8 +925,9 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
       tf = g.tf;
       try { await tf.setBackend('webgl'); } catch (_) {}
       await tf.ready();
-      meta = await (await fetch('models/current.json', { cache: 'no-cache' })).json();
-      model = await tf.loadLayersModel(meta.url);
+      const BASE = g.SILK_MODEL_BASE || '';
+      meta = await (await fetch(BASE + 'models/current.json', { cache: 'no-cache' })).json();
+      model = await tf.loadLayersModel(BASE + meta.url);
       base = model.layers.find(l => /mobilenet/i.test(l.name) && l.getClassName() !== 'InputLayer');
       tf.tidy(() => { model.predict(tf.zeros([1, meta.size, meta.size, 3])); });
     })().catch(e => { loading = null; throw e; });
@@ -999,7 +1000,7 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
   function setMemory(rows) { const tag = 'v' + (meta ? meta.version : 1); mem = (rows || []).filter(r => r && r.emb && r.pattern && (!r.model || r.model === tag)).map(r => ({ pattern: r.pattern, item: r.item_id, v: b64ToEmb(r.emb) })); }
   function remember(pattern, emb, item) { mem = mem.filter(m => !(item && m.item === item)); mem.unshift({ pattern, item, v: emb }); }
 
-  g.SilkPattern = { tag: () => 'v' + (meta ? meta.version : 1), ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
+  g.SilkPattern = { tensorFrom: (img) => tensorFrom(img), toImage, tag: () => 'v' + (meta ? meta.version : 1), ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
 })(window);
 
 </script>
