@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทดสอบเครื่องพิมพ์ P1</title>
+<style>body{font:15px system-ui,sans-serif;margin:20px;max-width:900px}button{font-size:16px;padding:12px 16px;margin:4px;border-radius:10px;border:1px solid #999;cursor:pointer}#log{white-space:pre-wrap;background:#111;color:#9f9;padding:12px;border-radius:8px;font:12px/1.5 ui-monospace,monospace;min-height:300px}</style>
+</head><body>
+<h2>ทดสอบเครื่องพิมพ์ Paperang P1</h2>
+<p>เปิดเครื่อง P1 เสียบสาย แล้วกดปุ่ม</p>
+<button id="ser">1. เชื่อมผ่านพอร์ต COM / บลูทูธ</button>
+<button id="usb">2. เชื่อมผ่าน USB (WebUSB)</button>
+<button id="pr">พิมพ์ป้าย TEST</button>
+<button id="raw">ส่งคำสั่งดิบ (ดูว่าเครื่องตอบไหม)</button>
+<div id="log"></div>
+<script src="paperang.js"></script>
+<script>
+const L=(...a)=>{const s=a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ');document.getElementById('log').textContent+=new Date().toLocaleTimeString()+'  '+s+'\n';console.log('[P1]',s)};
+window.onerror=(m)=>L('ERROR',m);
+const PG=window.PaperangP1;let dev=null,lastLink=null;
+L('serial:',!!navigator.serial,'usb:',!!navigator.usb,'UA:',navigator.userAgent);
+(async()=>{try{if(navigator.serial){const p=await navigator.serial.getPorts();L('พอร์ตที่เคยอนุญาต:',p.map(x=>x.getInfo()))}if(navigator.usb){const d=await navigator.usb.getDevices();L('USB ที่เคยอนุญาต:',d.map(x=>({vid:x.vendorId.toString(16),pid:x.productId.toString(16),name:x.productName})))}}catch(e){L('list err',e.message)}})();
+function wrap(link){const od=link.onData;return link}
+async function tryConnect(link,opts){dev=new PG.P1(link);const orig=link.onData;link.onData=d=>{L('<= ได้รับ',Array.from(d).map(b=>b.toString(16).padStart(2,'0')).join(' ').slice(0,120));orig(d)};
+  const ow=link.write.bind(link);link.write=b=>{L('=> ส่ง',Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join(' ').slice(0,90));return ow(b)};
+  const info=await dev.connect(opts);L('เชื่อมต่อสำเร็จ',info);return info}
+document.getElementById('ser').onclick=async()=>{try{const port=await navigator.serial.requestPort();L('เลือกพอร์ต',port.getInfo());const link=new PG.SerialLink(port);lastLink=link;
+  for(const pre of [false,true]){try{L('ลองเชื่อม preamble=',pre);await tryConnect(link,{preamble:pre,firstTimeout:2500});return}catch(e){L('ไม่สำเร็จ:',e.message);try{await link.close()}catch(_){}}}
+  for(const baud of [9600,57600,230400]){try{L('ลอง baud',baud);link.open=async function(){if(this.port.readable){try{await this.port.close()}catch(_){}}await this.port.open({baudRate:baud});this.writer=this.port.writable.getWriter();this.reader=this.port.readable.getReader();this.alive=true;this._loop()};await tryConnect(link,{preamble:true,firstTimeout:2500});return}catch(e){L('ไม่สำเร็จ:',e.message);try{await link.close()}catch(_){}}}
+ }catch(e){L('ERROR',e.name,e.message)}};
+document.getElementById('usb').onclick=async()=>{try{let d;try{d=await navigator.usb.requestDevice({filters:[{vendorId:PG.VID,productId:PG.PID}]})}catch(e){L('ไม่เจอ VID 4348 PID 5584, เปิดรายการทั้งหมด');d=await navigator.usb.requestDevice({filters:[]})}
+  L('เลือก USB',{vid:d.vendorId.toString(16),pid:d.productId.toString(16),name:d.productName,cls:d.deviceClass});
+  try{await d.open();L('open ok');if(!d.configuration)await d.selectConfiguration(1);L('interfaces',d.configuration.interfaces.map(i=>({n:i.interfaceNumber,cls:i.alternate.interfaceClass,ep:i.alternate.endpoints.map(e=>e.direction+e.endpointNumber)})));await d.close()}catch(e){L('USB open ERROR',e.name,e.message)}
+  const link=new PG.UsbLink(d);lastLink=link;await tryConnect(link,{})}catch(e){L('ERROR',e.name,e.message)}};
+document.getElementById('pr').onclick=async()=>{if(!dev){L('ยังไม่ได้เชื่อมต่อ');return}try{L('กำลังพิมพ์...');await dev.printRows(PG.rowsFromCanvas(PG.labelCanvas('TEST','1,234.-',{lengthMm:40})),{density:80,feed:24});L('พิมพ์เสร็จ')}catch(e){L('ERROR',e.message)}};
+document.getElementById('raw').onclick=async()=>{try{const port=await navigator.serial.requestPort();await port.open({baudRate:115200});const r=port.readable.getReader(),w=port.writable.getWriter();
+  (async()=>{try{for(;;){const{value,done}=await r.read();if(done)break;L('<= ดิบ',Array.from(value).map(b=>b.toString(16).padStart(2,'0')).join(' '))}}catch(e){L('read end',e.message)}})();
+  await w.write(Uint8Array.from([0xba,0xdc,0xfe,0x00,0xc0,0x03,0x00,0x00,0x0a,0x00]));L('=> preamble');await new Promise(r=>setTimeout(r,300));await w.write(PG.build(0x0115));L('=> query version');
+  await new Promise(r=>setTimeout(r,500));const h=x=>Uint8Array.from(x.match(/../g).map(b=>parseInt(b,16)));await w.write(h('02040001000046895e9e03'));L('=> gen1 get version');await new Promise(r=>setTimeout(r,500));await w.write(h('0218000400219576351cdf442103'));L('=> gen2 handshake');
+  setTimeout(async()=>{L('จบการทดสอบดิบ');try{r.cancel();r.releaseLock();w.releaseLock();await port.close()}catch(_){}} ,4000)}catch(e){L('ERROR',e.name,e.message)}};
+</script></body></html>
