@@ -226,15 +226,15 @@
     if (fontReady) return fontReady;
     fontReady = (async () => {
       let l = document.querySelector('link[data-kanit]');
-      if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&display=swap'; l.dataset.kanit = '1'; await new Promise(r => { l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 4000); }); }
-      try { await Promise.all([document.fonts.load('600 80px "Kanit"', 'A-0123456789'), document.fonts.load('500 80px "Kanit"', '0123456789,.-')]); } catch (_) {}
+      if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:wght@700&display=swap'; l.dataset.kanit = '1'; await new Promise(r => { l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 4000); }); }
+      try { await Promise.all([document.fonts.load('700 80px "Kanit"', 'A-0123456789,.-')]); } catch (_) {}
     })();
     return fontReady;
   }
   function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4, padTop = null, padBottom = null, codeFrac = .58, priceFrac = .34, gapFrac = .08 } = {}) {
     const H = Math.round(lengthMm * dpmm), cv = document.createElement('canvas'); cv.width = DOTS; cv.height = H;
     const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic'; x.textAlign = 'center';
-    const pT = padTop != null ? padTop : pad, pB = padBottom != null ? padBottom : pad, iw = DOTS - 16, ih = H - pT - pB;
+    const pT = padTop != null ? padTop : pad, pB = padBottom != null ? padBottom : pad, iw = DOTS - 6, ih = H - pT - pB;
     const draw = (txt, top, boxH, weight) => {
       let fs = 100; x.font = `${weight} ${fs}px ${LABEL_FONT}`;
       const m = x.measureText(txt), asc = m.actualBoundingBoxAscent || fs * .72, desc = m.actualBoundingBoxDescent || 0;
@@ -243,8 +243,15 @@
       const m2 = x.measureText(txt), a2 = m2.actualBoundingBoxAscent || fs * .72, d2 = m2.actualBoundingBoxDescent || 0;
       x.fillText(txt, DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2);
     };
-    if (priceText) { const gap = ih * gapFrac, ch = ih * codeFrac, ph = ih * priceFrac, top = pT; draw(code, top, ch, 600); draw(priceText, top + ch + gap, ph, 500); }
-    else draw(code, pT, ih, 600);
+    const fitH = (txt, boxH) => { x.font = `700 100px ${LABEL_FONT}`; const m = x.measureText(txt), a = m.actualBoundingBoxAscent || 72, d = m.actualBoundingBoxDescent || 0; return (a + d) * Math.min(boxH / (a + d), iw / m.width) ; };
+    if (priceText) {
+      const gap = ih * gapFrac, room = ih - gap; let ph = room * priceFrac / (codeFrac + priceFrac);
+      const phUsed = fitH(priceText, ph); ph = Math.min(ph, phUsed + 1);            // ราคาชนขอบกว้างแล้ว ยกพื้นที่เหลือให้รหัส
+      const ch = room - ph, chUsed = fitH(code, ch), slack = Math.max(0, ch - chUsed - 1);
+      const g = gap + slack, top = pT;                                                // รหัสชนขอบกว้างด้วย เพิ่มช่องว่างตรงกลาง
+      draw(code, top, ch - slack, 700); draw(priceText, top + ch - slack + g, ph, 700);
+    }
+    else draw(code, pT, ih, 700);
     return cv;
   }
 

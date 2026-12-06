@@ -201,6 +201,14 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .patai .lbl{color:var(--ink2,#666);width:100%}
 .patai button{border:1px solid var(--rule,#d2d2d7);background:#fff;border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer}
 .patai button b{font-weight:600}.patai button.top{border-color:var(--red);color:var(--red)}
+.pqbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:10px 0 12px}.pqall{font-size:14px;display:flex;gap:6px;align-items:center;margin-right:6px}
+.pqbar button:disabled{opacity:.45;cursor:default}
+.pqlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.pq{position:relative;border:2px solid transparent;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--rule,#e5e5ea);cursor:pointer;font-size:13px;line-height:1.3}
+.pq.on{border-color:var(--red)}.pq img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#f2f2f2}
+.pq .gone{aspect-ratio:3/4;display:grid;place-items:center;color:#999;background:#f5f5f5;text-align:center;padding:8px}
+.pq .t{padding:6px 8px}.pq .t b{display:block}.pq input{position:absolute;top:8px;left:8px;width:20px;height:20px;accent-color:var(--red)}
+.pq.ok{opacity:.6}.pq.ok::after{content:"สอนแล้ว";position:absolute;top:8px;right:8px;background:#1f8a4c;color:#fff;border-radius:8px;padding:1px 7px;font-size:11px}
 .pattest{margin-top:34px;padding-top:22px;border-top:1px solid var(--rule,#e5e5ea)}.pattest h3{font-size:18px;margin:0 0 4px}
 .ptwrap{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;align-items:flex-start}.ptwrap img{width:180px;border-radius:10px}
 #ptOut{flex:1 1 260px;display:grid;gap:6px}.ptrow{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;font-size:14px}
@@ -390,6 +398,18 @@ dialog::backdrop{background:#0008}
     <label class="btnlike pri" style="cursor:pointer">เลือกรูปผ้า<input id="ptFile" type="file" accept="image/*" hidden></label>
     <div class="ptwrap"><img id="ptImg" alt="" class="hide"><div id="ptOut"></div></div>
     <p id="ptMeta" class="note"></p>
+  </div>
+  <div class="pattest" id="pqBox">
+    <h3>รูปรอสอน AI <span id="pqCount" class="note"></span></h3>
+    <p class="note">ผ้าที่บันทึกพร้อมชื่อลายจะมารอตรงนี้ก่อน AI ยังไม่เอาไปเรียน รูปทดสอบหรือชื่อลายผิดให้ติ๊กแล้วกดลบทิ้ง รูปที่ถูกต้องติ๊กแล้วกด "อัปเดต AI" ระบบจะเริ่มใช้ทันที</p>
+    <div class="pqbar">
+      <label class="pqall"><input type="checkbox" id="pqAll"> เลือกทั้งหมด</label>
+      <button type="button" id="pqOk" class="btnlike pri" disabled>อัปเดต AI ด้วยรูปที่เลือก</button>
+      <button type="button" id="pqDel" class="btnlike dl" disabled>ลบที่เลือก (รูปทดสอบ/ผิด)</button>
+      <button type="button" id="pqZip" class="btnlike dl">ดาวน์โหลดรูปที่สอนแล้ว แยกโฟลเดอร์ตามลาย</button>
+    </div>
+    <div id="pqList" class="pqlist"></div>
+    <p id="pqMeta" class="note"></p>
   </div>
 </section>
 
@@ -879,15 +899,15 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
     if (fontReady) return fontReady;
     fontReady = (async () => {
       let l = document.querySelector('link[data-kanit]');
-      if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&display=swap'; l.dataset.kanit = '1'; await new Promise(r => { l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 4000); }); }
-      try { await Promise.all([document.fonts.load('600 80px "Kanit"', 'A-0123456789'), document.fonts.load('500 80px "Kanit"', '0123456789,.-')]); } catch (_) {}
+      if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:wght@700&display=swap'; l.dataset.kanit = '1'; await new Promise(r => { l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 4000); }); }
+      try { await Promise.all([document.fonts.load('700 80px "Kanit"', 'A-0123456789,.-')]); } catch (_) {}
     })();
     return fontReady;
   }
   function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4, padTop = null, padBottom = null, codeFrac = .58, priceFrac = .34, gapFrac = .08 } = {}) {
     const H = Math.round(lengthMm * dpmm), cv = document.createElement('canvas'); cv.width = DOTS; cv.height = H;
     const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic'; x.textAlign = 'center';
-    const pT = padTop != null ? padTop : pad, pB = padBottom != null ? padBottom : pad, iw = DOTS - 16, ih = H - pT - pB;
+    const pT = padTop != null ? padTop : pad, pB = padBottom != null ? padBottom : pad, iw = DOTS - 6, ih = H - pT - pB;
     const draw = (txt, top, boxH, weight) => {
       let fs = 100; x.font = `${weight} ${fs}px ${LABEL_FONT}`;
       const m = x.measureText(txt), asc = m.actualBoundingBoxAscent || fs * .72, desc = m.actualBoundingBoxDescent || 0;
@@ -896,8 +916,15 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
       const m2 = x.measureText(txt), a2 = m2.actualBoundingBoxAscent || fs * .72, d2 = m2.actualBoundingBoxDescent || 0;
       x.fillText(txt, DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2);
     };
-    if (priceText) { const gap = ih * gapFrac, ch = ih * codeFrac, ph = ih * priceFrac, top = pT; draw(code, top, ch, 600); draw(priceText, top + ch + gap, ph, 500); }
-    else draw(code, pT, ih, 600);
+    const fitH = (txt, boxH) => { x.font = `700 100px ${LABEL_FONT}`; const m = x.measureText(txt), a = m.actualBoundingBoxAscent || 72, d = m.actualBoundingBoxDescent || 0; return (a + d) * Math.min(boxH / (a + d), iw / m.width) ; };
+    if (priceText) {
+      const gap = ih * gapFrac, room = ih - gap; let ph = room * priceFrac / (codeFrac + priceFrac);
+      const phUsed = fitH(priceText, ph); ph = Math.min(ph, phUsed + 1);            // ราคาชนขอบกว้างแล้ว ยกพื้นที่เหลือให้รหัส
+      const ch = room - ph, chUsed = fitH(code, ch), slack = Math.max(0, ch - chUsed - 1);
+      const g = gap + slack, top = pT;                                                // รหัสชนขอบกว้างด้วย เพิ่มช่องว่างตรงกลาง
+      draw(code, top, ch - slack, 700); draw(priceText, top + ch - slack + g, ph, 700);
+    }
+    else draw(code, pT, ih, 700);
     return cv;
   }
 
@@ -1105,7 +1132,7 @@ $('#logout').onclick=()=>{pin='';try{localStorage.removeItem('silkPin')}catch(_)
 
 /* tabs */
 const show=t=>{for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.tab===t);
-  for(const s of ['new','stock','pat','tag'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='stock'&&pin)load();if(t==='tag'){tagInit();ppInit()}};
+  for(const s of ['new','stock','pat','tag'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='stock'&&pin)load();if(t==='pat')pqLoad();if(t==='tag'){tagInit();ppInit()}};
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>show(b.dataset.tab);
 
 /* suits */
@@ -1668,11 +1695,11 @@ function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบ�
 
 /* ทายลายผ้า (pattern.js) */
 const SP=window.SilkPattern;let patMemDone=false;
-async function patMemLoad(){if(patMemDone||!SP)return;patMemDone=true;try{await SP.ensure();const r=await api('patembs');SP.setMemory(r.examples||[]);patBackfill(r.examples||[])}catch(_){patMemDone=false}}
-/* ผ้าที่มีชื่อลายแล้วแต่ยังไม่มีความจำของโมเดลเวอร์ชันนี้ ค่อย ๆ เติมให้ทีละผืนเบื้องหลัง */
+async function patMemLoad(){if(patMemDone||!SP)return;patMemDone=true;try{await SP.ensure();const r=await api('patembs');SP.setMemory((r.examples||[]).filter(x=>x.approved));patBackfill(r.examples||[])}catch(_){patMemDone=false}}
+/* ผ้าที่มีชื่อลายแล้วแต่ยังไม่มีความจำของโมเดลเวอร์ชันนี้ ค่อย ๆ เติมเข้าคิว "รอสอน AI" (ยังไม่ใช้จนกว่าร้านจะกดอนุมัติ) */
 async function patBackfill(rows){const tag=SP.tag(),have=new Set(rows.filter(r=>r.model===tag).map(r=>r.item_id));
   const todo=items.filter(it=>it.pattern&&it.img_path&&!have.has(it.id)).slice(0,40);
-  for(const it of todo){try{const a=await SP.analyse(IMG(it.img_path));SP.remember(it.pattern,a.emb,it.id);await api('patemb_add',{item:it.id,pattern:it.pattern,emb:SP.embToB64(a.emb),model:tag})}catch(_){} await new Promise(r=>setTimeout(r,300))}}
+  for(const it of todo){try{const a=await SP.analyse(IMG(it.img_path));await api('patemb_add',{item:it.id,pattern:it.pattern,emb:SP.embToB64(a.emb),model:tag})}catch(_){} await new Promise(r=>setTimeout(r,300))}}
 const pctTxt=p=>Math.round(p*100)+'%';
 async function patSuggest(target,src){const box=$('#patAi');if(!SP||!box)return;box.innerHTML='<span class="lbl">กำลังดูลายผ้า…</span>';
   try{const r=await SP.predict(src);if(cur!==target)return;target.patEmb=r.emb;target.patVer=r.version;
@@ -1684,12 +1711,49 @@ async function patSuggest(target,src){const box=$('#patAi');if(!SP||!box)return;
 $('#patAi').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;$('#pattern').value=b.dataset.p;$('#pattern').dataset.ai='';$('#pattern').dispatchEvent(new Event('input'))};
 async function patLearn(job,item){if(!SP||!job.d.pattern)return;try{let emb=job.patEmb;
   if(!emb){const src=job.q?(job.q.blob||job.q.file):IMG(item.img_path);emb=(await SP.analyse(src)).emb}
-  SP.remember(job.d.pattern,emb,item.id);await api('patemb_add',{item:item.id,pattern:job.d.pattern,emb:SP.embToB64(emb),model:SP.tag()})}catch(e){console.log('[pattern] learn',e)}}
+  await api('patemb_add',{item:item.id,pattern:job.d.pattern,emb:SP.embToB64(emb),model:SP.tag()})}catch(e){console.log('[pattern] learn',e)}}
 $('#ptFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const img=$('#ptImg');img.src=URL.createObjectURL(f);img.classList.remove('hide');$('#ptOut').innerHTML='<span class="note">กำลังดูลาย… (ครั้งแรกโหลดโมเดลประมาณ 7 MB)</span>';
   try{await patMemLoad();const r=await SP.predict(f);
     $('#ptOut').innerHTML=r.result.slice(0,5).map(x=>`<div class="ptrow"><span>${esc(x.pattern)}</span><i style="width:${Math.max(2,x.p*100)}%"></i><em>${pctTxt(x.p)}</em></div>`).join('');
     $('#ptMeta').textContent=`โมเดลเวอร์ชัน ${r.version} · ความจำจากผ้าของร้าน ${r.memSize} ผืน${r.nearest?` · ผืนที่คล้ายที่สุด ${r.nearest.item||'-'} (${r.nearest.pattern}) ${pctTxt(r.nearest.sim)}`:''}`}
   catch(err){$('#ptOut').innerHTML='<span class="err">'+esc(err.message)+'</span>'}e.target.value=''};
+
+/* คิวรูปรอสอน AI: ร้านคัดรูปทดสอบออกก่อน แล้วค่อยกดอัปเดต */
+let pqRows=[],pqSel=new Set(),pqBusy=false;
+async function pqLoad(){if(!pin||pqBusy)return;pqBusy=true;$('#pqMeta').textContent='กำลังโหลด…';
+  try{if(!items.length)await load();if(SP){await SP.ensure();patMemLoad()}const r=await api('patembs');const tag=SP?SP.tag():'';pqRows=(r.examples||[]).filter(x=>!tag||x.model===tag);pqSel=new Set([...pqSel].filter(id=>pqRows.some(x=>x.id===id&&!x.approved)));pqRender();$('#pqMeta').textContent=''}
+  catch(e){$('#pqMeta').textContent='โหลดคิวไม่สำเร็จ: '+e.message}finally{pqBusy=false}}
+function pqRender(){const byId=new Map(items.map(it=>[it.id,it])),wait=pqRows.filter(x=>!x.approved),done=pqRows.filter(x=>x.approved);
+  $('#pqCount').textContent=`รอตรวจ ${wait.length} รูป · สอนแล้ว ${done.length} รูป`;
+  const card=(x,ok)=>{const it=byId.get(x.item_id),img=it&&it.img_path?`<img src="${IMG(it.img_path)}" alt="" loading="lazy">`:'<div class="gone">สินค้านี้ถูกลบแล้ว<br>(น่าจะเป็นรูปทดสอบ)</div>';
+    return `<div class="pq ${ok?'ok':''} ${pqSel.has(x.id)?'on':''}" data-id="${x.id}">${ok?'':`<input type="checkbox" ${pqSel.has(x.id)?'checked':''} aria-label="เลือก ${esc(x.item_id||'')}">`}${img}<div class="t"><b>${esc(x.item_id||'-')}</b>${esc(x.pattern)}</div></div>`};
+  $('#pqList').innerHTML=wait.length?wait.map(x=>card(x,false)).join(''):'<p class="note">ไม่มีรูปรอตรวจ</p>';
+  if(done.length)$('#pqList').insertAdjacentHTML('beforeend',done.slice(0,60).map(x=>card(x,true)).join(''));
+  $('#pqAll').checked=wait.length>0&&pqSel.size===wait.length;$('#pqOk').disabled=$('#pqDel').disabled=!pqSel.size;
+  $('#pqOk').textContent=pqSel.size?`อัปเดต AI ด้วย ${pqSel.size} รูปที่เลือก`:'อัปเดต AI ด้วยรูปที่เลือก';$('#pqZip').disabled=!done.length}
+$('#pqList').onclick=e=>{const c=e.target.closest('.pq');if(!c||c.classList.contains('ok'))return;const id=+c.dataset.id;pqSel.has(id)?pqSel.delete(id):pqSel.add(id);pqRender()};
+$('#pqAll').onchange=e=>{pqSel=e.target.checked?new Set(pqRows.filter(x=>!x.approved).map(x=>x.id)):new Set();pqRender()};
+$('#pqOk').onclick=async()=>{const ids=[...pqSel];if(!ids.length)return;$('#pqOk').disabled=true;
+  try{await api('patemb_ok',{ids});for(const x of pqRows)if(pqSel.has(x.id)){x.approved=true;if(SP)SP.remember(x.pattern,SP.b64ToEmb(x.emb),x.item_id)}pqSel.clear();pqRender();banner(`AI เรียนรู้เพิ่ม ${ids.length} รูปแล้ว ใช้ได้ทันที`,4000)}
+  catch(e){banner('อัปเดตไม่สำเร็จ: '+e.message,5000);pqRender()}};
+$('#pqDel').onclick=async()=>{const ids=[...pqSel];if(!ids.length)return;if(!confirm(`ลบ ${ids.length} รูปออกจากคิวสอน AI?\n(ลบเฉพาะในคิว AI สินค้าในคลังยังอยู่ครบ)`))return;
+  try{await api('patemb_del',{ids});pqRows=pqRows.filter(x=>!pqSel.has(x.id));pqSel.clear();pqRender();banner('ลบแล้ว',2500)}catch(e){banner('ลบไม่สำเร็จ: '+e.message,5000)}};
+/* zip แบบไม่บีบอัด (ไม่ต้องโหลดไลบรารีเพิ่ม) */
+const ZCRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function zcrc(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=ZCRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const nm=enc.encode(f.name),crc=zcrc(f.data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,f.data.length,true);h.setUint32(22,f.data.length,true);h.setUint16(26,nm.length,true);
+    parts.push(h.buffer,nm,f.data);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);
+    c.setUint32(16,crc,true);c.setUint32(20,f.data.length,true);c.setUint32(24,f.data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);cen.push(c.buffer,nm);off+=30+nm.length+f.data.length}
+  const cs=cen.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
+$('#pqZip').onclick=async()=>{const byId=new Map(items.map(it=>[it.id,it])),rows=pqRows.filter(x=>x.approved&&byId.get(x.item_id)&&byId.get(x.item_id).img_path);if(!rows.length)return banner('ยังไม่มีรูปที่สอนแล้ว',3000);
+  const b=$('#pqZip'),t0=b.textContent,d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'),files=[],safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_').trim()||'ไม่มีชื่อ';b.disabled=true;
+  try{for(let i=0;i<rows.length;i++){b.textContent=`กำลังรวมรูป ${i+1}/${rows.length}`;const x=rows[i],it=byId.get(x.item_id);
+      try{const r=await fetch(IMG(it.img_path));if(!r.ok)continue;files.push({name:`silk-train-${stamp}/${safe(x.pattern)}/${safe(x.item_id)}.jpg`,data:new Uint8Array(await r.arrayBuffer())})}catch(_){}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(makeZip(files));a.download=`silk-train-${stamp}.zip`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);banner(`ได้ ${files.length} รูป แยกโฟลเดอร์ตามลายแล้ว`,4000)}
+  finally{b.textContent=t0;b.disabled=false}};
 
 /* patterns */
 function renderPats(){$('#patList').innerHTML=pats().map(p=>`<option value="${esc(p)}">`).join('');
@@ -1794,7 +1858,7 @@ setInterval(()=>{const t=$('#t-tag');if(t&&!t.classList.contains('hide')&&ppCfg.
 if(PG&&PG.UsbLink.supported()){navigator.usb.addEventListener('connect',e=>{if(e.device.vendorId===PG.VID&&e.device.productId===PG.PID&&!ppDev)ppAttach(new PG.UsbLink(e.device))});
   navigator.usb.addEventListener('disconnect',e=>{if(ppDev&&ppDev.link.dev===e.device){ppDev.dead=true;ppDev=null;ppConnUI('off','ถอดสาย USB แล้ว','เสียบใหม่เพื่อเชื่อมต่ออัตโนมัติ')}})}
 const PP_DPMM=320/45;/* วัดจากเครื่องจริง: 320 จุด = 45 มม. */
-const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len,dpmm:PP_DPMM,padTop:8,padBottom:12,codeFrac:.45,priceFrac:.45,gapFrac:.10});
+const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len,dpmm:PP_DPMM,padTop:8,padBottom:12,codeFrac:.5,priceFrac:.5,gapFrac:.06});
 async function ppSend(codes,p){await PG.loadLabelFont();
   if(ppDev){$('#ppPrint').disabled=true;$('#ppTest').disabled=true;let i=0;
     try{for(const c of codes){i++;$('#ppDevInfo').textContent=`กำลังพิมพ์ ${i}/${codes.length}: ${c}`;await ppDev.printRows(PG.rowsFromCanvas(ppCanvas(c,p)),{density:ppCfg.density||80,feed:Math.round((ppCfg.feedMm||21)*PP_DPMM)})}
