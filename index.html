@@ -385,10 +385,10 @@ dialog::backdrop{background:#0008}
 
   <div id="tgPP">
     <div class="pp-conn" id="ppConn">
-      <div class="pp-dev"><i id="ppDot"></i><div><b id="ppDevName">ยังไม่ได้เชื่อมต่อเครื่องพิมพ์</b><small id="ppDevInfo">เสียบสาย USB หรือเปิดบลูทูธเครื่อง P1 แล้วกดเชื่อมต่อ</small></div></div>
+      <div class="pp-dev"><i id="ppDot"></i><div><b id="ppDevName">ยังไม่ได้เชื่อมต่อเครื่องพิมพ์</b><small id="ppDevInfo">เปิดเครื่อง P1 เสียบสาย USB แล้วกดเชื่อมต่อ ในรายการให้เลือก USB Serial Device (COM…) หรือชื่อ Paperang</small></div></div>
       <div class="pp-btns">
         <button type="button" class="pri" id="ppGo">เชื่อมต่อเครื่องพิมพ์</button>
-        <span class="pp-or" id="ppOr">หรือเลือก <button type="button" class="linkbtn" id="ppUsb">สาย USB</button> · <button type="button" class="linkbtn" id="ppBt">บลูทูธ</button></span>
+        <span class="pp-or" id="ppOr">ถ้าไม่เจอในรายการ ลอง <button type="button" class="linkbtn" id="ppUsb">USB แบบเครื่องพิมพ์</button> · <button type="button" class="linkbtn" id="ppBt">พอร์ต COM / บลูทูธ</button></span>
         <button type="button" id="ppOff" class="hide">ตัดการเชื่อมต่อ</button>
       </div>
     </div>
@@ -705,12 +705,14 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
   }
 
   class SerialLink {
-    constructor(port) { this.port = port; this.name = 'bt'; this.onData = null; this.alive = false; }
+    constructor(port) { this.port = port; const i = port.getInfo ? port.getInfo() : {}; this.info = i; this.name = i.bluetoothServiceClassId ? 'bt' : 'serial'; this.onData = null; this.alive = false; }
     static supported() { return !!(g.navigator && navigator.serial); }
-    static async known() { if (!SerialLink.supported()) return null; const l = await navigator.serial.getPorts(); const p = l.find(x => { const i = x.getInfo(); return i.bluetoothServiceClassId; }); return p ? new SerialLink(p) : null; }
+    static async known() { if (!SerialLink.supported()) return null; let id = null; try { id = localStorage.getItem('ppSerialId'); } catch (_) {} const l = await navigator.serial.getPorts(); const key = x => { const i = x.getInfo(); return i.bluetoothServiceClassId ? 'bt' : (i.usbVendorId || 0) + ':' + (i.usbProductId || 0); }; const p = l.find(x => id && key(x) === id) || (l.length === 1 ? l[0] : null); return p ? new SerialLink(p) : null; }
+    remember() { try { const i = this.info; localStorage.setItem('ppSerialId', i.bluetoothServiceClassId ? 'bt' : (i.usbVendorId || 0) + ':' + (i.usbProductId || 0)); } catch (_) {} }
     static async pick() { return new SerialLink(await navigator.serial.requestPort()); }
     async open() {
-      await this.port.open({ baudRate: 115200 });
+      if (this.port.readable) { try { await this.port.close(); } catch (_) {} }
+      await this.port.open({ baudRate: 115200, bufferSize: 4096 });
       this.writer = this.port.writable.getWriter(); this.reader = this.port.readable.getReader(); this.alive = true; this._loop();
     }
     async _loop() {
@@ -738,11 +740,13 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
     command(cmd, content = new Uint8Array(0), ms = 5000) { const run = () => this._send(cmd, content, ms); const r = this.queue.then(run, run); this.queue = r.catch(() => {}); return r; }
     async query(cmd) { const f = await this.command(cmd); const v = parseTLV(f.content); if (!(1 in v)) throw new Error('คำตอบไม่ครบ 0x' + cmd.toString(16)); return v[1]; }
     async ack(cmd, content, ms) { const f = await this.command(cmd, content, ms); const v = parseTLV(f.content)[1]; if (v && v.length && !(v.length === 1 && v[0] === 0)) throw new Error('เครื่องพิมพ์ปฏิเสธคำสั่ง 0x' + cmd.toString(16)); }
-    async connect() {
+    async connect(opt = {}) {
       await this.link.open();
-      if (this.link.name === 'usb') { await this.link.write(Uint8Array.from([0xba, 0xdc, 0xfe, 0x00, 0xc0, 0x03, 0x00, 0x00, 0x0a, 0x00])); await new Promise(r => setTimeout(r, 250)); }
+      const pre = opt.preamble != null ? opt.preamble : this.link.name === 'usb';
+      if (pre) { await this.link.write(Uint8Array.from([0xba, 0xdc, 0xfe, 0x00, 0xc0, 0x03, 0x00, 0x00, 0x0a, 0x00])); await new Promise(r => setTimeout(r, 250)); }
       const td = new TextDecoder();
-      this.info.version = td.decode(await this.query(0x0115)).replace(/\0+$/, '');
+      const vq = this.command(0x0115, new Uint8Array(0), opt.firstTimeout || 5000).then(f => parseTLV(f.content)[1] || new Uint8Array(0));
+      this.info.version = td.decode(await vq).replace(/\0+$/, '');
       this.info.sn = td.decode(await this.query(0x0102)).replace(/\0+$/, '');
       const ml = await this.query(0x0114); this.maxLen = ml[0] | ml[1] << 8 || 1024;
       try { const b = await this.query(0x010B); this.info.battery = Math.round((b[0] | b[1] << 8) / 10); } catch (_) {}
@@ -1523,17 +1527,21 @@ const PG=window.PaperangP1;let ppDev=null,ppBusy=false;
 function ppConnUI(state,name,info){const d=$('#ppDot');d.className=state==='on'?'on':state==='busy'?'busy':'';$('#ppDevName').textContent=name;$('#ppDevInfo').textContent=info||'';
   $('#ppOff').classList.toggle('hide',state!=='on');$('#ppGo').classList.toggle('hide',state==='on');$('#ppOr').classList.toggle('hide',state==='on');if(state==='on')$('#ppFix').classList.add('hide');ppRender()}
 function ppErrText(e){const m=String(e&&e.message||e);if(/Access denied|SecurityError|Unable to claim|claimInterface/i.test(m))return 'Windows ยังจับสาย USB ไว้เป็นเครื่องพิมพ์ของระบบ เลือกวิธีแก้ในกล่องสีเหลืองด้านล่าง (WinUsb หรือบลูทูธ)';
+  if(/ไม่ตอบ/.test(m))return 'พอร์ตที่เลือกไม่ใช่เครื่อง P1 หรือเครื่องปิดอยู่ ลองเลือกพอร์ตอื่น (ถอดสายดูว่า COM ไหนหายไป)';
   if(/No device selected|No port selected|NotFoundError/i.test(m))return 'ยังไม่ได้เลือกเครื่องพิมพ์';if(/Failed to open|NetworkError/i.test(m))return 'เปิดการเชื่อมต่อไม่ได้ เครื่องอาจปิดอยู่หรือแอปอื่นใช้อยู่ ลองปิดเปิดเครื่องแล้วกดใหม่';return m}
-async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','กำลังเชื่อมต่อ…',link.name==='usb'?'ทางสาย USB':'ทางบลูทูธ');
-  try{const dev=new PG.P1(link);const info=await dev.connect();ppDev=dev;
+async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','กำลังเชื่อมต่อ…',link.name==='bt'?'ทางบลูทูธ':'ทางสาย USB');
+  try{let dev=new PG.P1(link),info;
+    if(link.name==='serial'){try{info=await dev.connect({preamble:false,firstTimeout:2500})}catch(e1){await link.close();dev=new PG.P1(link);info=await dev.connect({preamble:true,firstTimeout:2500})}}
+    else info=await dev.connect();
+    if(link.remember)link.remember();ppDev=dev;
     const prev=dev.link.onClose;dev.link.onClose=e=>{prev&&prev(e);dev.dead=true;ppDev=null;ppConnUI('off','การเชื่อมต่อหลุด','กดเชื่อมต่อใหม่')};
-    if(link.name==='usb'){try{localStorage.removeItem('ppUsbBlocked')}catch(_){}}ppConnUI('on',`Paperang ${info.sn||'P1'} พร้อมพิมพ์`,`${link.name==='usb'?'สาย USB':'บลูทูธ'} · เฟิร์มแวร์ ${info.version||'-'}${info.battery!=null?` · แบตเตอรี่ ${info.battery}%`:''}`)}
+    if(link.name==='usb'){try{localStorage.removeItem('ppUsbBlocked')}catch(_){}}ppConnUI('on',`Paperang ${info.sn||'P1'} พร้อมพิมพ์`,`${link.name==='bt'?'บลูทูธ':'สาย USB'} · เฟิร์มแวร์ ${info.version||'-'}${info.battery!=null?` · แบตเตอรี่ ${info.battery}%`:''}`)}
   catch(e){try{await link.close()}catch(_){}ppDev=null;ppConnUI('off','เชื่อมต่อไม่สำเร็จ',ppErrText(e));if(/WinUsb/.test(ppErrText(e))){$('#ppFix').classList.remove('hide');try{localStorage.setItem('ppUsbBlocked','1')}catch(_){}}}
   finally{ppBusy=false}}
 const ppMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
 $('#ppGo').onclick=async()=>{const k=(PG.UsbLink.supported()&&await PG.UsbLink.known())||(PG.SerialLink.supported()&&await PG.SerialLink.known());if(k)return ppAttach(k);
   let blocked=false;try{blocked=localStorage.getItem('ppUsbBlocked')==='1'}catch(_){}
-  if(ppMobile||blocked||!PG.UsbLink.supported())return $('#ppBt').onclick();return $('#ppUsb').onclick()};
+  if(PG.SerialLink.supported())return $('#ppBt').onclick();return $('#ppUsb').onclick()};
 $('#ppBt2').onclick=()=>$('#ppBt').onclick();
 $('#ppUsb2').onclick=()=>{try{localStorage.removeItem('ppUsbBlocked')}catch(_){}$('#ppFix').classList.add('hide');$('#ppUsb').onclick()};
 $('#ppUsb').onclick=async()=>{if(!PG.UsbLink.supported()){ppConnUI('off','เบราว์เซอร์นี้ใช้ USB ไม่ได้','ใช้ Google Chrome หรือ Edge บนคอมหรือ Android');return}try{ppAttach(await PG.UsbLink.pick())}catch(e){ppConnUI('off','ยังไม่ได้เชื่อมต่อ',ppErrText(e))}};

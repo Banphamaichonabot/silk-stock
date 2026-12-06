@@ -71,12 +71,14 @@
   }
 
   class SerialLink {
-    constructor(port) { this.port = port; this.name = 'bt'; this.onData = null; this.alive = false; }
+    constructor(port) { this.port = port; const i = port.getInfo ? port.getInfo() : {}; this.info = i; this.name = i.bluetoothServiceClassId ? 'bt' : 'serial'; this.onData = null; this.alive = false; }
     static supported() { return !!(g.navigator && navigator.serial); }
-    static async known() { if (!SerialLink.supported()) return null; const l = await navigator.serial.getPorts(); const p = l.find(x => { const i = x.getInfo(); return i.bluetoothServiceClassId; }); return p ? new SerialLink(p) : null; }
+    static async known() { if (!SerialLink.supported()) return null; let id = null; try { id = localStorage.getItem('ppSerialId'); } catch (_) {} const l = await navigator.serial.getPorts(); const key = x => { const i = x.getInfo(); return i.bluetoothServiceClassId ? 'bt' : (i.usbVendorId || 0) + ':' + (i.usbProductId || 0); }; const p = l.find(x => id && key(x) === id) || (l.length === 1 ? l[0] : null); return p ? new SerialLink(p) : null; }
+    remember() { try { const i = this.info; localStorage.setItem('ppSerialId', i.bluetoothServiceClassId ? 'bt' : (i.usbVendorId || 0) + ':' + (i.usbProductId || 0)); } catch (_) {} }
     static async pick() { return new SerialLink(await navigator.serial.requestPort()); }
     async open() {
-      await this.port.open({ baudRate: 115200 });
+      if (this.port.readable) { try { await this.port.close(); } catch (_) {} }
+      await this.port.open({ baudRate: 115200, bufferSize: 4096 });
       this.writer = this.port.writable.getWriter(); this.reader = this.port.readable.getReader(); this.alive = true; this._loop();
     }
     async _loop() {
@@ -104,11 +106,13 @@
     command(cmd, content = new Uint8Array(0), ms = 5000) { const run = () => this._send(cmd, content, ms); const r = this.queue.then(run, run); this.queue = r.catch(() => {}); return r; }
     async query(cmd) { const f = await this.command(cmd); const v = parseTLV(f.content); if (!(1 in v)) throw new Error('คำตอบไม่ครบ 0x' + cmd.toString(16)); return v[1]; }
     async ack(cmd, content, ms) { const f = await this.command(cmd, content, ms); const v = parseTLV(f.content)[1]; if (v && v.length && !(v.length === 1 && v[0] === 0)) throw new Error('เครื่องพิมพ์ปฏิเสธคำสั่ง 0x' + cmd.toString(16)); }
-    async connect() {
+    async connect(opt = {}) {
       await this.link.open();
-      if (this.link.name === 'usb') { await this.link.write(Uint8Array.from([0xba, 0xdc, 0xfe, 0x00, 0xc0, 0x03, 0x00, 0x00, 0x0a, 0x00])); await new Promise(r => setTimeout(r, 250)); }
+      const pre = opt.preamble != null ? opt.preamble : this.link.name === 'usb';
+      if (pre) { await this.link.write(Uint8Array.from([0xba, 0xdc, 0xfe, 0x00, 0xc0, 0x03, 0x00, 0x00, 0x0a, 0x00])); await new Promise(r => setTimeout(r, 250)); }
       const td = new TextDecoder();
-      this.info.version = td.decode(await this.query(0x0115)).replace(/\0+$/, '');
+      const vq = this.command(0x0115, new Uint8Array(0), opt.firstTimeout || 5000).then(f => parseTLV(f.content)[1] || new Uint8Array(0));
+      this.info.version = td.decode(await vq).replace(/\0+$/, '');
       this.info.sn = td.decode(await this.query(0x0102)).replace(/\0+$/, '');
       const ml = await this.query(0x0114); this.maxLen = ml[0] | ml[1] << 8 || 1024;
       try { const b = await this.query(0x010B); this.info.battery = Math.round((b[0] | b[1] << 8) / 10); } catch (_) {}
