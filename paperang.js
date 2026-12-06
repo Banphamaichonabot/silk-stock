@@ -96,8 +96,8 @@
     constructor() { this.name = 'bridge'; this.onData = null; this.alive = false; }
     static async probe(ms = 1500) { try { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); const r = await fetch(BRIDGE + '/status', { cache: 'no-store', signal: c.signal }); clearTimeout(t); const j = await r.json(); return j && j.app === 'p1bridge' ? j : null; } catch (_) { return null; } }
     async open() { const j = await BridgeLink.probe(3000); if (!j) throw new Error('ไม่เจอตัวเชื่อมบนคอม (P1-Bridge)'); if (!j.device) throw new Error('ตัวเชื่อมทำงานอยู่ แต่ยังไม่เจอเครื่อง P1 เปิดเครื่องแล้วเสียบสาย USB'); this.alive = true; }
-    async write(bytes) {
-      const wait = bytes[0] === 0xA5 ? 30000 : 300;
+    async write(bytes, waitMs) {
+      const wait = waitMs != null ? waitMs : (bytes[0] === 0xA5 ? 30000 : 300);
       const r = await fetch(BRIDGE + '/x?t=' + wait, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: bytes, cache: 'no-store' });
       if (!r.ok) { const m = await r.text(); this.alive = false; throw new Error(m || ('ตัวเชื่อมตอบ ' + r.status)); }
       const d = new Uint8Array(await r.arrayBuffer()); if (d.length && this.onData) this.onData(d);
@@ -148,6 +148,68 @@
     async close() { this.dead = true; await this.link.close(); }
   }
 
+
+  /* ---------- โปรโตคอลรุ่นเก่า (02 ... 03) ที่ P1 บางล็อตใช้ เช่น Paperang_P1L ---------- */
+  function build02(cmd, payload = new Uint8Array(0), index = 0, seed = 0) {
+    const f = new Uint8Array(payload.length + 10), dv = new DataView(f.buffer);
+    f[0] = 0x02; f[1] = cmd; f[2] = index & 0xFF; dv.setUint16(3, payload.length, true); f.set(payload, 5);
+    dv.setUint32(5 + payload.length, crc32(payload, seed), true); f[f.length - 1] = 0x03; return f;
+  }
+  const GEN2_HS = Uint8Array.from([0x02, 0x18, 0x00, 0x04, 0x00, 0x21, 0x95, 0x76, 0x35, 0x1c, 0xdf, 0x44, 0x21, 0x03]);
+  function parse02(buf) {
+    const out = []; let i = 0;
+    while (i + 10 <= buf.length) {
+      if (buf[i] !== 0x02) { i++; continue; }
+      const n = buf[i + 3] | buf[i + 4] << 8, end = i + n + 10;
+      if (end > buf.length) break;
+      if (buf[end - 1] !== 0x03) { i++; continue; }
+      out.push({ cmd: buf[i + 1], payload: buf.slice(i + 5, i + 5 + n) }); i = end;
+    }
+    return out;
+  }
+  class Gen1 {
+    constructor(link) { this.link = link; this.info = {}; this.proto = 'gen1'; this.rx = []; link.onData = d => { for (const b of d) this.rx.push(b); }; }
+    async tx(cmd, payload, wait) {
+      this.rx = [];
+      if (this.link.name === 'bridge') await this.link.write(build02(cmd, payload, 0, 0), wait);
+      else { await this.link.write(build02(cmd, payload, 0, 0)); await new Promise(r => setTimeout(r, wait)); }
+      return parse02(Uint8Array.from(this.rx));
+    }
+    async connect() {
+      if (!this.link.alive) await this.link.open();
+      this.rx = [];
+      if (this.link.name === 'bridge') await this.link.write(GEN2_HS, 300); else { await this.link.write(GEN2_HS); await new Promise(r => setTimeout(r, 300)); }
+      const v = (await this.tx(0x04, Uint8Array.of(1), 600)).find(f => f.cmd === 0x05);
+      if (!v) throw new Error('เครื่องพิมพ์ไม่ตอบ (รุ่นเก่า)');
+      this.info.version = Array.from(v.payload).join('.');
+      try { const b = (await this.tx(0x10, Uint8Array.of(1), 500)).find(f => f.cmd === 0x11); if (b && b.payload.length) this.info.battery = b.payload[0]; } catch (_) {}
+      try { const sn = (await this.tx(0x0A, Uint8Array.of(1), 500)).find(f => f.cmd === 0x0B); if (sn) this.info.sn = new TextDecoder().decode(sn.payload).replace(/\0+$/, ''); } catch (_) {}
+      return this.info;
+    }
+    async printRows(rows, { density = 80, feed = 16 } = {}) {
+      if (!rows.length || rows.length % ROWB) throw new Error('ภาพต้องกว้าง 384 จุด');
+      await this.tx(0x19, Uint8Array.of(Math.max(0, Math.min(100, density))), 150);
+      await this.tx(0x2C, Uint8Array.of(0), 150);
+      const chunk = 21 * ROWB;
+      for (let o = 0, i = 0; o < rows.length; o += chunk, i++) {
+        const fr = build02(0x00, rows.subarray(o, o + chunk), i, 0);
+        if (this.link.name === 'bridge') await this.link.write(fr, 110); else { await this.link.write(fr); await new Promise(r => setTimeout(r, 110)); }
+      }
+      if (feed) await this.tx(0x1A, Uint8Array.of(feed & 0xFF, feed >> 8), 200);
+    }
+    async status() { return {}; }
+    async close() { this.dead = true; await this.link.close(); }
+  }
+
+  /* เชื่อมต่อแล้วเลือกโปรโตคอลให้เอง: A5 (รุ่นใหม่) ก่อน ถ้าไม่ตอบใช้รุ่นเก่า */
+  async function connectAny(link, opt = {}) {
+    try { const d = new P1(link); const info = await d.connect(Object.assign({ firstTimeout: 2000 }, opt)); d.proto = 'a5'; return d; }
+    catch (e) {
+      if (link.name === 'bridge') link.alive = true; else { try { await link.close(); } catch (_) {} }
+      const g = new Gen1(link); await g.connect(); return g;
+    }
+  }
+
   /* ภาพบน canvas → แถวบิต (ดำ=1) */
   function rowsFromCanvas(cv, threshold = 150) {
     const w = cv.width, h = cv.height; if (w !== DOTS) throw new Error('canvas ต้องกว้าง 384');
@@ -173,5 +235,5 @@
     return cv;
   }
 
-  g.PaperangP1 = { P1, UsbLink, SerialLink, BridgeLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
+  g.PaperangP1 = { P1, Gen1, connectAny, build02, parse02, UsbLink, SerialLink, BridgeLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
 })(typeof window !== 'undefined' ? window : globalThis);
