@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>บ้านผ้าไหมชนบท · ผ้าไหมมัดหมี่ทอมือ อ.ชนบท</title>
+<meta name="description" content="ผ้าไหมมัดหมี่ทอมือจากช่างทอ อ.ชนบท จ.ขอนแก่น ดูผ้าที่พร้อมขายทุกผืน แล้วทักสั่งผ่าน Messenger">
+<meta property="og:title" content="บ้านผ้าไหมชนบท">
+<meta property="og:description" content="ผ้าไหมมัดหมี่ทอมือ อ.ชนบท ขอนแก่น ดูผ้าที่ยังว่างได้ทุกผืน">
+<meta property="og:image" content="https://banphamaichonabot.github.io/silk-stock/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#6e1a26">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://hokoxlnjplkaxufsutsl.supabase.co" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5.3.0/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5.3.0/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5.3.0/700.css">
+<style>
+:root{
+  --maroon:#6e1a26;--maroon2:#57131e;--gold:#c9a24e;--gold2:#a7802f;--indigo:#1d2742;
+  --ink:#211b1d;--mut:#6f6669;--line:#e8e3e0;--bg:#ffffff;--tint:#f4f1ef;
+  --f:"IBM Plex Sans Thai",-apple-system,"Thonburi","Segoe UI",system-ui,sans-serif;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
+a,button,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--f);color:var(--ink);background:var(--bg);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+
+/* ---------- หัวร้าน ---------- */
+.top{background:var(--maroon);color:#fff;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;inset:0;opacity:.09;pointer-events:none;
+  background-image:linear-gradient(45deg,#fff 25%,transparent 25%,transparent 75%,#fff 75%),linear-gradient(45deg,#fff 25%,transparent 25%,transparent 75%,#fff 75%);
+  background-size:14px 14px;background-position:0 0,7px 7px}
+.top-in{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px 20px 26px;display:flex;gap:16px;align-items:center}
+.logo{width:64px;height:64px;border-radius:16px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.top h1{font-size:24px;font-weight:700;line-height:1.2;letter-spacing:0}
+.top p{font-size:14.5px;color:#f1dfc0;margin-top:3px;max-width:52ch}
+
+/* ---------- ตัวกรอง ---------- */
+.bar{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line)}
+@supports (backdrop-filter:blur(8px)){.bar{background:rgba(255,255,255,.86);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}}
+.bar-in{max-width:1180px;margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:12px}
+.sw{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;padding:4px 2px;margin:-4px -2px}
+.sw::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 15px 0 8px;transition:background-color .15s,border-color .15s;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:500;white-space:nowrap}
+.chip i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.chip.all{padding:0 16px}
+@media(hover:hover){.chip:hover{border-color:#bdb3af}.chip[aria-pressed=true]:hover{background:#3a3134}.buy:hover{background:var(--maroon2)}.share:hover,.x:hover{background:var(--tint)}.nav:hover{background:#fff}}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.chip[aria-pressed=true] i{box-shadow:0 0 0 2px #fff}
+.sort{flex:none;height:44px;border-radius:999px;border:1px solid var(--line);padding:0 30px 0 13px;font:inherit;font-size:14px;font-weight:500;color:var(--ink);
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23211b1d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center;appearance:none;-webkit-appearance:none}
+
+/* ---------- รายการผ้า ---------- */
+main{max-width:1180px;margin:0 auto;padding:18px 20px calc(48px + var(--safe-b))}
+.count{font-size:14px;color:var(--mut);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:26px 18px}
+.card{text-align:left;display:block;width:100%;color:inherit;text-decoration:none;border-radius:14px}
+.ph{position:relative;aspect-ratio:4/5;border-radius:14px;overflow:hidden;background:var(--tint)}
+.ph img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+@media(hover:hover){.card:hover .ph img{transform:scale(1.035)}}
+.set{position:absolute;left:10px;top:10px;background:rgba(29,39,66,.9);color:#fff;font-size:12.5px;font-weight:500;padding:3px 9px;border-radius:999px}
+.meta{padding:10px 2px 0}
+.price{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:0}
+.price small{font-size:13px;font-weight:500;color:var(--mut);margin-left:4px}
+.line2{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--mut);margin-top:1px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
+.code{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500}
+.ask{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;aspect-ratio:4/5;border-radius:14px;padding:20px;background:var(--indigo);color:#fff;text-decoration:none;position:relative;overflow:hidden}
+.ask::before{content:"";position:absolute;inset:0;opacity:.13;background:repeating-linear-gradient(135deg,var(--gold) 0 2px,transparent 2px 13px)}
+.ask b{position:relative;font-size:19px;line-height:1.3}
+.ask span{position:relative;font-size:14px;color:#d9dcea}
+.ask em{position:relative;font-style:normal;margin-top:8px;align-self:flex-start;background:var(--gold);color:var(--indigo);font-weight:700;font-size:14.5px;padding:9px 14px;border-radius:999px}
+.empty{padding:70px 10px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.empty button{margin-top:14px;height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--line);font-weight:500}
+.sk{aspect-ratio:4/5;border-radius:14px;background:linear-gradient(100deg,var(--tint) 30%,#faf8f7 50%,var(--tint) 70%);background-size:300% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{to{background-position:-150% 0}}
+
+@media(max-width:620px){
+  .top-in{padding:18px 16px 20px;gap:13px}.logo{width:54px;height:54px;border-radius:14px}
+  .top h1{font-size:21px}.top p{font-size:13.5px}
+  .bar-in{padding:9px 16px;gap:10px}
+  main{padding:14px 16px calc(40px + var(--safe-b))}
+  .grid{grid-template-columns:1fr 1fr;gap:20px 12px}
+  .ph{border-radius:12px}.price{font-size:17px}.line2{font-size:13px}
+  .ask{padding:14px;border-radius:12px}.ask b{font-size:16px}.ask span{font-size:13px;line-height:1.45}.ask em{font-size:13.5px;padding:8px 12px}
+}
+.bar[hidden]{display:none}
+
+/* ---------- หน้ารายละเอียด ---------- */
+dialog{border:0;padding:0;margin:auto;max-width:980px;width:calc(100% - 40px);max-height:calc(100% - 40px);border-radius:20px;background:#fff;color:var(--ink);overflow:hidden}
+dialog::backdrop{background:rgba(20,14,16,.55)}
+dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+.dv{display:grid;grid-template-columns:1.05fr 1fr;height:min(780px,calc(100vh - 40px))}
+.gal{position:relative;background:var(--tint);min-height:0;overflow:hidden}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:100%;scrollbar-width:none}
+.slides::-webkit-scrollbar{display:none}
+.slides img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.nav{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:rgba(255,255,255,.88);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.nav svg{width:20px;height:20px}.nav.p{left:12px}.nav.n{right:12px}
+.nav[disabled]{opacity:0;pointer-events:none}
+@media(hover:none){.nav{display:none}}
+.pips{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px}
+.pips i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.pips i.on{background:#fff}
+.info{padding:26px 26px 0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.x{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.x svg{width:18px;height:18px}
+.dcode{font-size:14px;color:var(--mut);font-weight:500}
+.dprice{font-size:32px;font-weight:700;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
+.dprice small{font-size:15px;font-weight:500;color:var(--mut);margin-left:6px}
+.dcol{display:flex;align-items:center;gap:9px;margin-top:10px;font-weight:500}
+.dcol .dot{width:18px;height:18px}
+.spec{margin-top:18px;border-top:1px solid var(--line)}
+.spec div{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.spec dt{color:var(--mut)}
+.spec dd{margin:0}
+.post{margin-top:16px;font-size:15px;white-space:pre-line;color:#3c3336}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.tags span{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--tint)}
+.act{position:sticky;bottom:0;margin-top:auto;padding:18px 0 calc(14px + var(--safe-b));background:linear-gradient(rgba(255,255,255,0),#fff 18px);display:flex;flex-wrap:wrap;gap:10px}
+.buy{flex:1;height:52px;border-radius:14px;background:var(--maroon);color:#fff;font-size:16.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none}
+.buy:active{background:var(--maroon2)}
+.buy svg{width:22px;height:22px}
+.share{flex:none;width:52px;height:52px;border-radius:14px;border:1px solid var(--line);display:grid;place-items:center}
+.share svg{width:21px;height:21px}
+.hint{flex-basis:100%;font-size:13px;color:var(--mut);text-align:center;line-height:1.4}
+@media(max-width:760px){
+  dialog{width:100%;max-width:none;max-height:none;height:100%;margin:0;border-radius:0}
+  .dv{display:block;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+  .gal{height:auto;overflow:visible}.slides{height:auto}.slides img{aspect-ratio:4/5;height:auto}
+  .info{padding:20px 18px 0;overflow:visible}
+  .dprice{font-size:28px}
+  .x{position:fixed;top:calc(12px + env(safe-area-inset-top,0px))}
+}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14.5px;transition:.25s;z-index:20;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13.5px}
+footer div{max-width:1180px;margin:0 auto;padding:20px 20px calc(24px + var(--safe-b));display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+footer a{color:var(--maroon);font-weight:500}
+.skip{position:absolute;left:12px;top:-60px;z-index:30;background:#fff;color:var(--ink);padding:10px 14px;border-radius:10px}.skip:focus{top:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#grid">ข้ามไปที่รายการผ้า</a>
+<header class="top"><div class="top-in">
+  <img class="logo" src="apple-touch-icon.png" alt="" width="64" height="64">
+  <div><h1 translate="no">บ้านผ้าไหมชนบท</h1><p>ผ้าไหมมัดหมี่ทอมือ จากช่างทอ อ.ชนบท จ.ขอนแก่น ทุกผืนในหน้านี้ยังว่างอยู่</p></div>
+</div></header>
+
+<div class="bar" id="bar" hidden><div class="bar-in">
+  <div class="sw" id="sw" role="group" aria-label="กรองตามสีผ้า"></div>
+  <select class="sort" id="sort" aria-label="เรียงลำดับ">
+    <option value="new">มาใหม่</option><option value="lo">ราคาต่ำ–สูง</option><option value="hi">ราคาสูง–ต่ำ</option>
+  </select>
+</div></div>
+
+<main id="main">
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="grid" id="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+</main>
+
+<footer><div><span>บ้านผ้าไหมชนบท อ.ชนบท จ.ขอนแก่น ราคาที่แสดงเป็นราคาต่อ 1 ผืน</span><span id="ft"></span></div></footer>
+
+<dialog id="dlg" aria-label="รายละเอียดผ้า"><div id="dv"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const BASE='https://hokoxlnjplkaxufsutsl.supabase.co';
+const API=BASE+'/functions/v1/silk-api',PUBKEY='sb_publishable_QpJ4XNEF2CZii9cbcTShdg_ZQiMosLl';
+const IMG=p=>p?BASE+'/storage/v1/object/public/silk/'+p.split('/').map(encodeURIComponent).join('/'):'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const baht=n=>Number(n||0).toLocaleString('th-TH');
+/* ชื่อสีชุดเดียวกับระบบคลัง */
+const COLORS={'ดำ':'#171718','กรม':'#0f1725','น้ำตาล':'#342922','เทาอ่อน':'#9ba0b5','ขาว':'#f2f2f2','เหลืองอ่อน':'#cbc78a','เหลือง':'#dace32','ทองอ่อน':'#b89851',
+ 'ทอง':'#ad7f32','ชา':'#793926','ส้มอ่อน':'#d68a39','ส้ม':'#e57a3e','โอล์ดโรสอ่อน':'#e2c5bf','แดง':'#bc202e','แดงเข้ม':'#7b1626','ชมพูอ่อน':'#d6b0cb','ชมพู':'#e972ac','ชมพูเข้ม':'#c52782',
+ 'ม่วงแดง':'#4a1e38','ม่วงอ่อน':'#7050a2','ม่วงเข้ม':'#26184d','ม่วงกะปิ':'#724164','ฟ้าอ่อน':'#93b8ce','ฟ้า':'#1aa0d6','ฟ้าน้ำทะเล':'#107d9e','น้ำเงิน':'#204498',
+ 'เขียวมิ้นท์อ่อน':'#98d1c8','เขียวมิ้นท์':'#1c9189','เขียวอ่อน':'#44a74b','เขียว':'#0f824e','เขียวเข้ม':'#14332e','เขียวตอง':'#959f3d'};
+const ORDER=Object.keys(COLORS);
+const qs=new URLSearchParams(location.search);let items=[],shop={},color=qs.get('c')||'',sort=['new','lo','hi'].includes(qs.get('s'))?qs.get('s'):'new';
+$('#sort').value=sort;
+function syncUrl(){const u=new URLSearchParams(location.search);color?u.set('c',color):u.delete('c');sort!=='new'?u.set('s',sort):u.delete('s');u.delete('v');const q=u.toString();history.replaceState(history.state,'',location.pathname+(q?'?'+q:'')+location.hash)}
+function pageUrl(){const p=String(shop.page||'').trim().replace(/^https?:\/\/(www\.|m\.)?(facebook\.com|m\.me)\//,'').replace(/\/.*$/,'');return p}
+
+async function load(){
+  try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:PUBKEY},body:JSON.stringify({action:'shop'})});
+    if(!r.ok)throw 0;const j=await r.json();items=j.items||[];shop=j.shop||{};try{sessionStorage.setItem('silkShop',JSON.stringify(j))}catch(_){}}
+  catch(_){try{const j=JSON.parse(sessionStorage.getItem('silkShop')||'null');if(j){items=j.items;shop=j.shop||{}}else throw 0}
+    catch(__){$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1"><b>โหลดรายการผ้าไม่สำเร็จ</b>เช็กอินเทอร์เน็ตแล้วลองใหม่<br><button onclick="location.reload()">โหลดใหม่</button></div>';$('#count').textContent='';return}}
+  $('#bar').hidden=items.length<3;renderSw();render();openFromHash();const pg=pageUrl();$('#ft').innerHTML=pg?`<a href="https://www.facebook.com/${encodeURIComponent(pg)}" target="_blank" rel="noopener">เพจ Facebook ของร้าน</a>`:'';
+}
+function renderSw(){
+  const have=[...new Set(items.map(i=>i.color_main).filter(Boolean))].sort((a,b)=>(ORDER.indexOf(a)+99)%99-(ORDER.indexOf(b)+99)%99||a.localeCompare(b,'th'));
+  if(color&&!have.includes(color))color='';
+  $('#sw').innerHTML=(have.length>1?`<button class="chip all" aria-pressed="${!color}" data-c="">ทุกสี</button>`:'')+
+    (have.length>1?have.map(c=>`<button class="chip" aria-pressed="${c===color}" data-c="${esc(c)}"><i style="background:${COLORS[c]||'#fff'}"></i>${esc(c)}</button>`).join(''):'');
+}
+$('#sw').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;color=b.dataset.c===color?'':b.dataset.c;renderSw();render();syncUrl()};
+$('#sort').onchange=e=>{sort=e.target.value;render();syncUrl()};
+function list(){let l=items.filter(i=>!color||i.color_main===color);
+  if(sort==='lo')l=[...l].sort((a,b)=>a.price-b.price);else if(sort==='hi')l=[...l].sort((a,b)=>b.price-a.price);return l}
+function render(){const l=list();
+  $('#count').textContent=items.length?(color?`สี${color} ${l.length} ผืน`:`ผ้าที่ยังว่าง ${l.length} รายการ`):'';
+  if(!items.length){$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1"><b>ตอนนี้ผ้าหมดชั่วคราว</b>ผ้าล็อตใหม่กำลังจะมา ทักเพจเพื่อสอบถามได้เลย</div>';return}
+  const pg=pageUrl(),ask=`<a class="ask" ${pg?`href="https://m.me/${encodeURIComponent(pg)}?ref=shop_ask" target="_blank" rel="noopener"`:'href="#" data-ask'}><b>ยังไม่เจอผืนที่ชอบ?</b><span>บอกสีหรือลายที่อยากได้ ร้านจะหาจากช่างทอให้</span><em>ทักถามร้าน</em></a>`;
+  $('#grid').innerHTML=l.map((i,n)=>`<a class="card" href="#${encodeURIComponent(i.code)}" data-id="${esc(i.id)}" aria-label="${esc(i.code)} ราคา ${baht(i.price)} บาท">
+    <div class="ph"><img src="${IMG(i.img_path)}" alt="" width="400" height="500" loading="${n<4?'eager':'lazy'}" fetchpriority="${n<2?'high':'auto'}" decoding="async">${i.qty>1?`<span class="set">ชุด ${i.qty} ผืน</span>`:''}</div>
+    <div class="meta"><div class="price">฿${baht(i.price)}${i.qty>1?'<small>/ผืน</small>':''}</div>
+    <div class="line2">${i.color_main?`<span class="dot" style="background:${COLORS[i.color_main]||'#fff'}"></span>${esc(i.color_main)}`:esc(i.pattern||'')}<span class="code" translate="no">${esc(i.code)}</span></div></div></a>`).join('')+ask;
+}
+$('#grid').onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;const b=e.target.closest('[data-id]');if(b){e.preventDefault();open(b.dataset.id,true);return}
+  if(e.target.closest('[data-ask]')){e.preventDefault();copy('สนใจผ้าไหม อยากได้สี/ลาย: ',true,'คัดลอกข้อความแล้ว วางในแชทเพจได้เลย')}};
+
+/* ---------- รายละเอียด + สั่งซื้อ ---------- */
+const MSG='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.15.26.35.27.57l.05 1.78c.02.57.6.94 1.12.71l1.98-.87c.17-.08.36-.09.53-.04.91.25 1.88.38 2.91.38 5.64 0 10-4.13 10-9.7S17.64 2 12 2Zm5.85 7.46-2.94 4.66a1.5 1.5 0 0 1-2.17.4l-2.34-1.75a.6.6 0 0 0-.72 0l-3.16 2.4c-.42.32-.97-.18-.69-.63l2.94-4.66a1.5 1.5 0 0 1 2.17-.4l2.34 1.75a.6.6 0 0 0 .72 0l3.16-2.4c.42-.32.97.18.69.63Z"/></svg>';
+const SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg>';
+function orderText(i){return `สนใจผ้ารหัส ${i.code} ราคา ${baht(i.price)} บาท${i.qty>1?` (ชุด ${i.qty} ผืน)`:''} ยังว่างไหมคะ`}
+function msgUrl(i){const p=pageUrl();
+  return p?`https://m.me/${encodeURIComponent(p)}?ref=${encodeURIComponent('shop_'+i.code)}&text=${encodeURIComponent(orderText(i))}`:''}
+function open(id,push){const i=items.find(x=>x.id===id);if(!i)return;
+  const imgs=[i.img_path,...(i.extra_paths||[])].filter(Boolean);
+  const row=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
+  const url=msgUrl(i);
+  $('#dv').innerHTML=`<div class="dv"><div class="gal"><button class="x" id="x" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="slides" id="sl">${imgs.map(p=>`<img src="${IMG(p)}" alt="ผ้ารหัส ${esc(i.code)}">`).join('')}</div>
+    ${imgs.length>1?`<button class="nav p" id="pv" aria-label="รูปก่อนหน้า" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><button class="nav n" id="nx" aria-label="รูปถัดไป"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><div class="pips" id="pp">${imgs.map((_,n)=>`<i class="${n?'':'on'}"></i>`).join('')}</div>`:''}</div>
+    <div class="info"><div class="dcode">รหัส <span translate="no">${esc(i.code)}</span></div>
+    <div class="dprice">฿${baht(i.price)}${i.qty>1?`<small>ต่อผืน (ชุด ${i.qty} ผืน)</small>`:''}</div>
+    ${i.color_main?`<div class="dcol"><span class="dot" style="background:${COLORS[i.color_main]||'#fff'}"></span>สี${esc(i.color_main)}</div>`:''}
+    <dl class="spec">${row('ลาย',i.pattern)}${row('ชนิดไหม',i.silk)}${row('การทอ',i.tech)}${row('การย้อม',i.dye)}${row('ขนาด',i.size)}</dl>
+    ${i.post?`<p class="post">${esc(i.post)}</p>`:''}
+    ${(i.suits||[]).length?`<div class="tags">${i.suits.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:''}
+    <div class="act">${url?`<a class="buy" id="buy" href="${url}" target="_blank" rel="noopener">${MSG}ทักสั่งผืนนี้ทาง Messenger</a>`:`<button class="buy" id="buy">${MSG}คัดลอกรหัสไว้ทักเพจ</button>`}
+    <button class="share" id="sh" aria-label="แชร์ผืนนี้">${SHARE}</button>
+    <p class="hint">${url?'กดแล้วจะเปิดแชทเพจ พร้อมรหัสผ้าผืนนี้':'คัดลอกข้อความแล้ววางในแชทเพจบ้านผ้าไหมชนบทได้เลย'}</p></div></div></div>`;
+  const d=$('#dlg');if(!d.open)d.showModal();
+  const h='#'+encodeURIComponent(i.code);if(location.hash!==h){push?history.pushState({dlg:1},'',h):history.replaceState(null,'',h)}
+  $('#x').onclick=close;
+  $('#buy').addEventListener('click',()=>copy(orderText(i),!url));
+  $('#sh').onclick=async()=>{const u=location.href.split('#')[0]+'#'+encodeURIComponent(i.code);
+    if(navigator.share){try{await navigator.share({title:'ผ้าไหมรหัส '+i.code,text:orderText(i).replace(' ยังว่างไหมคะ',''),url:u})}catch(_){}}else copy(u,true,'คัดลอกลิงก์แล้ว')};
+  const sl=$('#sl'),pp=$('#pp');if(pp){const go=d=>sl.scrollBy({left:d*sl.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('#pv').onclick=()=>go(-1);$('#nx').onclick=()=>go(1);
+    sl.onscroll=()=>{const n=Math.round(sl.scrollLeft/sl.clientWidth);[...pp.children].forEach((e,k)=>e.classList.toggle('on',k===n));$('#pv').disabled=n<=0;$('#nx').disabled=n>=imgs.length-1}}
+}
+function close(){if(history.state&&history.state.dlg)history.back();else $('#dlg').close()}
+$('#dlg').addEventListener('close',()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search)});
+/* ปุ่มย้อนกลับบนมือถือ = ปิดหน้ารายละเอียด ไม่ใช่ออกจากเว็บ */
+addEventListener('popstate',()=>{const d=$('#dlg');if(!location.hash){if(d.open)d.close()}else openFromHash()});
+$('#dlg').addEventListener('cancel',e=>{if(history.state&&history.state.dlg){e.preventDefault();history.back()}});
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')close()});
+function openFromHash(){const c=decodeURIComponent(location.hash.slice(1)).toUpperCase();if(!c)return;const i=items.find(x=>x.code===c);if(i)open(i.id);else toast('ผ้ารหัส '+c+' ขายไปแล้ว หรือยังไม่ลงหน้าร้าน')}
+async function copy(t,say,msg){try{await navigator.clipboard.writeText(t);if(say)toast(msg||'คัดลอกแล้ว วางในแชทเพจได้เลย')}catch(_){if(say)toast(t)}}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
+load();
+/* กลับมาที่แท็บหลังทิ้งไว้นาน ให้ดึงสต็อกล่าสุด ผืนที่ขายแล้วจะหายไปเอง */
+let last=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>120000){last=Date.now();load()}});
+</script>
+</body>
+</html>
