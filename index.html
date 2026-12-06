@@ -189,6 +189,12 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .pp-dev{display:flex;align-items:center;gap:12px}.pp-dev i{width:12px;height:12px;border-radius:50%;background:#c7c7cc;flex:none}.pp-dev i.on{background:#1a7f37;box-shadow:0 0 0 4px rgba(26,127,55,.15)}.pp-dev i.busy{background:#c9960f}
 .pp-dev b{display:block;font-size:15px}.pp-dev small{font-size:13px;color:var(--ink2,#666)}
 .pp-btns{display:flex;gap:8px;flex-wrap:wrap}
+.pp-or{font-size:13.5px;color:var(--ink2,#666);display:inline-flex;align-items:center;gap:6px}
+.pp-fix{border-radius:14px;padding:18px 18px 20px;background:#fff7e8;box-shadow:0 0 0 1px #f0d9a8;margin:-8px 0 22px}
+.pp-fix h3{font-size:17px;margin:0 0 4px}.pp-fix > p{font-size:14px;color:#6b5420;margin:0 0 12px}
+.pp-fix-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:760px){.pp-fix-g{grid-template-columns:1fr}}
+.pp-fix-g > div{background:#fff;border-radius:12px;padding:14px 16px}.pp-fix-g b{font-size:15px}
+.pp-fix-g ol{margin:8px 0 12px;padding-left:20px;font-size:13.5px;line-height:1.65}
 .pp-help h4{margin:14px 0 4px;font-size:14px}
 .linkbtn{border:0;background:none;padding:0;color:var(--brand,#8a2b2e);text-decoration:underline;cursor:pointer;font:inherit}
 .pp-set summary,.pp-help summary{cursor:pointer;font-size:14px;color:var(--ink2,#666)}
@@ -381,9 +387,21 @@ dialog::backdrop{background:#0008}
     <div class="pp-conn" id="ppConn">
       <div class="pp-dev"><i id="ppDot"></i><div><b id="ppDevName">ยังไม่ได้เชื่อมต่อเครื่องพิมพ์</b><small id="ppDevInfo">เสียบสาย USB หรือเปิดบลูทูธเครื่อง P1 แล้วกดเชื่อมต่อ</small></div></div>
       <div class="pp-btns">
-        <button type="button" id="ppUsb">เชื่อมต่อทาง USB</button>
-        <button type="button" id="ppBt">เชื่อมต่อทางบลูทูธ</button>
+        <button type="button" class="pri" id="ppGo">เชื่อมต่อเครื่องพิมพ์</button>
+        <span class="pp-or" id="ppOr">หรือเลือก <button type="button" class="linkbtn" id="ppUsb">สาย USB</button> · <button type="button" class="linkbtn" id="ppBt">บลูทูธ</button></span>
         <button type="button" id="ppOff" class="hide">ตัดการเชื่อมต่อ</button>
+      </div>
+    </div>
+    <div class="pp-fix hide" id="ppFix">
+      <h3>คอมเครื่องนี้ยังใช้สาย USB กับเว็บไม่ได้</h3>
+      <p>Windows จับเครื่อง P1 ไว้เป็นเครื่องพิมพ์ของระบบ เลือกทางใดทางหนึ่ง ทำครั้งเดียวต่อคอมหนึ่งเครื่อง</p>
+      <div class="pp-fix-g">
+        <div><b>ทาง ก. ใช้บลูทูธ (ไม่ต้องแก้ Windows)</b>
+          <ol><li>เปิด P1 › การตั้งค่า Windows › Bluetooth และอุปกรณ์ › เพิ่มอุปกรณ์ › Bluetooth › เลือก P1</li><li>กดปุ่มนี้ แล้วเลือก P1</li></ol>
+          <button type="button" class="pri" id="ppBt2">เชื่อมต่อทางบลูทูธ</button></div>
+        <div><b>ทาง ข. ใช้สาย (สลับไดรเวอร์ 1 นาที)</b>
+          <ol><li>คลิกขวาปุ่ม Start › Device Manager</li><li>หา USB Printing Support หรือ USB2.0-Print (มักอยู่ใต้ Universal Serial Bus controllers)</li><li>คลิกขวา › Update driver › Browse my computer › Let me pick › Universal Serial Bus devices › WinUsb Device › Next › Yes</li><li>ถอดสายแล้วเสียบใหม่ กดปุ่มนี้</li></ol>
+          <button type="button" id="ppUsb2">ลองสาย USB อีกครั้ง</button></div>
       </div>
     </div>
     <div class="pp-wrap">
@@ -1503,15 +1521,21 @@ $('#ppPrice').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefaul
 /* เชื่อมต่อเครื่อง Paperang P1 โดยตรง (paperang.js) */
 const PG=window.PaperangP1;let ppDev=null,ppBusy=false;
 function ppConnUI(state,name,info){const d=$('#ppDot');d.className=state==='on'?'on':state==='busy'?'busy':'';$('#ppDevName').textContent=name;$('#ppDevInfo').textContent=info||'';
-  $('#ppOff').classList.toggle('hide',state!=='on');$('#ppUsb').classList.toggle('hide',state==='on');$('#ppBt').classList.toggle('hide',state==='on');ppRender()}
-function ppErrText(e){const m=String(e&&e.message||e);if(/Access denied|SecurityError|Unable to claim|claimInterface/i.test(m))return 'Windows ยังจับสาย USB ไว้เป็นเครื่องพิมพ์ของระบบ ต้องสลับไดรเวอร์เป็น WinUsb ครั้งเดียว (ดูวิธีด้านล่าง) หรือใช้บลูทูธแทน';
+  $('#ppOff').classList.toggle('hide',state!=='on');$('#ppGo').classList.toggle('hide',state==='on');$('#ppOr').classList.toggle('hide',state==='on');if(state==='on')$('#ppFix').classList.add('hide');ppRender()}
+function ppErrText(e){const m=String(e&&e.message||e);if(/Access denied|SecurityError|Unable to claim|claimInterface/i.test(m))return 'Windows ยังจับสาย USB ไว้เป็นเครื่องพิมพ์ของระบบ เลือกวิธีแก้ในกล่องสีเหลืองด้านล่าง (WinUsb หรือบลูทูธ)';
   if(/No device selected|No port selected|NotFoundError/i.test(m))return 'ยังไม่ได้เลือกเครื่องพิมพ์';if(/Failed to open|NetworkError/i.test(m))return 'เปิดการเชื่อมต่อไม่ได้ เครื่องอาจปิดอยู่หรือแอปอื่นใช้อยู่ ลองปิดเปิดเครื่องแล้วกดใหม่';return m}
 async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','กำลังเชื่อมต่อ…',link.name==='usb'?'ทางสาย USB':'ทางบลูทูธ');
   try{const dev=new PG.P1(link);const info=await dev.connect();ppDev=dev;
     const prev=dev.link.onClose;dev.link.onClose=e=>{prev&&prev(e);dev.dead=true;ppDev=null;ppConnUI('off','การเชื่อมต่อหลุด','กดเชื่อมต่อใหม่')};
-    ppConnUI('on',`Paperang ${info.sn||'P1'} พร้อมพิมพ์`,`${link.name==='usb'?'สาย USB':'บลูทูธ'} · เฟิร์มแวร์ ${info.version||'-'}${info.battery!=null?` · แบตเตอรี่ ${info.battery}%`:''}`)}
-  catch(e){try{await link.close()}catch(_){}ppDev=null;ppConnUI('off','เชื่อมต่อไม่สำเร็จ',ppErrText(e));if(/WinUsb/.test(ppErrText(e)))$('#ppHelp').open=true}
+    if(link.name==='usb'){try{localStorage.removeItem('ppUsbBlocked')}catch(_){}}ppConnUI('on',`Paperang ${info.sn||'P1'} พร้อมพิมพ์`,`${link.name==='usb'?'สาย USB':'บลูทูธ'} · เฟิร์มแวร์ ${info.version||'-'}${info.battery!=null?` · แบตเตอรี่ ${info.battery}%`:''}`)}
+  catch(e){try{await link.close()}catch(_){}ppDev=null;ppConnUI('off','เชื่อมต่อไม่สำเร็จ',ppErrText(e));if(/WinUsb/.test(ppErrText(e))){$('#ppFix').classList.remove('hide');try{localStorage.setItem('ppUsbBlocked','1')}catch(_){}}}
   finally{ppBusy=false}}
+const ppMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
+$('#ppGo').onclick=async()=>{const k=(PG.UsbLink.supported()&&await PG.UsbLink.known())||(PG.SerialLink.supported()&&await PG.SerialLink.known());if(k)return ppAttach(k);
+  let blocked=false;try{blocked=localStorage.getItem('ppUsbBlocked')==='1'}catch(_){}
+  if(ppMobile||blocked||!PG.UsbLink.supported())return $('#ppBt').onclick();return $('#ppUsb').onclick()};
+$('#ppBt2').onclick=()=>$('#ppBt').onclick();
+$('#ppUsb2').onclick=()=>{try{localStorage.removeItem('ppUsbBlocked')}catch(_){}$('#ppFix').classList.add('hide');$('#ppUsb').onclick()};
 $('#ppUsb').onclick=async()=>{if(!PG.UsbLink.supported()){ppConnUI('off','เบราว์เซอร์นี้ใช้ USB ไม่ได้','ใช้ Google Chrome หรือ Edge บนคอมหรือ Android');return}try{ppAttach(await PG.UsbLink.pick())}catch(e){ppConnUI('off','ยังไม่ได้เชื่อมต่อ',ppErrText(e))}};
 $('#ppBt').onclick=async()=>{if(!PG.SerialLink.supported()){ppConnUI('off','เบราว์เซอร์นี้ใช้บลูทูธแบบนี้ไม่ได้','ใช้ Google Chrome บนคอม หรือ Chrome บน Android (iPhone ใช้ไม่ได้)');return}try{ppAttach(await PG.SerialLink.pick())}catch(e){ppConnUI('off','ยังไม่ได้เชื่อมต่อ',ppErrText(e))}};
 $('#ppOff').onclick=async()=>{const d=ppDev;ppDev=null;if(d)await d.close();ppConnUI('off','ตัดการเชื่อมต่อแล้ว','')};
