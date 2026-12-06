@@ -933,11 +933,15 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
   // รูปเต็มย่อเป็น 128×128 แบบเดียวกับตอนเทรน
   function tensorFrom(img) {
     const S = meta.size, c = document.createElement('canvas'); c.width = S; c.height = S;
-    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, S, S);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (meta.crop === 'center') { const m = Math.min(w, h); x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, S, S); }
+    else x.drawImage(img, 0, 0, S, S);
     return tf.tidy(() => {
       let t = tf.browser.fromPixels(c).toFloat();
       if (meta.bgr) t = tf.reverse(t, -1);
-      return t.div(meta.scale || 255).expandDims(0);
+      t = meta.norm === 'mnv2' ? t.div(127.5).sub(1) : t.div(meta.scale || 255);
+      return t.expandDims(0);
     });
   }
 
@@ -979,10 +983,10 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
   function embToB64(emb) { const q = new Int8Array(emb.length); for (let i = 0; i < emb.length; i++) q[i] = Math.max(-127, Math.min(127, Math.round(emb[i] * 127 * 4))); let s = ''; const u = new Uint8Array(q.buffer); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
   function b64ToEmb(b) { const s = atob(b), q = new Int8Array(s.length); for (let i = 0; i < s.length; i++) q[i] = (s.charCodeAt(i) << 24) >> 24; return norm(Float32Array.from(q, v => v / 508)); }
 
-  function setMemory(rows) { mem = (rows || []).filter(r => r && r.emb && r.pattern).map(r => ({ pattern: r.pattern, item: r.item_id, v: b64ToEmb(r.emb) })); }
+  function setMemory(rows) { const tag = 'v' + (meta ? meta.version : 1); mem = (rows || []).filter(r => r && r.emb && r.pattern && (!r.model || r.model === tag)).map(r => ({ pattern: r.pattern, item: r.item_id, v: b64ToEmb(r.emb) })); }
   function remember(pattern, emb, item) { mem = mem.filter(m => !(item && m.item === item)); mem.unshift({ pattern, item, v: emb }); }
 
-  g.SilkPattern = { ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
+  g.SilkPattern = { tag: () => 'v' + (meta ? meta.version : 1), ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
 })(window);
 
 </script>
@@ -1650,7 +1654,11 @@ function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบ�
 
 /* ทายลายผ้า (pattern.js) */
 const SP=window.SilkPattern;let patMemDone=false;
-async function patMemLoad(){if(patMemDone||!SP)return;patMemDone=true;try{const r=await api('patembs');SP.setMemory(r.examples||[])}catch(_){patMemDone=false}}
+async function patMemLoad(){if(patMemDone||!SP)return;patMemDone=true;try{await SP.ensure();const r=await api('patembs');SP.setMemory(r.examples||[]);patBackfill(r.examples||[])}catch(_){patMemDone=false}}
+/* ผ้าที่มีชื่อลายแล้วแต่ยังไม่มีความจำของโมเดลเวอร์ชันนี้ ค่อย ๆ เติมให้ทีละผืนเบื้องหลัง */
+async function patBackfill(rows){const tag=SP.tag(),have=new Set(rows.filter(r=>r.model===tag).map(r=>r.item_id));
+  const todo=items.filter(it=>it.pattern&&it.img_path&&!have.has(it.id)).slice(0,40);
+  for(const it of todo){try{const a=await SP.analyse(IMG(it.img_path));SP.remember(it.pattern,a.emb,it.id);await api('patemb_add',{item:it.id,pattern:it.pattern,emb:SP.embToB64(a.emb),model:tag})}catch(_){} await new Promise(r=>setTimeout(r,300))}}
 const pctTxt=p=>Math.round(p*100)+'%';
 async function patSuggest(target,src){const box=$('#patAi');if(!SP||!box)return;box.innerHTML='<span class="lbl">กำลังดูลายผ้า…</span>';
   try{const r=await SP.predict(src);if(cur!==target)return;target.patEmb=r.emb;target.patVer=r.version;
@@ -1662,7 +1670,7 @@ async function patSuggest(target,src){const box=$('#patAi');if(!SP||!box)return;
 $('#patAi').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;$('#pattern').value=b.dataset.p;$('#pattern').dataset.ai='';$('#pattern').dispatchEvent(new Event('input'))};
 async function patLearn(job,item){if(!SP||!job.d.pattern)return;try{let emb=job.patEmb;
   if(!emb){const src=job.q?(job.q.blob||job.q.file):IMG(item.img_path);emb=(await SP.analyse(src)).emb}
-  SP.remember(job.d.pattern,emb,item.id);await api('patemb_add',{item:item.id,pattern:job.d.pattern,emb:SP.embToB64(emb),model:'v'+(SP.meta&&SP.meta.version||1)})}catch(e){console.log('[pattern] learn',e)}}
+  SP.remember(job.d.pattern,emb,item.id);await api('patemb_add',{item:item.id,pattern:job.d.pattern,emb:SP.embToB64(emb),model:SP.tag()})}catch(e){console.log('[pattern] learn',e)}}
 $('#ptFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const img=$('#ptImg');img.src=URL.createObjectURL(f);img.classList.remove('hide');$('#ptOut').innerHTML='<span class="note">กำลังดูลาย… (ครั้งแรกโหลดโมเดลประมาณ 7 MB)</span>';
   try{await patMemLoad();const r=await SP.predict(f);
     $('#ptOut').innerHTML=r.result.slice(0,5).map(x=>`<div class="ptrow"><span>${esc(x.pattern)}</span><i style="width:${Math.max(2,x.p*100)}%"></i><em>${pctTxt(x.p)}</em></div>`).join('');
