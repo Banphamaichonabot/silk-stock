@@ -1625,7 +1625,7 @@ async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','ก�
   finally{ppBusy=false}}
 const ppMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
 $('#ppGo').onclick=async()=>{const b=await ppBridge();if(b===true)return;if(b&&!b.device){ppConnUI('off','ยังไม่เจอเครื่อง P1','ตัวเชื่อมทำงานอยู่ เปิดเครื่อง P1 แล้วเสียบสาย USB ระบบจะเชื่อมต่อเอง');return}
-  if(ppWin&&!b){$('#ppFix').classList.remove('hide');ppConnUI('off','คอมเครื่องนี้ยังไม่มีตัวเชื่อม','ดาวน์โหลดตัวเชื่อมด้านล่าง ดับเบิลคลิกครั้งเดียว');return}const k=(PG.UsbLink.supported()&&await PG.UsbLink.known())||(PG.SerialLink.supported()&&await PG.SerialLink.known());if(k)return ppAttach(k);
+  if(ppWin&&!b){$('#ppFix').classList.remove('hide');const a=document.createElement('a');a.href='P1-Bridge.bat';a.download='P1-Bridge.bat';document.body.appendChild(a);a.click();a.remove();ppConnUI('busy','กำลังดาวน์โหลดตัวเชื่อม…','เปิดไฟล์ P1-Bridge.bat ที่ดาวน์โหลด (ครั้งเดียวต่อคอม) แล้วรอ ระบบจะเชื่อมต่อเองเมื่อเสียบสาย');return}const k=(PG.UsbLink.supported()&&await PG.UsbLink.known())||(PG.SerialLink.supported()&&await PG.SerialLink.known());if(k)return ppAttach(k);
   let blocked=false;try{blocked=localStorage.getItem('ppUsbBlocked')==='1'}catch(_){}
   if(!ppMobile&&PG.UsbLink.supported())return $('#ppUsb').onclick();return $('#ppBt').onclick()};
 $('#ppUsb2').onclick=()=>$('#ppGo').onclick();
