@@ -2,7 +2,7 @@
 @echo off
 title Paperang P1 Bridge
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText('%~f0'); iex $s"
-pause
+if errorlevel 1 pause
 exit /b
 #>
 # ---------------------------------------------------------------------------
@@ -303,6 +303,26 @@ try {
     Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'P1Bridge' -Value $cmd
     $installed = $true
 } catch { $installed = $false }
+
+# Started from the downloaded file: hand over to a hidden copy and close this window.
+if ($installed -and -not $PSCommandPath) {
+    Start-Process -WindowStyle Hidden -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File',$ps1)
+    $ok = $false
+    for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
+        Start-Sleep -Milliseconds 500
+        try { $ok = ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "http://127.0.0.1:$Port/status").Content -match 'p1bridge') } catch {}
+    }
+    if ($ok) {
+        Write-Host ""
+        Write-Host "  Done. Paperang P1 Bridge is installed and running in the background."
+        Write-Host "  It starts by itself every time Windows starts. No window needs to stay open."
+        Write-Host "  Go back to the stock web page, turn on the P1 and plug in the USB cable."
+        Write-Host ""
+        Start-Sleep -Seconds 6
+        return
+    }
+    Write-Host "  Background start did not answer, running in this window instead."
+}
 
 $found = [P1Bridge]::FindPaths()
 Write-Host ""
