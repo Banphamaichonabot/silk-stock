@@ -418,7 +418,7 @@ dialog::backdrop{background:#0008}
         <button type="button" id="ppTest">พิมพ์ทดสอบ (ป้าย TEST ไม่ใช้รหัส)</button>
         <p id="ppSt" class="note"></p>
         <details class="pp-set"><summary>ตั้งค่าขนาดป้าย</summary>
-          <label class="f"><span>ความยาวป้าย (มม.)</span><input id="ppLen" type="number" min="20" max="80" value="40"></label>
+          <label class="f"><span>ความสูงส่วนที่พิมพ์ (มม.) ป้ายจริง = ค่านี้ + ระยะเลื่อน</span><input id="ppLen" type="number" min="10" max="80" value="22"></label>
           <label class="f"><span>เลื่อนกระดาษหลังพิมพ์ให้พ้นที่ฉีก (มม.)</span><input id="ppFeed" type="number" min="0" max="40" step="0.5" value="18"></label>
           <label class="f"><span>ความกว้างที่พิมพ์ได้ (มม.)</span><input id="ppW" type="number" min="30" max="57" value="48"></label>
           <p class="note">กระดาษ 57 มม. เครื่องพิมพ์ได้กว้างประมาณ 48 มม. ถ้าตัวหนังสือโดนตัดขอบ ให้ลดความกว้างลง</p>
@@ -855,10 +855,10 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
   }
 
   /* ป้ายรหัส + ราคา เต็มความกว้างกระดาษ */
-  function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4, codeFrac = .58, priceFrac = .34 } = {}) {
+  function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4, padTop = null, padBottom = null, codeFrac = .58, priceFrac = .34, gapFrac = .08 } = {}) {
     const H = Math.round(lengthMm * dpmm), cv = document.createElement('canvas'); cv.width = DOTS; cv.height = H;
     const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
-    const iw = DOTS - pad * 2, ih = H - pad * 2;
+    const pT = padTop != null ? padTop : pad, pB = padBottom != null ? padBottom : pad, iw = DOTS - 8, ih = H - pT - pB;
     const draw = (txt, top, boxH, weight) => {
       const fam = '"Arial Black", Arial, Helvetica, sans-serif'; let fs = boxH; x.font = `${weight} ${fs}px ${fam}`;
       let m = x.measureText(txt); const asc = m.actualBoundingBoxAscent || fs * .72, desc = m.actualBoundingBoxDescent || 0;
@@ -866,8 +866,8 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
       const a2 = m.actualBoundingBoxAscent || fs * .72, d2 = m.actualBoundingBoxDescent || 0, wNow = m.width;
       x.save(); x.translate(DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2); x.scale(iw / wNow, 1); x.textAlign = 'center'; x.fillText(txt, 0, 0); x.restore();
     };
-    if (priceText) { const gap = ih * .08, ch = ih * codeFrac, ph = ih * priceFrac, top = pad + Math.max(0, (ih - ch - gap - ph) / 2); draw(code, top, ch, 900); draw(priceText, top + ch + gap, ph, 700); }
-    else draw(code, pad, ih, 900);
+    if (priceText) { const gap = ih * gapFrac, ch = ih * codeFrac, ph = ih * priceFrac, top = pT; draw(code, top, ch, 900); draw(priceText, top + ch + gap, ph, 700); }
+    else draw(code, pT, ih, 900);
     return cv;
   }
 
@@ -1569,7 +1569,7 @@ function printAs(m){document.body.classList.add('pr-'+m);const done=()=>{documen
 
 /* ป้ายสติกเกอร์ Paperang P1 (กระดาษ 57 มม. 200dpi พิมพ์ได้กว้างราว 48 มม.) */
 document.body.appendChild($('#ppSheet'));const PPK='silkPP';let ppCfg={mode:'pp',len:40,w:48,next:''};try{Object.assign(ppCfg,JSON.parse(localStorage.getItem(PPK)||'{}'))}catch(_){}
-if(ppCfg.v!==2){ppCfg.len=40;ppCfg.feedMm=18;ppCfg.v=2}
+if(ppCfg.v!==3){ppCfg.len=22;ppCfg.feedMm=18;ppCfg.v=3}
 const ppSave=()=>{try{localStorage.setItem(PPK,JSON.stringify(ppCfg))}catch(_){}};
 const ppPriceTxt=p=>p?p.toLocaleString('en-US')+'.-':'';
 function ppNum(){return Math.max(1,Math.min(100,parseInt($('#ppN').value)||1))}
@@ -1600,7 +1600,7 @@ document.querySelectorAll('[data-tgmode]').forEach(b=>b.onclick=()=>{ppSetMode(b
 ['#ppCode','#ppPrice','#ppN'].forEach(s=>$(s).addEventListener('input',ppRender));$('#ppCode').addEventListener('change',ppPeek);
 $('#ppMinus').onclick=()=>{$('#ppN').value=Math.max(1,ppNum()-1);ppRender()};
 $('#ppPlus').onclick=()=>{$('#ppN').value=Math.min(100,ppNum()+1);ppRender()};
-$('#ppLen').onchange=()=>{ppCfg.len=Math.max(20,Math.min(80,+$('#ppLen').value||40));ppSave();ppRender()};
+$('#ppLen').onchange=()=>{ppCfg.len=Math.max(10,Math.min(80,+$("#ppLen").value||22));ppSave();ppRender()};
 $('#ppFeed').onchange=()=>{ppCfg.feedMm=Math.max(0,Math.min(40,+$('#ppFeed').value||18));ppSave()};
 $('#ppW').onchange=()=>{ppCfg.w=Math.max(30,Math.min(57,+$('#ppW').value||48));ppSave();ppRender()};
 $('#ppPrice').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#ppPrint').click()}});
@@ -1641,7 +1641,7 @@ setInterval(()=>{const t=$('#t-tag');if(t&&!t.classList.contains('hide')&&ppCfg.
 if(PG&&PG.UsbLink.supported()){navigator.usb.addEventListener('connect',e=>{if(e.device.vendorId===PG.VID&&e.device.productId===PG.PID&&!ppDev)ppAttach(new PG.UsbLink(e.device))});
   navigator.usb.addEventListener('disconnect',e=>{if(ppDev&&ppDev.link.dev===e.device){ppDev.dead=true;ppDev=null;ppConnUI('off','ถอดสาย USB แล้ว','เสียบใหม่เพื่อเชื่อมต่ออัตโนมัติ')}})}
 const PP_DPMM=320/45;/* วัดจากเครื่องจริง: 320 จุด = 45 มม. */
-const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len,dpmm:PP_DPMM,pad:Math.round(2*PP_DPMM),codeFrac:.29,priceFrac:.34});
+const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len,dpmm:PP_DPMM,padTop:0,padBottom:4,codeFrac:.45,priceFrac:.45,gapFrac:.10});
 async function ppSend(codes,p){
   if(ppDev){$('#ppPrint').disabled=true;$('#ppTest').disabled=true;let i=0;
     try{for(const c of codes){i++;$('#ppDevInfo').textContent=`กำลังพิมพ์ ${i}/${codes.length}: ${c}`;await ppDev.printRows(PG.rowsFromCanvas(ppCanvas(c,p)),{density:ppCfg.density||80,feed:Math.round((ppCfg.feedMm||18)*PP_DPMM)})}
