@@ -89,6 +89,22 @@
     async close() { this.alive = false; try { await this.reader.cancel(); } catch (_) {} try { this.reader.releaseLock(); this.writer.releaseLock(); } catch (_) {} try { await this.port.close(); } catch (_) {} }
   }
 
+
+  /* ตัวเชื่อมบนคอม (P1-Bridge.bat) ใช้ไดรเวอร์เดิมของ Windows ไม่ต้องเปลี่ยนอะไร */
+  const BRIDGE = 'http://127.0.0.1:9123';
+  class BridgeLink {
+    constructor() { this.name = 'bridge'; this.onData = null; this.alive = false; }
+    static async probe(ms = 1500) { try { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); const r = await fetch(BRIDGE + '/status', { cache: 'no-store', signal: c.signal }); clearTimeout(t); const j = await r.json(); return j && j.app === 'p1bridge' ? j : null; } catch (_) { return null; } }
+    async open() { const j = await BridgeLink.probe(3000); if (!j) throw new Error('ไม่เจอตัวเชื่อมบนคอม (P1-Bridge)'); if (!j.device) throw new Error('ตัวเชื่อมทำงานอยู่ แต่ยังไม่เจอเครื่อง P1 เปิดเครื่องแล้วเสียบสาย USB'); this.alive = true; }
+    async write(bytes) {
+      const wait = bytes[0] === 0xA5 ? 30000 : 300;
+      const r = await fetch(BRIDGE + '/x?t=' + wait, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: bytes, cache: 'no-store' });
+      if (!r.ok) { const m = await r.text(); this.alive = false; throw new Error(m || ('ตัวเชื่อมตอบ ' + r.status)); }
+      const d = new Uint8Array(await r.arrayBuffer()); if (d.length && this.onData) this.onData(d);
+    }
+    async close() { this.alive = false; try { await fetch(BRIDGE + '/close', { method: 'POST' }); } catch (_) {} }
+  }
+
   /* ---------- เครื่องพิมพ์ ---------- */
   class P1 {
     constructor(link) { this.link = link; this.parser = new Parser(); this.pending = null; this.queue = Promise.resolve(); this.info = {}; this.maxLen = 1024;
@@ -108,7 +124,7 @@
     async ack(cmd, content, ms) { const f = await this.command(cmd, content, ms); const v = parseTLV(f.content)[1]; if (v && v.length && !(v.length === 1 && v[0] === 0)) throw new Error('เครื่องพิมพ์ปฏิเสธคำสั่ง 0x' + cmd.toString(16)); }
     async connect(opt = {}) {
       await this.link.open();
-      const pre = opt.preamble != null ? opt.preamble : this.link.name === 'usb';
+      const pre = opt.preamble != null ? opt.preamble : (this.link.name === 'usb' || this.link.name === 'bridge');
       if (pre) { await this.link.write(Uint8Array.from([0xba, 0xdc, 0xfe, 0x00, 0xc0, 0x03, 0x00, 0x00, 0x0a, 0x00])); await new Promise(r => setTimeout(r, 250)); }
       const td = new TextDecoder();
       const vq = this.command(0x0115, new Uint8Array(0), opt.firstTimeout || 5000).then(f => parseTLV(f.content)[1] || new Uint8Array(0));
@@ -157,5 +173,5 @@
     return cv;
   }
 
-  g.PaperangP1 = { P1, UsbLink, SerialLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
+  g.PaperangP1 = { P1, UsbLink, SerialLink, BridgeLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
 })(typeof window !== 'undefined' ? window : globalThis);

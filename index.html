@@ -194,6 +194,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .pp-fix h3{font-size:17px;margin:0 0 4px}.pp-fix > p{font-size:14px;color:#6b5420;margin:0 0 12px}
 .pp-fix-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:760px){.pp-fix-g{grid-template-columns:1fr}}
 .pp-fix-g > div{background:#fff;border-radius:12px;padding:14px 16px}.pp-fix-g b{font-size:15px}
+.btnlike{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600}
 .pp-fix-g ol{margin:8px 0 12px;padding-left:20px;font-size:13.5px;line-height:1.65}
 .pp-help h4{margin:14px 0 4px;font-size:14px}
 .linkbtn{border:0;background:none;padding:0;color:var(--brand,#8a2b2e);text-decoration:underline;cursor:pointer;font:inherit}
@@ -393,15 +394,15 @@ dialog::backdrop{background:#0008}
       </div>
     </div>
     <div class="pp-fix hide" id="ppFix">
-      <h3>คอมเครื่องนี้ยังใช้สาย USB กับเว็บไม่ได้</h3>
-      <p>Windows จับเครื่อง P1 ไว้เป็นเครื่องพิมพ์ของระบบ เลือกทางใดทางหนึ่ง ทำครั้งเดียวต่อคอมหนึ่งเครื่อง</p>
+      <h3>ติดตั้งตัวเชื่อมเครื่องพิมพ์ (ครั้งเดียวต่อคอม)</h3>
+      <p>ตัวเชื่อมใช้ไดรเวอร์ที่ Windows มีอยู่แล้ว ไม่ต้องแก้ไดรเวอร์ ไม่ต้องใช้สิทธิ์ผู้ดูแล และจะเปิดเองทุกครั้งที่เปิดคอม</p>
       <div class="pp-fix-g">
-        <div><b>ทาง ก. ใช้บลูทูธ (ไม่ต้องแก้ Windows)</b>
-          <ol><li>เปิด P1 › การตั้งค่า Windows › Bluetooth และอุปกรณ์ › เพิ่มอุปกรณ์ › Bluetooth › เลือก P1</li><li>กดปุ่มนี้ แล้วเลือก P1</li></ol>
-          <button type="button" class="pri" id="ppBt2">เชื่อมต่อทางบลูทูธ</button></div>
-        <div><b>ทาง ข. ใช้สาย (สลับไดรเวอร์ 1 นาที)</b>
-          <ol><li>คลิกขวาปุ่ม Start › Device Manager</li><li>ใต้ Universal Serial Bus controllers หา Paperang_P1L (หรือ USB Printing Support)</li><li>คลิกขวา › Update driver › Browse my computer › Let me pick › เอาติ๊ก Show compatible hardware ออก › ซ้ายเลือก WinUsb Device › ขวาเลือก WinUsb Device › Next › Yes</li><li>ถอดสายแล้วเสียบใหม่ กดปุ่มนี้</li></ol>
-          <button type="button" id="ppUsb2">ลองสาย USB อีกครั้ง</button></div>
+        <div><b>1. ดาวน์โหลด แล้วดับเบิลคลิก</b>
+          <ol><li>กดปุ่มนี้ แล้วเปิดไฟล์ P1-Bridge.bat ที่ดาวน์โหลดมา</li><li>ถ้า Windows ขึ้นเตือน กด "More info" แล้ว "Run anyway"</li><li>จะมีหน้าต่างสีดำขึ้นว่า Bridge is running ย่อหน้าต่างไว้ได้</li></ol>
+          <a class="pri btnlike" href="P1-Bridge.bat" download>ดาวน์โหลดตัวเชื่อม</a></div>
+        <div><b>2. กลับมาหน้านี้</b>
+          <ol><li>เปิดเครื่อง P1 เสียบสาย USB</li><li>ระบบจะเชื่อมต่อเองภายในไม่กี่วินาที ถ้า Chrome ถามขออนุญาตเข้าถึงอุปกรณ์ในเครือข่าย กด "อนุญาต"</li></ol>
+          <button type="button" id="ppUsb2">ตรวจอีกครั้ง</button></div>
       </div>
     </div>
     <div class="pp-wrap">
@@ -723,6 +724,22 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
     async close() { this.alive = false; try { await this.reader.cancel(); } catch (_) {} try { this.reader.releaseLock(); this.writer.releaseLock(); } catch (_) {} try { await this.port.close(); } catch (_) {} }
   }
 
+
+  /* ตัวเชื่อมบนคอม (P1-Bridge.bat) ใช้ไดรเวอร์เดิมของ Windows ไม่ต้องเปลี่ยนอะไร */
+  const BRIDGE = 'http://127.0.0.1:9123';
+  class BridgeLink {
+    constructor() { this.name = 'bridge'; this.onData = null; this.alive = false; }
+    static async probe(ms = 1500) { try { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); const r = await fetch(BRIDGE + '/status', { cache: 'no-store', signal: c.signal }); clearTimeout(t); const j = await r.json(); return j && j.app === 'p1bridge' ? j : null; } catch (_) { return null; } }
+    async open() { const j = await BridgeLink.probe(3000); if (!j) throw new Error('ไม่เจอตัวเชื่อมบนคอม (P1-Bridge)'); if (!j.device) throw new Error('ตัวเชื่อมทำงานอยู่ แต่ยังไม่เจอเครื่อง P1 เปิดเครื่องแล้วเสียบสาย USB'); this.alive = true; }
+    async write(bytes) {
+      const wait = bytes[0] === 0xA5 ? 30000 : 300;
+      const r = await fetch(BRIDGE + '/x?t=' + wait, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: bytes, cache: 'no-store' });
+      if (!r.ok) { const m = await r.text(); this.alive = false; throw new Error(m || ('ตัวเชื่อมตอบ ' + r.status)); }
+      const d = new Uint8Array(await r.arrayBuffer()); if (d.length && this.onData) this.onData(d);
+    }
+    async close() { this.alive = false; try { await fetch(BRIDGE + '/close', { method: 'POST' }); } catch (_) {} }
+  }
+
   /* ---------- เครื่องพิมพ์ ---------- */
   class P1 {
     constructor(link) { this.link = link; this.parser = new Parser(); this.pending = null; this.queue = Promise.resolve(); this.info = {}; this.maxLen = 1024;
@@ -742,7 +759,7 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
     async ack(cmd, content, ms) { const f = await this.command(cmd, content, ms); const v = parseTLV(f.content)[1]; if (v && v.length && !(v.length === 1 && v[0] === 0)) throw new Error('เครื่องพิมพ์ปฏิเสธคำสั่ง 0x' + cmd.toString(16)); }
     async connect(opt = {}) {
       await this.link.open();
-      const pre = opt.preamble != null ? opt.preamble : this.link.name === 'usb';
+      const pre = opt.preamble != null ? opt.preamble : (this.link.name === 'usb' || this.link.name === 'bridge');
       if (pre) { await this.link.write(Uint8Array.from([0xba, 0xdc, 0xfe, 0x00, 0xc0, 0x03, 0x00, 0x00, 0x0a, 0x00])); await new Promise(r => setTimeout(r, 250)); }
       const td = new TextDecoder();
       const vq = this.command(0x0115, new Uint8Array(0), opt.firstTimeout || 5000).then(f => parseTLV(f.content)[1] || new Uint8Array(0));
@@ -791,7 +808,7 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
     return cv;
   }
 
-  g.PaperangP1 = { P1, UsbLink, SerialLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
+  g.PaperangP1 = { P1, UsbLink, SerialLink, BridgeLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1529,7 +1546,7 @@ function ppConnUI(state,name,info){const d=$('#ppDot');d.className=state==='on'?
 function ppErrText(e){const m=String(e&&e.message||e);if(/Access denied|SecurityError|Unable to claim|claimInterface/i.test(m))return 'Windows ยังจับสาย USB ไว้เป็นเครื่องพิมพ์ของระบบ เลือกวิธีแก้ในกล่องสีเหลืองด้านล่าง (WinUsb หรือบลูทูธ)';
   if(/ไม่ตอบ/.test(m))return 'พอร์ตที่เลือกไม่ใช่เครื่อง P1 หรือเครื่องปิดอยู่ ลองเลือกพอร์ตอื่น (ถอดสายดูว่า COM ไหนหายไป)';
   if(/No device selected|No port selected|NotFoundError/i.test(m))return 'ยังไม่ได้เลือกเครื่องพิมพ์';if(/Failed to open|NetworkError/i.test(m))return 'เปิดการเชื่อมต่อไม่ได้ เครื่องอาจปิดอยู่หรือแอปอื่นใช้อยู่ ลองปิดเปิดเครื่องแล้วกดใหม่';return m}
-async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','กำลังเชื่อมต่อ…',link.name==='bt'?'ทางบลูทูธ':'ทางสาย USB');
+async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','กำลังเชื่อมต่อ…',link.name==='bt'?'ทางบลูทูธ':'ทางสาย USB');if(link.name==='bridge')$('#ppFix').classList.add('hide');
   let rx=[];const tap=d=>{const o=d.onData;link.onData=b=>{if(rx.length<64)rx.push(...Array.from(b).slice(0,64-rx.length));o(b)};return d};
   const diag=()=>{const i=link.info||{},u=link.dev||{};const id=link.name==='usb'?`USB ${(u.vendorId||0).toString(16)}:${(u.productId||0).toString(16)} ${u.productName||''}`:i.bluetoothServiceClassId?'บลูทูธ':`COM ${(i.usbVendorId||0).toString(16).padStart(4,'0')}:${(i.usbProductId||0).toString(16).padStart(4,'0')}`;return ` [${id} · เครื่องตอบ ${rx.length} ไบต์${rx.length?': '+rx.slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join(' '):''}]`};
   try{let dev=tap(new PG.P1(link)),info;
@@ -1537,19 +1554,24 @@ async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','ก�
     else info=await dev.connect();
     if(link.remember)link.remember();ppDev=dev;
     const prev=dev.link.onClose;dev.link.onClose=e=>{prev&&prev(e);dev.dead=true;ppDev=null;ppConnUI('off','การเชื่อมต่อหลุด','กดเชื่อมต่อใหม่')};
-    if(link.name==='usb'){try{localStorage.removeItem('ppUsbBlocked')}catch(_){}}ppConnUI('on',`Paperang ${info.sn||'P1'} พร้อมพิมพ์`,`${link.name==='bt'?'บลูทูธ':'สาย USB'} · เฟิร์มแวร์ ${info.version||'-'}${info.battery!=null?` · แบตเตอรี่ ${info.battery}%`:''}`)}
+    if(link.name==='usb'){try{localStorage.removeItem('ppUsbBlocked')}catch(_){}}ppConnUI('on',`Paperang ${info.sn||'P1'} พร้อมพิมพ์`,`${link.name==='bt'?'บลูทูธ':link.name==='bridge'?'สาย USB (ผ่านตัวเชื่อม)':'สาย USB'} · เฟิร์มแวร์ ${info.version||'-'}${info.battery!=null?` · แบตเตอรี่ ${info.battery}%`:''}`)}
   catch(e){try{await link.close()}catch(_){}ppDev=null;ppConnUI('off','เชื่อมต่อไม่สำเร็จ',ppErrText(e)+diag());console.log('[P1]',e,diag());if(/WinUsb/.test(ppErrText(e))){$('#ppFix').classList.remove('hide');try{localStorage.setItem('ppUsbBlocked','1')}catch(_){}}}
   finally{ppBusy=false}}
 const ppMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
-$('#ppGo').onclick=async()=>{const k=(PG.UsbLink.supported()&&await PG.UsbLink.known())||(PG.SerialLink.supported()&&await PG.SerialLink.known());if(k)return ppAttach(k);
+$('#ppGo').onclick=async()=>{const b=await ppBridge();if(b===true)return;if(b&&!b.device){ppConnUI('off','ยังไม่เจอเครื่อง P1','ตัวเชื่อมทำงานอยู่ เปิดเครื่อง P1 แล้วเสียบสาย USB ระบบจะเชื่อมต่อเอง');return}
+  if(ppWin&&!b){$('#ppFix').classList.remove('hide');ppConnUI('off','คอมเครื่องนี้ยังไม่มีตัวเชื่อม','ดาวน์โหลดตัวเชื่อมด้านล่าง ดับเบิลคลิกครั้งเดียว');return}const k=(PG.UsbLink.supported()&&await PG.UsbLink.known())||(PG.SerialLink.supported()&&await PG.SerialLink.known());if(k)return ppAttach(k);
   let blocked=false;try{blocked=localStorage.getItem('ppUsbBlocked')==='1'}catch(_){}
   if(!ppMobile&&PG.UsbLink.supported())return $('#ppUsb').onclick();return $('#ppBt').onclick()};
-$('#ppBt2').onclick=()=>$('#ppBt').onclick();
-$('#ppUsb2').onclick=()=>{try{localStorage.removeItem('ppUsbBlocked')}catch(_){}$('#ppFix').classList.add('hide');$('#ppUsb').onclick()};
+$('#ppUsb2').onclick=()=>$('#ppGo').onclick();
 $('#ppUsb').onclick=async()=>{if(!PG.UsbLink.supported()){ppConnUI('off','เบราว์เซอร์นี้ใช้ USB ไม่ได้','ใช้ Google Chrome หรือ Edge บนคอมหรือ Android');return}try{ppAttach(await PG.UsbLink.pick())}catch(e){ppConnUI('off','ยังไม่ได้เชื่อมต่อ',ppErrText(e))}};
 $('#ppBt').onclick=async()=>{if(!PG.SerialLink.supported()){ppConnUI('off','เบราว์เซอร์นี้ใช้บลูทูธแบบนี้ไม่ได้','ใช้ Google Chrome บนคอม หรือ Chrome บน Android (iPhone ใช้ไม่ได้)');return}try{ppAttach(await PG.SerialLink.pick())}catch(e){ppConnUI('off','ยังไม่ได้เชื่อมต่อ',ppErrText(e))}};
 $('#ppOff').onclick=async()=>{const d=ppDev;ppDev=null;if(d)await d.close();ppConnUI('off','ตัดการเชื่อมต่อแล้ว','')};
-async function ppAuto(){if(ppDev||ppBusy)return;try{const l=(await PG.UsbLink.known())||(await PG.SerialLink.known());if(l)ppAttach(l)}catch(_){}}
+const ppWin=/Windows/i.test(navigator.userAgent)&&!ppMobile;
+async function ppBridge(){const b=await PG.BridgeLink.probe();if(b&&b.device&&!ppDev&&!ppBusy){await ppAttach(new PG.BridgeLink());return true}return b}
+async function ppAuto(){if(ppDev||ppBusy)return;try{const b=await ppBridge();if(b===true)return;
+  if(b&&!b.device){ppConnUI('off','ตัวเชื่อมพร้อมแล้ว รอเครื่อง P1','เปิดเครื่อง P1 แล้วเสียบสาย USB ระบบจะเชื่อมต่อเอง')}
+  const l=(await PG.UsbLink.known())||(await PG.SerialLink.known());if(l)ppAttach(l)}catch(_){}}
+setInterval(()=>{const t=$('#t-tag');if(t&&!t.classList.contains('hide')&&ppCfg.mode==='pp'&&!ppDev&&!ppBusy)ppBridge().catch(()=>{})},4000);
 if(PG&&PG.UsbLink.supported()){navigator.usb.addEventListener('connect',e=>{if(e.device.vendorId===PG.VID&&e.device.productId===PG.PID&&!ppDev)ppAttach(new PG.UsbLink(e.device))});
   navigator.usb.addEventListener('disconnect',e=>{if(ppDev&&ppDev.link.dev===e.device){ppDev.dead=true;ppDev=null;ppConnUI('off','ถอดสาย USB แล้ว','เสียบใหม่เพื่อเชื่อมต่ออัตโนมัติ')}})}
 const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len});

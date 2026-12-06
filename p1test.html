@@ -5,6 +5,7 @@
 </head><body>
 <h2>ทดสอบเครื่องพิมพ์ Paperang P1</h2>
 <p>เปิดเครื่อง P1 เสียบสาย แล้วกดปุ่ม</p>
+<button id="br">0. เชื่อมผ่านตัวเชื่อม (P1-Bridge)</button>
 <button id="ser">1. เชื่อมผ่านพอร์ต COM / บลูทูธ</button>
 <button id="usb">2. เชื่อมผ่าน USB (WebUSB)</button>
 <button id="pr">พิมพ์ป้าย TEST</button>
@@ -21,6 +22,7 @@ function wrap(link){const od=link.onData;return link}
 async function tryConnect(link,opts){dev=new PG.P1(link);const orig=link.onData;link.onData=d=>{L('<= ได้รับ',Array.from(d).map(b=>b.toString(16).padStart(2,'0')).join(' ').slice(0,120));orig(d)};
   const ow=link.write.bind(link);link.write=b=>{L('=> ส่ง',Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join(' ').slice(0,90));return ow(b)};
   const info=await dev.connect(opts);L('เชื่อมต่อสำเร็จ',info);return info}
+document.getElementById('br').onclick=async()=>{try{const st=await PG.BridgeLink.probe(3000);L('bridge status',st);if(!st)return;const link=new PG.BridgeLink();lastLink=link;await tryConnect(link,{})}catch(e){L('ERROR',e.message)}};
 document.getElementById('ser').onclick=async()=>{try{const port=await navigator.serial.requestPort();L('เลือกพอร์ต',port.getInfo());const link=new PG.SerialLink(port);lastLink=link;
   for(const pre of [false,true]){try{L('ลองเชื่อม preamble=',pre);await tryConnect(link,{preamble:pre,firstTimeout:2500});return}catch(e){L('ไม่สำเร็จ:',e.message);try{await link.close()}catch(_){}}}
   for(const baud of [9600,57600,230400]){try{L('ลอง baud',baud);link.open=async function(){if(this.port.readable){try{await this.port.close()}catch(_){}}await this.port.open({baudRate:baud});this.writer=this.port.writable.getWriter();this.reader=this.port.readable.getReader();this.alive=true;this._loop()};await tryConnect(link,{preamble:true,firstTimeout:2500});return}catch(e){L('ไม่สำเร็จ:',e.message);try{await link.close()}catch(_){}}}
