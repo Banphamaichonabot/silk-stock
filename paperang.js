@@ -225,7 +225,8 @@
   function loadLabelFont() {
     if (fontReady) return fontReady;
     fontReady = (async () => {
-      if (!document.querySelector('link[data-kanit]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&display=swap'; l.dataset.kanit = '1'; document.head.appendChild(l); }
+      let l = document.querySelector('link[data-kanit]');
+      if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&display=swap'; l.dataset.kanit = '1'; await new Promise(r => { l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 4000); }); }
       try { await Promise.all([document.fonts.load('600 80px "Kanit"', 'A-0123456789'), document.fonts.load('500 80px "Kanit"', '0123456789,.-')]); } catch (_) {}
     })();
     return fontReady;
