@@ -183,6 +183,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 #ppPreview{display:flex;gap:10px;flex-wrap:wrap}
 #ppPreview .pp-lab{border:1px dashed #c8c8c8;border-radius:4px;box-shadow:0 8px 20px -14px rgba(0,0,0,.4)}
 .pp-set,.pp-help{margin-top:4px}
+.pp-warn{margin:-6px 0 0;font-size:13.5px;color:#b25e09}.pp-warn:empty{display:none}
 .linkbtn{border:0;background:none;padding:0;color:var(--brand,#8a2b2e);text-decoration:underline;cursor:pointer;font:inherit}
 .pp-set summary,.pp-help summary{cursor:pointer;font-size:14px;color:var(--ink2,#666)}
 .pp-set .f{margin-top:10px}
@@ -373,13 +374,15 @@ dialog::backdrop{background:#0008}
   <div id="tgPP">
     <div class="pp-wrap">
       <div class="pp-form">
-        <label class="f"><span>รหัสถัดไป</span><input id="ppCode" placeholder="A-001" autocapitalize="characters" spellcheck="false"></label>
+        <label class="f"><span>รหัสถัดไป (รันต่อเองอัตโนมัติ ไม่ซ้ำ)</span><input id="ppCode" placeholder="A-001" autocapitalize="characters" spellcheck="false"></label>
         <label class="f"><span>ราคา (บาท)</span><input id="ppPrice" inputmode="numeric" placeholder="เช่น 3490" autocomplete="off"></label>
         <div class="pp-n">
           <span>จำนวนป้าย</span>
           <div class="stepper"><button type="button" id="ppMinus" aria-label="ลดจำนวน">−</button><input id="ppN" type="number" min="1" max="100" value="1" aria-label="จำนวนป้าย"><button type="button" id="ppPlus" aria-label="เพิ่มจำนวน">+</button></div>
         </div>
+        <p id="ppWarn" class="pp-warn"></p>
         <button type="button" class="pri pp-go" id="ppPrint">พิมพ์ 1 ป้าย</button>
+        <button type="button" id="ppTest">พิมพ์ทดสอบ (ป้าย TEST ไม่ใช้รหัส)</button>
         <p id="ppSt" class="note"></p>
         <details class="pp-set"><summary>ตั้งค่าขนาดป้าย</summary>
           <label class="f"><span>ความยาวป้าย (มม.)</span><input id="ppLen" type="number" min="20" max="80" value="40"></label>
@@ -1269,7 +1272,11 @@ function tagCard(x){const fs=Math.min(13,50/(x.code.length*.74)).toFixed(1);
 function tagHtml(x,i){return `<div class="tg">${tagCard(x)}<input class="tg-in" data-i="${i}" inputmode="numeric" placeholder="ราคา" value="${x.price||''}" aria-label="ราคาป้าย ${esc(x.code)}"></div>`}
 function renderTags(){$('#tagSheet').innerHTML=tagList.map(tagHtml).join('')}
 $('#tgMake').onclick=makeTags;
-$('#tgPrint').onclick=()=>{if(!tagList.length)makeTags();printAs('a4')};
+$('#tgPrint').onclick=async()=>{if(!tagList.length)makeTags();if(!tagList.length)return;
+  if(!/^[A-Z]{1,3}-?\d{1,6}$/.test(tagList[0].code)){$('#tgSt').textContent='รหัสต้องเป็นแบบ A-001 หรือ A0001';return}
+  $('#tgSt').textContent='กำลังจองรหัส…';let r;try{r=await api('tagreserve',{start:tagList[0].code,n:tagList.length,price:tagList[0].price||0})}catch(e){$('#tgSt').textContent='จองรหัสไม่สำเร็จ ยังไม่ได้พิมพ์';return}
+  (r.codes||[]).forEach((c,i)=>{if(tagList[i])tagList[i].code=c});renderTags();$('#tgStart').value=r.next;
+  $('#tgSt').textContent=`จองรหัส ${r.codes[0]} ถึง ${r.codes[r.codes.length-1]} แล้ว ไม่ซ้ำอีก`;printAs('a4')};
 function printAs(m){document.body.classList.add('pr-'+m);const done=()=>{document.body.classList.remove('pr-'+m);window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);window.print();setTimeout(done,1500)}
 
 /* ป้ายสติกเกอร์ Paperang P1 (กระดาษ 57 มม. 200dpi พิมพ์ได้กว้างราว 48 มม.) */
@@ -1278,7 +1285,9 @@ const ppSave=()=>{try{localStorage.setItem(PPK,JSON.stringify(ppCfg))}catch(_){}
 const ppPriceTxt=p=>p?p.toLocaleString('en-US')+'.-':'';
 function ppNum(){return Math.max(1,Math.min(100,parseInt($('#ppN').value)||1))}
 function ppPrice(){return Number(String($('#ppPrice').value).replace(/[^\d]/g,''))||0}
-function ppCodes(n){const t=takenCodes();let c=$('#ppCode').value.trim().toUpperCase(),out=[],g=0;while(out.length<n&&c&&g++<5000){if(!t.has(c))out.push(c);c=nextCode(c)}return {codes:out,after:c}}
+function ppCodes(n){let c=$('#ppCode').value.trim().toUpperCase(),out=[],g=0;if(ppUsed&&ppParse(c)&&ppParse(c).p===ppUsed.p&&ppParse(c).n<=ppUsed.n)c=ppUsed.next;while(out.length<n&&c&&g++<500){out.push(c);c=nextCode(c)}return {codes:out,after:c}}
+let ppUsed=null;const ppParse=c=>{const m=/^([A-Z]{1,3}-?)(\d{1,6})$/.exec(c||'');return m?{p:m[1],n:+m[2]}:null};
+async function ppPeek(){const c=$('#ppCode').value.trim().toUpperCase(),q=ppParse(c);if(!q)return;try{const r=await api('tagpeek',{start:c});const u=ppParse(r.next);ppUsed={p:u.p,n:u.n-1,next:r.next};if(q.n<=ppUsed.n)$('#ppCode').value=r.next;ppRender()}catch(_){}}
 function ppLabel(code,price,scale){const W=ppCfg.w,L=ppCfg.len,pad=1.5,iw=W-pad*2,hasP=!!price;
   const ch=hasP?(L-pad*2)*.56:(L-pad*2)*.8, ph=(L-pad*2)*.34;
   const fit=(txt,h,k)=>Math.min(iw,txt.length*h*k);
@@ -1293,24 +1302,27 @@ function ppRender(){const n=ppNum(),{codes}=ppCodes(n),p=ppPrice();
   $('#ppPrint').textContent=n>1?`พิมพ์ ${codes.length||n} ป้าย`:'พิมพ์ 1 ป้าย';
   $('#ppPreview').innerHTML=codes.length?ppLabel(codes[0],p,1.6):'';
   $('#ppRange').textContent=codes.length>1?`${codes[0]} ถึง ${codes[codes.length-1]} ราคาเดียวกันทุกป้าย`:'';
+  const q=ppParse($('#ppCode').value.trim().toUpperCase());$('#ppWarn').textContent=(q&&ppUsed&&q.p===ppUsed.p&&q.n<=ppUsed.n)?`รหัสนี้ใช้ไปแล้ว จะพิมพ์ต่อจาก ${ppUsed.next}`:'';
   if(!codes.length)$('#ppSt').textContent='รหัสต้องลงท้ายด้วยตัวเลข เช่น A-001'}
 function ppSetMode(m){ppCfg.mode=m;ppSave();document.querySelectorAll('[data-tgmode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tgmode===m));$('#tgPP').classList.toggle('hide',m!=='pp');$('#tgA4').classList.toggle('hide',m!=='a4')}
 function ppInit(){ppSetMode(ppCfg.mode);$('#ppLen').value=ppCfg.len;$('#ppW').value=ppCfg.w;
-  if(!$('#ppCode').value){const t=takenCodes();let c=ppCfg.next||suggestCode()||'A-001',g=0;while(c&&t.has(c)&&g++<5000)c=nextCode(c);$('#ppCode').value=c}ppRender()}
+  if(!$('#ppCode').value)$('#ppCode').value=ppCfg.next||suggestCode()||'A-001';ppRender();ppPeek()}
 document.querySelectorAll('[data-tgmode]').forEach(b=>b.onclick=()=>{ppSetMode(b.dataset.tgmode);if(b.dataset.tgmode==='a4')tagInit()});
-['#ppCode','#ppPrice','#ppN'].forEach(s=>$(s).addEventListener('input',ppRender));
+['#ppCode','#ppPrice','#ppN'].forEach(s=>$(s).addEventListener('input',ppRender));$('#ppCode').addEventListener('change',ppPeek);
 $('#ppMinus').onclick=()=>{$('#ppN').value=Math.max(1,ppNum()-1);ppRender()};
 $('#ppPlus').onclick=()=>{$('#ppN').value=Math.min(100,ppNum()+1);ppRender()};
 $('#ppLen').onchange=()=>{ppCfg.len=Math.max(20,Math.min(80,+$('#ppLen').value||40));ppSave();ppRender()};
 $('#ppW').onchange=()=>{ppCfg.w=Math.max(30,Math.min(57,+$('#ppW').value||48));ppSave();ppRender()};
 $('#ppPrice').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#ppPrint').click()}});
-$('#ppPrint').onclick=()=>{const {codes,after}=ppCodes(ppNum()),p=ppPrice();if(!codes.length){ppRender();return}
-  $('#ppPage').textContent=`@media print{@page{size:${ppCfg.w}mm ${ppCfg.len}mm;margin:0}}`;
-  $('#ppSheet').innerHTML=codes.map(c=>ppLabel(c,p)).join('');
-  const done=()=>{window.removeEventListener('afterprint',done);$('#ppCode').value=after;ppCfg.next=after;ppSave();$('#ppN').value=1;
-    const st=$('#ppSt');st.innerHTML=`ส่งพิมพ์ ${codes.length} ป้ายแล้ว (${esc(codes[0])}${codes.length>1?' ถึง '+esc(codes[codes.length-1]):''}) <button type="button" class="linkbtn" id="ppUndo">ยังไม่ได้พิมพ์ ใช้รหัสเดิม</button>`;
-    $('#ppUndo').onclick=()=>{$('#ppCode').value=codes[0];ppCfg.next=codes[0];ppSave();ppRender()};ppRender();st.classList.remove('hide');$('#ppPrice').select()};
-  window.addEventListener('afterprint',done);printAs('pp')};
+function ppSend(codes,p){$('#ppPage').textContent=`@media print{@page{size:${ppCfg.w}mm ${ppCfg.len}mm;margin:0}}`;$('#ppSheet').innerHTML=codes.map(c=>ppLabel(c,p)).join('');printAs('pp')}
+$('#ppPrint').onclick=async()=>{const n=ppNum(),p=ppPrice(),start=$('#ppCode').value.trim().toUpperCase();if(!ppParse(start)){ppRender();return}
+  const b=$('#ppPrint');b.disabled=true;$('#ppSt').textContent='กำลังจองรหัส…';let r;
+  try{r=await api('tagreserve',{start,n,price:p})}catch(e){$('#ppSt').textContent='จองรหัสไม่สำเร็จ ยังไม่ได้พิมพ์ ตรวจอินเทอร์เน็ตแล้วลองใหม่';b.disabled=false;return}
+  b.disabled=false;const codes=r.codes||[];if(!codes.length){$('#ppSt').textContent='จองรหัสไม่สำเร็จ';return}
+  const u=ppParse(r.next);ppUsed={p:u.p,n:u.n-1,next:r.next};$('#ppCode').value=r.next;ppCfg.next=r.next;ppSave();$('#ppN').value=1;
+  $('#ppSt').textContent=`พิมพ์ ${codes.length} ป้าย: ${codes[0]}${codes.length>1?' ถึง '+codes[codes.length-1]:''} (รหัสเหล่านี้ใช้แล้ว จะไม่ซ้ำอีก) ถัดไป ${r.next}`;ppRender();
+  ppSend(codes,p);$('#ppPrice').select()};
+$('#ppTest').onclick=()=>ppSend(['TEST'],ppPrice()||1234);
 $('#tagSheet').addEventListener('change',e=>{const el=e.target.closest('.tg-in');if(!el)return;const x=tagList[+el.dataset.i];if(!x)return;x.price=Number(el.value.replace(/[^\d]/g,''))||0;
   el.closest('.tg').querySelector('.tg-c').outerHTML=tagCard(x)});
 
