@@ -385,10 +385,10 @@ dialog::backdrop{background:#0008}
 
   <div id="tgPP">
     <div class="pp-conn" id="ppConn">
-      <div class="pp-dev"><i id="ppDot"></i><div><b id="ppDevName">ยังไม่ได้เชื่อมต่อเครื่องพิมพ์</b><small id="ppDevInfo">เปิดเครื่อง P1 เสียบสาย USB แล้วกดเชื่อมต่อ ในรายการให้เลือก USB Serial Device (COM…) หรือชื่อ Paperang</small></div></div>
+      <div class="pp-dev"><i id="ppDot"></i><div><b id="ppDevName">ยังไม่ได้เชื่อมต่อเครื่องพิมพ์</b><small id="ppDevInfo">เปิดเครื่อง P1 เสียบสาย USB แล้วกดเชื่อมต่อ ในรายการให้เลือก Paperang_P1L</small></div></div>
       <div class="pp-btns">
         <button type="button" class="pri" id="ppGo">เชื่อมต่อเครื่องพิมพ์</button>
-        <span class="pp-or" id="ppOr">ถ้าไม่เจอในรายการ ลอง <button type="button" class="linkbtn" id="ppUsb">USB แบบเครื่องพิมพ์</button> · <button type="button" class="linkbtn" id="ppBt">พอร์ต COM / บลูทูธ</button></span>
+        <span class="pp-or" id="ppOr">หรือ <button type="button" class="linkbtn" id="ppUsb">สาย USB</button> · <button type="button" class="linkbtn" id="ppBt">บลูทูธ / COM</button></span>
         <button type="button" id="ppOff" class="hide">ตัดการเชื่อมต่อ</button>
       </div>
     </div>
@@ -400,7 +400,7 @@ dialog::backdrop{background:#0008}
           <ol><li>เปิด P1 › การตั้งค่า Windows › Bluetooth และอุปกรณ์ › เพิ่มอุปกรณ์ › Bluetooth › เลือก P1</li><li>กดปุ่มนี้ แล้วเลือก P1</li></ol>
           <button type="button" class="pri" id="ppBt2">เชื่อมต่อทางบลูทูธ</button></div>
         <div><b>ทาง ข. ใช้สาย (สลับไดรเวอร์ 1 นาที)</b>
-          <ol><li>คลิกขวาปุ่ม Start › Device Manager</li><li>หา USB Printing Support หรือ USB2.0-Print (มักอยู่ใต้ Universal Serial Bus controllers)</li><li>คลิกขวา › Update driver › Browse my computer › Let me pick › Universal Serial Bus devices › WinUsb Device › Next › Yes</li><li>ถอดสายแล้วเสียบใหม่ กดปุ่มนี้</li></ol>
+          <ol><li>คลิกขวาปุ่ม Start › Device Manager</li><li>ใต้ Universal Serial Bus controllers หา Paperang_P1L (หรือ USB Printing Support)</li><li>คลิกขวา › Update driver › Browse my computer › Let me pick › เอาติ๊ก Show compatible hardware ออก › ซ้ายเลือก WinUsb Device › ขวาเลือก WinUsb Device › Next › Yes</li><li>ถอดสายแล้วเสียบใหม่ กดปุ่มนี้</li></ol>
           <button type="button" id="ppUsb2">ลองสาย USB อีกครั้ง</button></div>
       </div>
     </div>
@@ -1543,7 +1543,7 @@ async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','ก�
 const ppMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
 $('#ppGo').onclick=async()=>{const k=(PG.UsbLink.supported()&&await PG.UsbLink.known())||(PG.SerialLink.supported()&&await PG.SerialLink.known());if(k)return ppAttach(k);
   let blocked=false;try{blocked=localStorage.getItem('ppUsbBlocked')==='1'}catch(_){}
-  if(PG.SerialLink.supported())return $('#ppBt').onclick();return $('#ppUsb').onclick()};
+  if(!ppMobile&&PG.UsbLink.supported())return $('#ppUsb').onclick();return $('#ppBt').onclick()};
 $('#ppBt2').onclick=()=>$('#ppBt').onclick();
 $('#ppUsb2').onclick=()=>{try{localStorage.removeItem('ppUsbBlocked')}catch(_){}$('#ppFix').classList.add('hide');$('#ppUsb').onclick()};
 $('#ppUsb').onclick=async()=>{if(!PG.UsbLink.supported()){ppConnUI('off','เบราว์เซอร์นี้ใช้ USB ไม่ได้','ใช้ Google Chrome หรือ Edge บนคอมหรือ Android');return}try{ppAttach(await PG.UsbLink.pick())}catch(e){ppConnUI('off','ยังไม่ได้เชื่อมต่อ',ppErrText(e))}};
