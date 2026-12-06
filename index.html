@@ -872,23 +872,35 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
   }
 
   /* ป้ายรหัส + ราคา เต็มความกว้างกระดาษ */
+  /* ฟอนต์ป้าย: Kanit (ตัวเหลี่ยมมนแบบป้ายร้าน) ไม่บีบตัวอักษร ย่อขยายแบบรักษาสัดส่วน */
+  const LABEL_FONT = '"Kanit", "Prompt", "Arial", sans-serif';
+  let fontReady = null;
+  function loadLabelFont() {
+    if (fontReady) return fontReady;
+    fontReady = (async () => {
+      if (!document.querySelector('link[data-kanit]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&display=swap'; l.dataset.kanit = '1'; document.head.appendChild(l); }
+      try { await Promise.all([document.fonts.load('600 80px "Kanit"', 'A-0123456789'), document.fonts.load('500 80px "Kanit"', '0123456789,.-')]); } catch (_) {}
+    })();
+    return fontReady;
+  }
   function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4, padTop = null, padBottom = null, codeFrac = .58, priceFrac = .34, gapFrac = .08 } = {}) {
     const H = Math.round(lengthMm * dpmm), cv = document.createElement('canvas'); cv.width = DOTS; cv.height = H;
-    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
-    const pT = padTop != null ? padTop : pad, pB = padBottom != null ? padBottom : pad, iw = DOTS - 8, ih = H - pT - pB;
+    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic'; x.textAlign = 'center';
+    const pT = padTop != null ? padTop : pad, pB = padBottom != null ? padBottom : pad, iw = DOTS - 16, ih = H - pT - pB;
     const draw = (txt, top, boxH, weight) => {
-      const fam = '"Arial Black", Arial, Helvetica, sans-serif'; let fs = boxH; x.font = `${weight} ${fs}px ${fam}`;
-      let m = x.measureText(txt); const asc = m.actualBoundingBoxAscent || fs * .72, desc = m.actualBoundingBoxDescent || 0;
-      const k = boxH / (asc + desc); fs = fs * k; x.font = `${weight} ${fs}px ${fam}`; m = x.measureText(txt);
-      const a2 = m.actualBoundingBoxAscent || fs * .72, d2 = m.actualBoundingBoxDescent || 0, wNow = m.width;
-      x.save(); x.translate(DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2); x.scale(iw / wNow, 1); x.textAlign = 'center'; x.fillText(txt, 0, 0); x.restore();
+      let fs = 100; x.font = `${weight} ${fs}px ${LABEL_FONT}`;
+      const m = x.measureText(txt), asc = m.actualBoundingBoxAscent || fs * .72, desc = m.actualBoundingBoxDescent || 0;
+      fs = fs * Math.min(boxH / (asc + desc), iw / m.width);          // พอดีกรอบโดยไม่ยืด/บีบ
+      x.font = `${weight} ${fs}px ${LABEL_FONT}`;
+      const m2 = x.measureText(txt), a2 = m2.actualBoundingBoxAscent || fs * .72, d2 = m2.actualBoundingBoxDescent || 0;
+      x.fillText(txt, DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2);
     };
-    if (priceText) { const gap = ih * gapFrac, ch = ih * codeFrac, ph = ih * priceFrac, top = pT; draw(code, top, ch, 900); draw(priceText, top + ch + gap, ph, 700); }
-    else draw(code, pT, ih, 900);
+    if (priceText) { const gap = ih * gapFrac, ch = ih * codeFrac, ph = ih * priceFrac, top = pT; draw(code, top, ch, 600); draw(priceText, top + ch + gap, ph, 500); }
+    else draw(code, pT, ih, 600);
     return cv;
   }
 
-  g.PaperangP1 = { P1, Gen1, connectAny, build02, parse02, UsbLink, SerialLink, BridgeLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
+  g.PaperangP1 = { loadLabelFont, P1, Gen1, connectAny, build02, parse02, UsbLink, SerialLink, BridgeLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1711,7 +1723,7 @@ function printAs(m){document.body.classList.add('pr-'+m);const done=()=>{documen
 document.body.appendChild($('#ppSheet'));const PPK='silkPP';let ppCfg={mode:'pp',len:40,w:48,next:''};try{Object.assign(ppCfg,JSON.parse(localStorage.getItem(PPK)||'{}'))}catch(_){}
 if(ppCfg.v!==5){ppCfg.len=22;ppCfg.feedMm=21;ppCfg.v=5}
 const ppSave=()=>{try{localStorage.setItem(PPK,JSON.stringify(ppCfg))}catch(_){}};
-const ppPriceTxt=p=>p?p.toLocaleString('en-US')+'.-':'';
+const ppPriceTxt=p=>p?p.toLocaleString('en-US')+' .-':'';
 function ppNum(){return Math.max(1,Math.min(100,parseInt($('#ppN').value)||1))}
 function ppPrice(){return Number(String($('#ppPrice').value).replace(/[^\d]/g,''))||0}
 function ppCodes(n){let c=$('#ppCode').value.trim().toUpperCase(),out=[],g=0;if(ppUsed&&ppParse(c)&&ppParse(c).p===ppUsed.p&&ppParse(c).n<=ppUsed.n)c=ppUsed.next;while(out.length<n&&c&&g++<500){out.push(c);c=nextCode(c)}return {codes:out,after:c}}
@@ -1734,7 +1746,7 @@ function ppRender(){const n=ppNum(),{codes}=ppCodes(n),p=ppPrice();
   const q=ppParse($('#ppCode').value.trim().toUpperCase());$('#ppWarn').textContent=(q&&ppUsed&&q.p===ppUsed.p&&q.n<=ppUsed.n)?`รหัสนี้ใช้ไปแล้ว จะพิมพ์ต่อจาก ${ppUsed.next}`:'';
   if(!codes.length)$('#ppSt').textContent='รหัสต้องลงท้ายด้วยตัวเลข เช่น A-001'}
 function ppSetMode(m){ppCfg.mode=m;ppSave();document.querySelectorAll('[data-tgmode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tgmode===m));$('#tgPP').classList.toggle('hide',m!=='pp');$('#tgA4').classList.toggle('hide',m!=='a4')}
-function ppInit(){ppSetMode(ppCfg.mode);$('#ppLen').value=ppCfg.len;$('#ppFeed').value=ppCfg.feedMm||21;$('#ppW').value=ppCfg.w;
+function ppInit(){PG.loadLabelFont().then(()=>ppRender());ppSetMode(ppCfg.mode);$('#ppLen').value=ppCfg.len;$('#ppFeed').value=ppCfg.feedMm||21;$('#ppW').value=ppCfg.w;
   if(!$('#ppCode').value)$('#ppCode').value=ppCfg.next||suggestCode()||'A-001';ppRender();ppPeek();ppAuto()}
 document.querySelectorAll('[data-tgmode]').forEach(b=>b.onclick=()=>{ppSetMode(b.dataset.tgmode);if(b.dataset.tgmode==='a4')tagInit()});
 ['#ppCode','#ppPrice','#ppN'].forEach(s=>$(s).addEventListener('input',ppRender));$('#ppCode').addEventListener('change',ppPeek);
@@ -1781,7 +1793,7 @@ if(PG&&PG.UsbLink.supported()){navigator.usb.addEventListener('connect',e=>{if(e
   navigator.usb.addEventListener('disconnect',e=>{if(ppDev&&ppDev.link.dev===e.device){ppDev.dead=true;ppDev=null;ppConnUI('off','ถอดสาย USB แล้ว','เสียบใหม่เพื่อเชื่อมต่ออัตโนมัติ')}})}
 const PP_DPMM=320/45;/* วัดจากเครื่องจริง: 320 จุด = 45 มม. */
 const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len,dpmm:PP_DPMM,padTop:8,padBottom:12,codeFrac:.45,priceFrac:.45,gapFrac:.10});
-async function ppSend(codes,p){
+async function ppSend(codes,p){await PG.loadLabelFont();
   if(ppDev){$('#ppPrint').disabled=true;$('#ppTest').disabled=true;let i=0;
     try{for(const c of codes){i++;$('#ppDevInfo').textContent=`กำลังพิมพ์ ${i}/${codes.length}: ${c}`;await ppDev.printRows(PG.rowsFromCanvas(ppCanvas(c,p)),{density:ppCfg.density||80,feed:Math.round((ppCfg.feedMm||21)*PP_DPMM)})}
       $('#ppDevInfo').textContent=`พิมพ์เสร็จ ${codes.length} ป้าย`;return true}

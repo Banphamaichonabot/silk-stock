@@ -219,21 +219,33 @@
   }
 
   /* ป้ายรหัส + ราคา เต็มความกว้างกระดาษ */
+  /* ฟอนต์ป้าย: Kanit (ตัวเหลี่ยมมนแบบป้ายร้าน) ไม่บีบตัวอักษร ย่อขยายแบบรักษาสัดส่วน */
+  const LABEL_FONT = '"Kanit", "Prompt", "Arial", sans-serif';
+  let fontReady = null;
+  function loadLabelFont() {
+    if (fontReady) return fontReady;
+    fontReady = (async () => {
+      if (!document.querySelector('link[data-kanit]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&display=swap'; l.dataset.kanit = '1'; document.head.appendChild(l); }
+      try { await Promise.all([document.fonts.load('600 80px "Kanit"', 'A-0123456789'), document.fonts.load('500 80px "Kanit"', '0123456789,.-')]); } catch (_) {}
+    })();
+    return fontReady;
+  }
   function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4, padTop = null, padBottom = null, codeFrac = .58, priceFrac = .34, gapFrac = .08 } = {}) {
     const H = Math.round(lengthMm * dpmm), cv = document.createElement('canvas'); cv.width = DOTS; cv.height = H;
-    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
-    const pT = padTop != null ? padTop : pad, pB = padBottom != null ? padBottom : pad, iw = DOTS - 8, ih = H - pT - pB;
+    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic'; x.textAlign = 'center';
+    const pT = padTop != null ? padTop : pad, pB = padBottom != null ? padBottom : pad, iw = DOTS - 16, ih = H - pT - pB;
     const draw = (txt, top, boxH, weight) => {
-      const fam = '"Arial Black", Arial, Helvetica, sans-serif'; let fs = boxH; x.font = `${weight} ${fs}px ${fam}`;
-      let m = x.measureText(txt); const asc = m.actualBoundingBoxAscent || fs * .72, desc = m.actualBoundingBoxDescent || 0;
-      const k = boxH / (asc + desc); fs = fs * k; x.font = `${weight} ${fs}px ${fam}`; m = x.measureText(txt);
-      const a2 = m.actualBoundingBoxAscent || fs * .72, d2 = m.actualBoundingBoxDescent || 0, wNow = m.width;
-      x.save(); x.translate(DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2); x.scale(iw / wNow, 1); x.textAlign = 'center'; x.fillText(txt, 0, 0); x.restore();
+      let fs = 100; x.font = `${weight} ${fs}px ${LABEL_FONT}`;
+      const m = x.measureText(txt), asc = m.actualBoundingBoxAscent || fs * .72, desc = m.actualBoundingBoxDescent || 0;
+      fs = fs * Math.min(boxH / (asc + desc), iw / m.width);          // พอดีกรอบโดยไม่ยืด/บีบ
+      x.font = `${weight} ${fs}px ${LABEL_FONT}`;
+      const m2 = x.measureText(txt), a2 = m2.actualBoundingBoxAscent || fs * .72, d2 = m2.actualBoundingBoxDescent || 0;
+      x.fillText(txt, DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2);
     };
-    if (priceText) { const gap = ih * gapFrac, ch = ih * codeFrac, ph = ih * priceFrac, top = pT; draw(code, top, ch, 900); draw(priceText, top + ch + gap, ph, 700); }
-    else draw(code, pT, ih, 900);
+    if (priceText) { const gap = ih * gapFrac, ch = ih * codeFrac, ph = ih * priceFrac, top = pT; draw(code, top, ch, 600); draw(priceText, top + ch + gap, ph, 500); }
+    else draw(code, pT, ih, 600);
     return cv;
   }
 
-  g.PaperangP1 = { P1, Gen1, connectAny, build02, parse02, UsbLink, SerialLink, BridgeLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
+  g.PaperangP1 = { loadLabelFont, P1, Gen1, connectAny, build02, parse02, UsbLink, SerialLink, BridgeLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
 })(typeof window !== 'undefined' ? window : globalThis);
