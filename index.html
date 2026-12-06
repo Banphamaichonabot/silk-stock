@@ -733,7 +733,7 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
     static async probe(ms = 1500) { try { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); const r = await fetch(BRIDGE + '/status', { cache: 'no-store', signal: c.signal }); clearTimeout(t); const j = await r.json(); return j && j.app === 'p1bridge' ? j : null; } catch (_) { return null; } }
     async open() { const j = await BridgeLink.probe(3000); if (!j) throw new Error('ไม่เจอตัวเชื่อมบนคอม (P1-Bridge)'); if (!j.device) throw new Error('ตัวเชื่อมทำงานอยู่ แต่ยังไม่เจอเครื่อง P1 เปิดเครื่องแล้วเสียบสาย USB'); this.alive = true; }
     async write(bytes, waitMs) {
-      const wait = waitMs != null ? waitMs : (bytes[0] === 0xA5 ? 30000 : 300);
+      const wait = waitMs != null ? waitMs : (bytes[0] === 0xA5 ? 3000 : 300);
       const r = await fetch(BRIDGE + '/x?t=' + wait, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: bytes, cache: 'no-store' });
       if (!r.ok) { const m = await r.text(); this.alive = false; throw new Error(m || ('ตัวเชื่อมตอบ ' + r.status)); }
       const d = new Uint8Array(await r.arrayBuffer()); if (d.length && this.onData) this.onData(d);
@@ -752,7 +752,7 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
         if (this.dead) return no(new Error('การเชื่อมต่อหลุด ต้องเชื่อมต่อใหม่'));
         const t = setTimeout(() => { this.pending = null; this.dead = true; this.link.close(); no(new Error('เครื่องพิมพ์ไม่ตอบ (0x' + cmd.toString(16) + ')')); }, ms);
         this.pending = { cmd, ok, no, t };
-        this.link.write(build(cmd, content)).catch(e => { clearTimeout(t); this.pending = null; this.dead = true; no(e); });
+        this.link.write(build(cmd, content), ms).catch(e => { clearTimeout(t); this.pending = null; this.dead = true; no(e); });
       });
     }
     command(cmd, content = new Uint8Array(0), ms = 5000) { const run = () => this._send(cmd, content, ms); const r = this.queue.then(run, run); this.queue = r.catch(() => {}); return r; }
