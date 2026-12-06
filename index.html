@@ -1530,13 +1530,15 @@ function ppErrText(e){const m=String(e&&e.message||e);if(/Access denied|Security
   if(/ไม่ตอบ/.test(m))return 'พอร์ตที่เลือกไม่ใช่เครื่อง P1 หรือเครื่องปิดอยู่ ลองเลือกพอร์ตอื่น (ถอดสายดูว่า COM ไหนหายไป)';
   if(/No device selected|No port selected|NotFoundError/i.test(m))return 'ยังไม่ได้เลือกเครื่องพิมพ์';if(/Failed to open|NetworkError/i.test(m))return 'เปิดการเชื่อมต่อไม่ได้ เครื่องอาจปิดอยู่หรือแอปอื่นใช้อยู่ ลองปิดเปิดเครื่องแล้วกดใหม่';return m}
 async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','กำลังเชื่อมต่อ…',link.name==='bt'?'ทางบลูทูธ':'ทางสาย USB');
-  try{let dev=new PG.P1(link),info;
-    if(link.name==='serial'){try{info=await dev.connect({preamble:false,firstTimeout:2500})}catch(e1){await link.close();dev=new PG.P1(link);info=await dev.connect({preamble:true,firstTimeout:2500})}}
+  let rx=[];const tap=d=>{const o=d.onData;link.onData=b=>{if(rx.length<64)rx.push(...Array.from(b).slice(0,64-rx.length));o(b)};return d};
+  const diag=()=>{const i=link.info||{},u=link.dev||{};const id=link.name==='usb'?`USB ${(u.vendorId||0).toString(16)}:${(u.productId||0).toString(16)} ${u.productName||''}`:i.bluetoothServiceClassId?'บลูทูธ':`COM ${(i.usbVendorId||0).toString(16).padStart(4,'0')}:${(i.usbProductId||0).toString(16).padStart(4,'0')}`;return ` [${id} · เครื่องตอบ ${rx.length} ไบต์${rx.length?': '+rx.slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join(' '):''}]`};
+  try{let dev=tap(new PG.P1(link)),info;
+    if(link.name==='serial'){try{info=await dev.connect({preamble:false,firstTimeout:2500})}catch(e1){await link.close();dev=tap(new PG.P1(link));info=await dev.connect({preamble:true,firstTimeout:2500})}}
     else info=await dev.connect();
     if(link.remember)link.remember();ppDev=dev;
     const prev=dev.link.onClose;dev.link.onClose=e=>{prev&&prev(e);dev.dead=true;ppDev=null;ppConnUI('off','การเชื่อมต่อหลุด','กดเชื่อมต่อใหม่')};
     if(link.name==='usb'){try{localStorage.removeItem('ppUsbBlocked')}catch(_){}}ppConnUI('on',`Paperang ${info.sn||'P1'} พร้อมพิมพ์`,`${link.name==='bt'?'บลูทูธ':'สาย USB'} · เฟิร์มแวร์ ${info.version||'-'}${info.battery!=null?` · แบตเตอรี่ ${info.battery}%`:''}`)}
-  catch(e){try{await link.close()}catch(_){}ppDev=null;ppConnUI('off','เชื่อมต่อไม่สำเร็จ',ppErrText(e));if(/WinUsb/.test(ppErrText(e))){$('#ppFix').classList.remove('hide');try{localStorage.setItem('ppUsbBlocked','1')}catch(_){}}}
+  catch(e){try{await link.close()}catch(_){}ppDev=null;ppConnUI('off','เชื่อมต่อไม่สำเร็จ',ppErrText(e)+diag());console.log('[P1]',e,diag());if(/WinUsb/.test(ppErrText(e))){$('#ppFix').classList.remove('hide');try{localStorage.setItem('ppUsbBlocked','1')}catch(_){}}}
   finally{ppBusy=false}}
 const ppMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
 $('#ppGo').onclick=async()=>{const k=(PG.UsbLink.supported()&&await PG.UsbLink.known())||(PG.SerialLink.supported()&&await PG.SerialLink.known());if(k)return ppAttach(k);
