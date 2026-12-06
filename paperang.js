@@ -219,14 +219,14 @@
   }
 
   /* ป้ายรหัส + ราคา เต็มความกว้างกระดาษ */
-  function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 10 } = {}) {
+  function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 4 } = {}) {
     const H = Math.round(lengthMm * dpmm), cv = document.createElement('canvas'); cv.width = DOTS; cv.height = H;
     const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
     const iw = DOTS - pad * 2, ih = H - pad * 2;
     const draw = (txt, top, boxH, weight) => {
       const fam = '"Arial Black", Arial, Helvetica, sans-serif'; let fs = boxH; x.font = `${weight} ${fs}px ${fam}`;
       let m = x.measureText(txt); const asc = m.actualBoundingBoxAscent || fs * .72, desc = m.actualBoundingBoxDescent || 0;
-      const k = Math.min(boxH / (asc + desc), 1.0); fs = fs * k; x.font = `${weight} ${fs}px ${fam}`; m = x.measureText(txt);
+      const k = boxH / (asc + desc); fs = fs * k; x.font = `${weight} ${fs}px ${fam}`; m = x.measureText(txt);
       const a2 = m.actualBoundingBoxAscent || fs * .72, d2 = m.actualBoundingBoxDescent || 0, wNow = m.width;
       x.save(); x.translate(DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2); x.scale(iw / wNow, 1); x.textAlign = 'center'; x.fillText(txt, 0, 0); x.restore();
     };
