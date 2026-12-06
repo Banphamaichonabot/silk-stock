@@ -181,9 +181,15 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .pp-go{min-height:54px;font-size:18px}
 .pp-prev{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 #ppPreview{display:flex;gap:10px;flex-wrap:wrap}
+#ppPreview .pp-cv{width:250px;height:auto;border:1px dashed #c8c8c8;border-radius:4px;background:#fff;box-shadow:0 8px 20px -14px rgba(0,0,0,.4);image-rendering:pixelated}
 #ppPreview .pp-lab{border:1px dashed #c8c8c8;border-radius:4px;box-shadow:0 8px 20px -14px rgba(0,0,0,.4)}
 .pp-set,.pp-help{margin-top:4px}
 .pp-warn{margin:-6px 0 0;font-size:13.5px;color:#b25e09}.pp-warn:empty{display:none}
+.pp-conn{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:14px;background:var(--card,#fff);box-shadow:0 0 0 1px rgba(0,0,0,.08);margin-bottom:22px}
+.pp-dev{display:flex;align-items:center;gap:12px}.pp-dev i{width:12px;height:12px;border-radius:50%;background:#c7c7cc;flex:none}.pp-dev i.on{background:#1a7f37;box-shadow:0 0 0 4px rgba(26,127,55,.15)}.pp-dev i.busy{background:#c9960f}
+.pp-dev b{display:block;font-size:15px}.pp-dev small{font-size:13px;color:var(--ink2,#666)}
+.pp-btns{display:flex;gap:8px;flex-wrap:wrap}
+.pp-help h4{margin:14px 0 4px;font-size:14px}
 .linkbtn{border:0;background:none;padding:0;color:var(--brand,#8a2b2e);text-decoration:underline;cursor:pointer;font:inherit}
 .pp-set summary,.pp-help summary{cursor:pointer;font-size:14px;color:var(--ink2,#666)}
 .pp-set .f{margin-top:10px}
@@ -372,6 +378,14 @@ dialog::backdrop{background:#0008}
   </div>
 
   <div id="tgPP">
+    <div class="pp-conn" id="ppConn">
+      <div class="pp-dev"><i id="ppDot"></i><div><b id="ppDevName">ยังไม่ได้เชื่อมต่อเครื่องพิมพ์</b><small id="ppDevInfo">เสียบสาย USB หรือเปิดบลูทูธเครื่อง P1 แล้วกดเชื่อมต่อ</small></div></div>
+      <div class="pp-btns">
+        <button type="button" id="ppUsb">เชื่อมต่อทาง USB</button>
+        <button type="button" id="ppBt">เชื่อมต่อทางบลูทูธ</button>
+        <button type="button" id="ppOff" class="hide">ตัดการเชื่อมต่อ</button>
+      </div>
+    </div>
     <div class="pp-wrap">
       <div class="pp-form">
         <label class="f"><span>รหัสถัดไป (รันต่อเองอัตโนมัติ ไม่ซ้ำ)</span><input id="ppCode" placeholder="A-001" autocapitalize="characters" spellcheck="false"></label>
@@ -396,12 +410,24 @@ dialog::backdrop{background:#0008}
         <p id="ppRange" class="note"></p>
       </div>
     </div>
-    <details class="pp-help"><summary>ตั้งเครื่อง Paperang P1 กับคอมครั้งแรก</summary>
+    <details class="pp-help" id="ppHelp"><summary>วิธีเชื่อมต่อครั้งแรก (ทำครั้งเดียว)</summary>
+      <h4>คอม Windows ทางบลูทูธ (ง่ายสุด ไม่ต้องลงอะไร)</h4>
       <ol>
-        <li>เสียบสาย USB จาก P1 เข้าคอม เปิดเครื่อง</li>
-        <li>ใน Windows ต้องเห็นเครื่องพิมพ์ชื่อ Paperang ที่ การตั้งค่า › Bluetooth และอุปกรณ์ › เครื่องพิมพ์และสแกนเนอร์ ถ้ายังไม่มี ต้องติดตั้งไดรเวอร์ของ Paperang ก่อน</li>
-        <li>กดพิมพ์ครั้งแรก เลือกเครื่อง Paperang ตั้งระยะขอบเป็น "ไม่มี" และปิด "ส่วนหัวและท้ายกระดาษ" Chrome จะจำไว้ให้ครั้งต่อไป</li>
+        <li>เปิดเครื่อง P1 ที่คอม ไปที่ การตั้งค่า › Bluetooth และอุปกรณ์ › เพิ่มอุปกรณ์ › Bluetooth แล้วเลือก Paperang / P1 ให้จับคู่</li>
+        <li>กลับมาหน้านี้ใน Google Chrome หรือ Edge กด "เชื่อมต่อทางบลูทูธ" แล้วเลือกเครื่อง P1 ในรายการ</li>
       </ol>
+      <h4>คอม Windows ทางสาย USB</h4>
+      <ol>
+        <li>Windows จะจับเครื่อง P1 เป็นเครื่องพิมพ์ของระบบ ทำให้เว็บใช้สายไม่ได้ ต้องสลับไดรเวอร์ในตัว Windows ครั้งเดียว (ไม่ต้องดาวน์โหลดอะไร)</li>
+        <li>เสียบสาย เปิด Device Manager (คลิกขวาปุ่ม Start) หาอุปกรณ์ USB Printing Support หรือ USB2.0-Print</li>
+        <li>คลิกขวา › อัปเดตไดรเวอร์ › เรียกดูไดรเวอร์ในคอมพิวเตอร์ › ให้ฉันเลือกจากรายการ › Universal Serial Bus devices › WinUsb Device › ถัดไป</li>
+        <li>กลับมาหน้านี้ กด "เชื่อมต่อทาง USB" เลือก P1 ครั้งต่อไปเสียบสายแล้วเชื่อมต่อเอง</li>
+      </ol>
+      <h4>มือถือ Android</h4>
+      <ol>
+        <li>จับคู่ P1 ในการตั้งค่าบลูทูธของมือถือ แล้วเปิดหน้านี้ใน Chrome กด "เชื่อมต่อทางบลูทูธ" (หรือต่อสาย OTG แล้วกด "เชื่อมต่อทาง USB")</li>
+      </ol>
+      <p class="note">iPhone / iPad ใช้ไม่ได้ เพราะ Safari ไม่เปิดให้เว็บคุยกับบลูทูธหรือ USB</p>
     </details>
   </div>
 
@@ -587,6 +613,166 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
 .sw button.sug:not([aria-checked=true]){border-style:dashed;border-color:var(--red2)}
 @media(max-width:600px){.sw{grid-template-columns:repeat(3,1fr)}}
 </style>
+<script>
+/* ไดรเวอร์ Paperang P1 บนเว็บ (ไม่ต้องลงโปรแกรม)
+ * โปรโตคอล A5 ตามเอกสารเปิดของโครงการ paperang-p1-connect (MIT) ที่ทดสอบกับ P1 เฟิร์มแวร์ 01.03.18
+ *   เฟรม: A5 01 | len LE16 | payload | crc32(payload, seed 0x35769521) LE32 | 5A
+ *   payload: cmd BE16 | type(1=ขอ,2=ตอบ) | contentLen LE16 | content
+ * ช่องทาง: USB (WebUSB, VID 4348 PID 5584, OUT 0x02 IN 0x81) หรือ บลูทูธ (Web Serial ผ่าน SPP ที่จับคู่แล้ว)
+ */
+(function (g) {
+  'use strict';
+  const SEED = 0x35769521, VID = 0x4348, PID = 0x5584, DOTS = 384, ROWB = 48;
+
+  const TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(bytes, prev) { let c = (prev ^ 0xFFFFFFFF) >>> 0; for (let i = 0; i < bytes.length; i++) c = TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+  function build(cmd, content = new Uint8Array(0), type = 1) {
+    const p = new Uint8Array(5 + content.length);
+    p[0] = cmd >> 8; p[1] = cmd & 0xFF; p[2] = type; p[3] = content.length & 0xFF; p[4] = content.length >> 8; p.set(content, 5);
+    const f = new Uint8Array(p.length + 9), dv = new DataView(f.buffer);
+    f[0] = 0xA5; f[1] = 0x01; dv.setUint16(2, p.length, true); f.set(p, 4); dv.setUint32(4 + p.length, crc32(p, SEED), true); f[f.length - 1] = 0x5A;
+    return f;
+  }
+  function bitmapContent(rows, order, offset = 0) {
+    const c = new Uint8Array(4 + 8 + rows.length), dv = new DataView(c.buffer);
+    dv.setUint16(0, order, true); dv.setUint16(2, 8 + rows.length, true);
+    c[4] = 1; dv.setUint16(5, ROWB, true); dv.setUint16(7, offset, true); c[9] = 0; dv.setUint16(10, rows.length, true); c.set(rows, 12);
+    return c;
+  }
+  function parseTLV(d) { const r = {}; let i = 0; while (i + 3 <= d.length) { const k = d[i], n = d[i + 1] | d[i + 2] << 8; r[k] = d.slice(i + 3, i + 3 + n); i += 3 + n; } return r; }
+
+  class Parser {
+    constructor() { this.buf = new Uint8Array(0); }
+    feed(chunk) {
+      const b = new Uint8Array(this.buf.length + chunk.length); b.set(this.buf); b.set(chunk, this.buf.length); let buf = b; const out = [];
+      while (buf.length >= 4) {
+        if (buf[0] !== 0xA5 || (buf[1] !== 0 && buf[1] !== 1)) { buf = buf.slice(1); continue; }
+        const size = buf[2] | buf[3] << 8; if (size < 5) { buf = buf.slice(1); continue; }
+        const total = size + 9; if (buf.length < total) break;
+        const p = buf.slice(4, 4 + size), dv = new DataView(buf.buffer, buf.byteOffset);
+        const crc = dv.getUint32(4 + size, true), inner = p[3] | p[4] << 8;
+        if (buf[total - 1] !== 0x5A || crc !== crc32(p, SEED) || inner !== size - 5) { buf = buf.slice(1); continue; }
+        out.push({ cmd: p[0] << 8 | p[1], type: p[2], content: p.slice(5) }); buf = buf.slice(total);
+      }
+      this.buf = buf; return out;
+    }
+  }
+
+  /* ---------- ช่องทางเชื่อมต่อ ---------- */
+  class UsbLink {
+    constructor(dev) { this.dev = dev; this.name = 'usb'; this.onData = null; this.alive = false; }
+    static supported() { return !!(g.navigator && navigator.usb); }
+    static async known() { if (!UsbLink.supported()) return null; const l = await navigator.usb.getDevices(); const d = l.find(x => x.vendorId === VID && x.productId === PID); return d ? new UsbLink(d) : null; }
+    static async pick() { const d = await navigator.usb.requestDevice({ filters: [{ vendorId: VID, productId: PID }] }); return new UsbLink(d); }
+    async open() {
+      const d = this.dev;
+      if (!d.opened) await d.open();
+      if (!d.configuration) await d.selectConfiguration(1);
+      const itf = d.configuration.interfaces[0];
+      await d.claimInterface(itf.interfaceNumber);
+      const alt = itf.alternate || itf.alternates[0];
+      this.inEp = (alt.endpoints.find(e => e.direction === 'in') || { endpointNumber: 1 }).endpointNumber;
+      this.outEp = (alt.endpoints.find(e => e.direction === 'out') || { endpointNumber: 2 }).endpointNumber;
+      this.alive = true; this._loop();
+    }
+    async _loop() {
+      while (this.alive) {
+        try { const r = await this.dev.transferIn(this.inEp, 512); if (r.data && r.data.byteLength && this.onData) this.onData(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength)); }
+        catch (e) { if (this.alive) { this.alive = false; this.onClose && this.onClose(e); } return; }
+      }
+    }
+    async write(bytes) { const r = await this.dev.transferOut(this.outEp, bytes); if (r.status !== 'ok') throw new Error('USB write ' + r.status); }
+    async close() { this.alive = false; try { await this.dev.close(); } catch (_) {} }
+  }
+
+  class SerialLink {
+    constructor(port) { this.port = port; this.name = 'bt'; this.onData = null; this.alive = false; }
+    static supported() { return !!(g.navigator && navigator.serial); }
+    static async known() { if (!SerialLink.supported()) return null; const l = await navigator.serial.getPorts(); const p = l.find(x => { const i = x.getInfo(); return i.bluetoothServiceClassId; }); return p ? new SerialLink(p) : null; }
+    static async pick() { return new SerialLink(await navigator.serial.requestPort()); }
+    async open() {
+      await this.port.open({ baudRate: 115200 });
+      this.writer = this.port.writable.getWriter(); this.reader = this.port.readable.getReader(); this.alive = true; this._loop();
+    }
+    async _loop() {
+      try { while (this.alive) { const { value, done } = await this.reader.read(); if (done) break; if (value && this.onData) this.onData(value); } }
+      catch (e) { if (this.alive) { this.alive = false; this.onClose && this.onClose(e); } }
+    }
+    async write(bytes) { await this.writer.write(bytes); }
+    async close() { this.alive = false; try { await this.reader.cancel(); } catch (_) {} try { this.reader.releaseLock(); this.writer.releaseLock(); } catch (_) {} try { await this.port.close(); } catch (_) {} }
+  }
+
+  /* ---------- เครื่องพิมพ์ ---------- */
+  class P1 {
+    constructor(link) { this.link = link; this.parser = new Parser(); this.pending = null; this.queue = Promise.resolve(); this.info = {}; this.maxLen = 1024;
+      link.onData = d => { for (const f of this.parser.feed(d)) { const p = this.pending; if (p && f.type === 2 && f.cmd === p.cmd) { this.pending = null; clearTimeout(p.t); p.ok(f); } } };
+      link.onClose = e => { this.dead = true; const p = this.pending; if (p) { this.pending = null; clearTimeout(p.t); p.no(new Error('ขาดการเชื่อมต่อกับเครื่องพิมพ์')); } };
+    }
+    _send(cmd, content, ms) {
+      return new Promise((ok, no) => {
+        if (this.dead) return no(new Error('การเชื่อมต่อหลุด ต้องเชื่อมต่อใหม่'));
+        const t = setTimeout(() => { this.pending = null; this.dead = true; this.link.close(); no(new Error('เครื่องพิมพ์ไม่ตอบ (0x' + cmd.toString(16) + ')')); }, ms);
+        this.pending = { cmd, ok, no, t };
+        this.link.write(build(cmd, content)).catch(e => { clearTimeout(t); this.pending = null; this.dead = true; no(e); });
+      });
+    }
+    command(cmd, content = new Uint8Array(0), ms = 5000) { const run = () => this._send(cmd, content, ms); const r = this.queue.then(run, run); this.queue = r.catch(() => {}); return r; }
+    async query(cmd) { const f = await this.command(cmd); const v = parseTLV(f.content); if (!(1 in v)) throw new Error('คำตอบไม่ครบ 0x' + cmd.toString(16)); return v[1]; }
+    async ack(cmd, content, ms) { const f = await this.command(cmd, content, ms); const v = parseTLV(f.content)[1]; if (v && v.length && !(v.length === 1 && v[0] === 0)) throw new Error('เครื่องพิมพ์ปฏิเสธคำสั่ง 0x' + cmd.toString(16)); }
+    async connect() {
+      await this.link.open();
+      if (this.link.name === 'usb') { await this.link.write(Uint8Array.from([0xba, 0xdc, 0xfe, 0x00, 0xc0, 0x03, 0x00, 0x00, 0x0a, 0x00])); await new Promise(r => setTimeout(r, 250)); }
+      const td = new TextDecoder();
+      this.info.version = td.decode(await this.query(0x0115)).replace(/\0+$/, '');
+      this.info.sn = td.decode(await this.query(0x0102)).replace(/\0+$/, '');
+      const ml = await this.query(0x0114); this.maxLen = ml[0] | ml[1] << 8 || 1024;
+      try { const b = await this.query(0x010B); this.info.battery = Math.round((b[0] | b[1] << 8) / 10); } catch (_) {}
+      return this.info;
+    }
+    async status() { const lid = await this.query(0x050C), paper = await this.query(0x050D); return { lidClosed: lid[0] === 1, paper: paper[0] === 1 }; }
+    async printRows(rows, { density = 80, feed = 16 } = {}) {
+      if (!rows.length || rows.length % ROWB) throw new Error('ภาพต้องกว้าง 384 จุด');
+      const chunk = Math.min(960, Math.floor((this.maxLen - 26) / ROWB) * ROWB);
+      await this.ack(0x0511, Uint8Array.of(Math.max(0, Math.min(100, density))));
+      await this.ack(0x0520, Uint8Array.of(0, 0));
+      await this.ack(0x0519);
+      for (let o = 0, n = 1; o < rows.length; o += chunk, n++) await this.ack(0x051B, bitmapContent(rows.subarray(o, o + chunk), n), 15000);
+      await this.ack(0x051A, undefined, 30000);
+      if (feed) await this.ack(0x0516, Uint8Array.of(feed & 0xFF, feed >> 8));
+    }
+    async close() { this.dead = true; await this.link.close(); }
+  }
+
+  /* ภาพบน canvas → แถวบิต (ดำ=1) */
+  function rowsFromCanvas(cv, threshold = 150) {
+    const w = cv.width, h = cv.height; if (w !== DOTS) throw new Error('canvas ต้องกว้าง 384');
+    const px = cv.getContext('2d').getImageData(0, 0, w, h).data, rows = new Uint8Array(h * ROWB);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, a = px[i + 3] / 255, l = (px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114) * a + 255 * (1 - a); if (l < threshold) rows[y * ROWB + (x >> 3)] |= 0x80 >> (x & 7); }
+    return rows;
+  }
+
+  /* ป้ายรหัส + ราคา เต็มความกว้างกระดาษ */
+  function labelCanvas(code, priceText, { lengthMm = 40, dpmm = 8, pad = 10 } = {}) {
+    const H = Math.round(lengthMm * dpmm), cv = document.createElement('canvas'); cv.width = DOTS; cv.height = H;
+    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, DOTS, H); x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
+    const iw = DOTS - pad * 2, ih = H - pad * 2;
+    const draw = (txt, top, boxH, weight) => {
+      const fam = '"Arial Black", Arial, Helvetica, sans-serif'; let fs = boxH; x.font = `${weight} ${fs}px ${fam}`;
+      let m = x.measureText(txt); const asc = m.actualBoundingBoxAscent || fs * .72, desc = m.actualBoundingBoxDescent || 0;
+      const k = Math.min(boxH / (asc + desc), 1.0); fs = fs * k; x.font = `${weight} ${fs}px ${fam}`; m = x.measureText(txt);
+      const a2 = m.actualBoundingBoxAscent || fs * .72, d2 = m.actualBoundingBoxDescent || 0, wNow = m.width;
+      x.save(); x.translate(DOTS / 2, top + (boxH - (a2 + d2)) / 2 + a2); x.scale(iw / wNow, 1); x.textAlign = 'center'; x.fillText(txt, 0, 0); x.restore();
+    };
+    if (priceText) { const gap = ih * .08, ch = ih * .58, ph = ih - ch - gap; draw(code, pad, ch, 900); draw(priceText, pad + ch + gap, ph, 700); }
+    else draw(code, pad, ih, 900);
+    return cv;
+  }
+
+  g.PaperangP1 = { P1, UsbLink, SerialLink, build, bitmapContent, crc32, Parser, parseTLV, rowsFromCanvas, labelCanvas, VID, PID, DOTS };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>
 {
 const BASE='https://hokoxlnjplkaxufsutsl.supabase.co';
@@ -1299,14 +1485,14 @@ ${hasP?`<text x="${W/2}" y="${py}" text-anchor="middle" font-family="Arial,Helve
   const st=scale?`width:${W*scale}mm;height:${L*scale}mm`:`width:${W}mm;height:${L}mm`;
   return `<div class="pp-lab" style="${st}">${scale?svg.replace(`width="${W}mm" height="${L}mm"`,`width="100%" height="100%"`):svg}</div>`}
 function ppRender(){const n=ppNum(),{codes}=ppCodes(n),p=ppPrice();
-  $('#ppPrint').textContent=n>1?`พิมพ์ ${codes.length||n} ป้าย`:'พิมพ์ 1 ป้าย';
-  $('#ppPreview').innerHTML=codes.length?ppLabel(codes[0],p,1.6):'';
+  $('#ppPrint').textContent=(n>1?`พิมพ์ ${codes.length||n} ป้าย`:'พิมพ์ 1 ป้าย')+(ppDev?'':' (ผ่านหน้าต่างพิมพ์)');
+  if(codes.length&&PG){const cv=ppCanvas(codes[0],p);$('#ppPreview').innerHTML='';cv.className='pp-cv';$('#ppPreview').appendChild(cv)}else $('#ppPreview').innerHTML=codes.length?ppLabel(codes[0],p,1.6):'';
   $('#ppRange').textContent=codes.length>1?`${codes[0]} ถึง ${codes[codes.length-1]} ราคาเดียวกันทุกป้าย`:'';
   const q=ppParse($('#ppCode').value.trim().toUpperCase());$('#ppWarn').textContent=(q&&ppUsed&&q.p===ppUsed.p&&q.n<=ppUsed.n)?`รหัสนี้ใช้ไปแล้ว จะพิมพ์ต่อจาก ${ppUsed.next}`:'';
   if(!codes.length)$('#ppSt').textContent='รหัสต้องลงท้ายด้วยตัวเลข เช่น A-001'}
 function ppSetMode(m){ppCfg.mode=m;ppSave();document.querySelectorAll('[data-tgmode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tgmode===m));$('#tgPP').classList.toggle('hide',m!=='pp');$('#tgA4').classList.toggle('hide',m!=='a4')}
 function ppInit(){ppSetMode(ppCfg.mode);$('#ppLen').value=ppCfg.len;$('#ppW').value=ppCfg.w;
-  if(!$('#ppCode').value)$('#ppCode').value=ppCfg.next||suggestCode()||'A-001';ppRender();ppPeek()}
+  if(!$('#ppCode').value)$('#ppCode').value=ppCfg.next||suggestCode()||'A-001';ppRender();ppPeek();ppAuto()}
 document.querySelectorAll('[data-tgmode]').forEach(b=>b.onclick=()=>{ppSetMode(b.dataset.tgmode);if(b.dataset.tgmode==='a4')tagInit()});
 ['#ppCode','#ppPrice','#ppN'].forEach(s=>$(s).addEventListener('input',ppRender));$('#ppCode').addEventListener('change',ppPeek);
 $('#ppMinus').onclick=()=>{$('#ppN').value=Math.max(1,ppNum()-1);ppRender()};
@@ -1314,7 +1500,32 @@ $('#ppPlus').onclick=()=>{$('#ppN').value=Math.min(100,ppNum()+1);ppRender()};
 $('#ppLen').onchange=()=>{ppCfg.len=Math.max(20,Math.min(80,+$('#ppLen').value||40));ppSave();ppRender()};
 $('#ppW').onchange=()=>{ppCfg.w=Math.max(30,Math.min(57,+$('#ppW').value||48));ppSave();ppRender()};
 $('#ppPrice').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#ppPrint').click()}});
-function ppSend(codes,p){$('#ppPage').textContent=`@media print{@page{size:${ppCfg.w}mm ${ppCfg.len}mm;margin:0}}`;$('#ppSheet').innerHTML=codes.map(c=>ppLabel(c,p)).join('');printAs('pp')}
+/* เชื่อมต่อเครื่อง Paperang P1 โดยตรง (paperang.js) */
+const PG=window.PaperangP1;let ppDev=null,ppBusy=false;
+function ppConnUI(state,name,info){const d=$('#ppDot');d.className=state==='on'?'on':state==='busy'?'busy':'';$('#ppDevName').textContent=name;$('#ppDevInfo').textContent=info||'';
+  $('#ppOff').classList.toggle('hide',state!=='on');$('#ppUsb').classList.toggle('hide',state==='on');$('#ppBt').classList.toggle('hide',state==='on');ppRender()}
+function ppErrText(e){const m=String(e&&e.message||e);if(/Access denied|SecurityError|Unable to claim|claimInterface/i.test(m))return 'Windows ยังจับสาย USB ไว้เป็นเครื่องพิมพ์ของระบบ ต้องสลับไดรเวอร์เป็น WinUsb ครั้งเดียว (ดูวิธีด้านล่าง) หรือใช้บลูทูธแทน';
+  if(/No device selected|No port selected|NotFoundError/i.test(m))return 'ยังไม่ได้เลือกเครื่องพิมพ์';if(/Failed to open|NetworkError/i.test(m))return 'เปิดการเชื่อมต่อไม่ได้ เครื่องอาจปิดอยู่หรือแอปอื่นใช้อยู่ ลองปิดเปิดเครื่องแล้วกดใหม่';return m}
+async function ppAttach(link){if(ppBusy)return;ppBusy=true;ppConnUI('busy','กำลังเชื่อมต่อ…',link.name==='usb'?'ทางสาย USB':'ทางบลูทูธ');
+  try{const dev=new PG.P1(link);const info=await dev.connect();ppDev=dev;
+    const prev=dev.link.onClose;dev.link.onClose=e=>{prev&&prev(e);dev.dead=true;ppDev=null;ppConnUI('off','การเชื่อมต่อหลุด','กดเชื่อมต่อใหม่')};
+    ppConnUI('on',`Paperang ${info.sn||'P1'} พร้อมพิมพ์`,`${link.name==='usb'?'สาย USB':'บลูทูธ'} · เฟิร์มแวร์ ${info.version||'-'}${info.battery!=null?` · แบตเตอรี่ ${info.battery}%`:''}`)}
+  catch(e){try{await link.close()}catch(_){}ppDev=null;ppConnUI('off','เชื่อมต่อไม่สำเร็จ',ppErrText(e));if(/WinUsb/.test(ppErrText(e)))$('#ppHelp').open=true}
+  finally{ppBusy=false}}
+$('#ppUsb').onclick=async()=>{if(!PG.UsbLink.supported()){ppConnUI('off','เบราว์เซอร์นี้ใช้ USB ไม่ได้','ใช้ Google Chrome หรือ Edge บนคอมหรือ Android');return}try{ppAttach(await PG.UsbLink.pick())}catch(e){ppConnUI('off','ยังไม่ได้เชื่อมต่อ',ppErrText(e))}};
+$('#ppBt').onclick=async()=>{if(!PG.SerialLink.supported()){ppConnUI('off','เบราว์เซอร์นี้ใช้บลูทูธแบบนี้ไม่ได้','ใช้ Google Chrome บนคอม หรือ Chrome บน Android (iPhone ใช้ไม่ได้)');return}try{ppAttach(await PG.SerialLink.pick())}catch(e){ppConnUI('off','ยังไม่ได้เชื่อมต่อ',ppErrText(e))}};
+$('#ppOff').onclick=async()=>{const d=ppDev;ppDev=null;if(d)await d.close();ppConnUI('off','ตัดการเชื่อมต่อแล้ว','')};
+async function ppAuto(){if(ppDev||ppBusy)return;try{const l=(await PG.UsbLink.known())||(await PG.SerialLink.known());if(l)ppAttach(l)}catch(_){}}
+if(PG&&PG.UsbLink.supported()){navigator.usb.addEventListener('connect',e=>{if(e.device.vendorId===PG.VID&&e.device.productId===PG.PID&&!ppDev)ppAttach(new PG.UsbLink(e.device))});
+  navigator.usb.addEventListener('disconnect',e=>{if(ppDev&&ppDev.link.dev===e.device){ppDev.dead=true;ppDev=null;ppConnUI('off','ถอดสาย USB แล้ว','เสียบใหม่เพื่อเชื่อมต่ออัตโนมัติ')}})}
+const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len});
+async function ppSend(codes,p){
+  if(ppDev){$('#ppPrint').disabled=true;$('#ppTest').disabled=true;let i=0;
+    try{for(const c of codes){i++;$('#ppDevInfo').textContent=`กำลังพิมพ์ ${i}/${codes.length}: ${c}`;await ppDev.printRows(PG.rowsFromCanvas(ppCanvas(c,p)),{density:ppCfg.density||80,feed:24})}
+      $('#ppDevInfo').textContent=`พิมพ์เสร็จ ${codes.length} ป้าย`;return true}
+    catch(e){ppDev=null;ppConnUI('off','พิมพ์ไม่สำเร็จ',`หยุดที่ป้าย ${codes[i-1]} (${ppErrText(e)}) ป้ายนี้อาจออกมาแล้วหรือไม่ก็ได้`);return false}
+    finally{$('#ppPrint').disabled=false;$('#ppTest').disabled=false}}
+  $('#ppPage').textContent=`@media print{@page{size:${ppCfg.w}mm ${ppCfg.len}mm;margin:0}}`;$('#ppSheet').innerHTML=codes.map(c=>ppLabel(c,p)).join('');printAs('pp');return true}
 $('#ppPrint').onclick=async()=>{const n=ppNum(),p=ppPrice(),start=$('#ppCode').value.trim().toUpperCase();if(!ppParse(start)){ppRender();return}
   const b=$('#ppPrint');b.disabled=true;$('#ppSt').textContent='กำลังจองรหัส…';let r;
   try{r=await api('tagreserve',{start,n,price:p})}catch(e){$('#ppSt').textContent='จองรหัสไม่สำเร็จ ยังไม่ได้พิมพ์ ตรวจอินเทอร์เน็ตแล้วลองใหม่';b.disabled=false;return}
