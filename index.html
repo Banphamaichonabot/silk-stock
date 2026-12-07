@@ -93,7 +93,8 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .camlast img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 <div id="camv" class="hide" role="dialog" aria-label="กล้องถ่ายรูปผ้า">
-  <div class="camtop"><div><b id="camCount">ถ่ายแล้ว 0 รูป</b><div id="camStep" class="camstep"></div></div><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div>
+  <div class="camtop"><div><b id="camCount">ถ่ายแล้ว 0 รูป</b><div id="camStep" class="camstep"></div></div><div class="cambtns"><button type="button" id="camNext" class="hide">ผืนถัดไป</button><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div></div>
+  <div class="camdots hide" id="camDots"><i>1 เต็มผืน</i><i>2 ป้าย</i><i>3</i><i>4</i><i>5</i></div>
   <div class="viewport"><video id="camVideo" playsinline autoplay muted></video><div id="camFlash"></div></div>
   <div class="cambar">
     <div class="ratios"><b>สัดส่วน 3:4</b></div>
@@ -121,6 +122,9 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .drops{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
 .pairnote{margin:10px 2px 0}.lnk{color:var(--red2);font-weight:600;text-decoration:underline;cursor:pointer}
 .camstep{font-size:14px;color:#fff;opacity:.9}
+.cambtns{display:flex;gap:8px}.cambtns #camClose.go{background:#fff;color:#111;border-color:#fff;font-weight:700}
+.camdots{display:flex;gap:6px;justify-content:center;padding:0 14px 8px;flex-wrap:wrap}.camdots i{font-style:normal;font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid #ffffff55;color:#ffffffaa}
+.camdots i.done{background:#ffffff26;color:#fff;border-color:transparent}.camdots i.now{background:#fff;color:#111;border-color:#fff;font-weight:700}.camdots i.opt{border-style:dashed}
 .drop.cam{border-style:solid}
 .prog{margin-top:12px;font-size:15px;font-weight:600}
 .prog span{color:var(--mut);font-weight:400}
@@ -263,8 +267,8 @@ header .wrap{position:relative}header h1{padding-right:120px}
     </button>
     <button type="button" class="drop cam" id="pairBtn">
       <span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="17" rx="2.5"/><rect x="12" y="13" width="9" height="7" rx="1.5"/></svg></span>
-      <b>ถ่ายคู่</b>
-      <span class="note">ผ้าเต็มผืน + ป้ายราคา</span>
+      <b>ถ่ายลงผ้า</b>
+      <span class="note">1 เต็มผืน · 2 ป้าย · 3–5 รูปเพิ่ม (ไม่บังคับ)</span>
     </button>
     <input id="cam" type="file" accept="image/*" capture="environment" class="hide">
     <input id="pairFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hide">
@@ -1221,28 +1225,40 @@ const NATIVE_CAM=false;
 let camStream=null,camRatio='16:9',camShots=0;
 try{camRatio=localStorage.getItem('silkRatio2')||'16:9'}catch(e){}
 const tall=()=>innerHeight>innerWidth;
-let camMode='single',camStep=1,pairFirst=null;
+let camMode='single',camStep=1,pairFirst=null,pairQ=null,pairN=0;
 function ratioVal(){return camMode==='pair'&&camStep===2?TAG_RATIO:RATIO}
-function updStep(){const s=$('#camStep');if(camMode!=='pair'){s.textContent='';return}s.textContent=camStep===1?'รูปที่ 1/2: ถ่ายผ้าเต็มผืน':'รูปที่ 2/2: ถ่ายป้ายรหัสและราคาใกล้ๆ';layoutCam()}
+function updStep(){const s=$('#camStep'),dots=$('#camDots'),cl=$('#camClose'),nx=$('#camNext');
+  if(camMode!=='pair'){s.textContent='';dots.classList.add('hide');nx.classList.add('hide');cl.textContent='เสร็จ ไปกรอกข้อมูล';cl.classList.remove('go');return}
+  dots.classList.remove('hide');[...dots.children].forEach((d,i)=>{d.className=(i+1<camStep?'done':i+1===camStep?'now':'')+(i>=2?' opt':'')});
+  s.textContent=camStep===1?'รูปที่ 1: ถ่ายผ้าเต็มผืน':camStep===2?'รูปที่ 2: ถ่ายป้ายรหัสและราคาใกล้ๆ':`รูปเพิ่มเติม ${camStep-2}/3 (ไม่บังคับ) หรือกดเสร็จได้เลย`;
+  const ready=!!pairQ;cl.textContent=ready?'เสร็จ ลงข้อมูลผ้า':(camStep===2?'ข้ามป้าย':'ปิดกล้อง');cl.classList.toggle('go',ready);nx.classList.toggle('hide',!ready);
+  $('#camCount').textContent=`ผืนที่ ${pairN+(camStep===1&&!pairQ?1:0)||1}`;layoutCam()}
 function layoutCam(){const vp=$('.viewport');const W=vp.clientWidth,H=vp.clientHeight,r=ratioVal();let w=W,h=W/r;if(h>H){h=H;w=H*r}
   const v=$('#camVideo');v.style.width=Math.floor(w)+'px';v.style.height=Math.floor(h)+'px'}
 function renderRatios(){for(const b of document.querySelectorAll('.ratios button'))b.setAttribute('aria-pressed',b.dataset.r===camRatio)}
-async function openCam(mode){camMode=mode==='pair'?'pair':'single';camStep=1;pairFirst=null;
+async function openCam(mode){camMode=mode==='pair'?'pair':'single';camStep=1;pairFirst=null;pairQ=null;pairN=0;
   if(NATIVE_CAM||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('#cam').click();return}
   try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false})}
   catch(e){banner('เปิดกล้องในหน้าเว็บไม่ได้ (อาจยังไม่ได้อนุญาตกล้อง) ใช้กล้องของมือถือแทน',5000);$('#cam').click();return}
   $('#camVideo').srcObject=camStream;$('#camv').classList.remove('hide');camShots=0;$('#camCount').textContent='ถ่ายแล้ว 0 รูป';$('#camLast').innerHTML='';
   renderRatios();requestAnimationFrame(()=>{layoutCam();updStep()})}
-function closeCam(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('#camv').classList.add('hide');
-  if(!cur&&queue.length)openQ(queue[0]);else renderStrip()}
+function closeCam(){
+  // ถ่ายผ้าเต็มผืนแล้วแต่ยังไม่ได้ถ่ายป้าย: เก็บรูปผ้าไว้ ไม่ทิ้ง
+  if(camMode==='pair'&&camStep===2&&pairFirst&&!pairQ){addBlob(pairFirst);pairFirst=null}
+  const goQ=pairQ;pairQ=null;camStep=1;
+  if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('#camv').classList.add('hide');
+  if(goQ&&queue.includes(goQ)&&(!cur||cur.q!==goQ)){if(!cur)openQ(goQ);else renderStrip()}else if(!cur&&queue.length)openQ(queue[0]);else renderStrip()}
 async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;
   const r=ratioVal();let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
   const k=Math.min(1,1600/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
   c.getContext('2d').drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,c.width,c.height);
   const f=$('#camFlash');f.style.transition='none';f.style.opacity='.8';requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity='0'});
   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));if(!blob)return;
-  if(camMode==='pair'&&camStep===1){pairFirst=blob;camStep=2;updStep();const im=new Image();im.src=URL.createObjectURL(blob);im.alt='';$('#camLast').replaceChildren(im);return}
-  if(camMode==='pair'){const b2=blob;camStep=1;updStep();const comb=await combinePair(pairFirst,b2);pairFirst=null;const q=addBlob(comb,b2);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} คู่`;const im=new Image();im.src=q.url;im.alt='';$('#camLast').replaceChildren(im);return}
+  const thumb=u=>{const im=new Image();im.src=u;im.alt='';$('#camLast').replaceChildren(im)};
+  if(camMode==='pair'&&camStep===1){if(pairQ){pairQ=null}pairN++;pairFirst=blob;camStep=2;updStep();thumb(URL.createObjectURL(blob));return}
+  if(camMode==='pair'&&camStep===2){const b2=blob,comb=await combinePair(pairFirst,b2);pairFirst=null;const q=addBlob(comb,b2);q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
+  if(camMode==='pair'){if(!pairQ)return;const u=URL.createObjectURL(blob);pairQ.ex.push({blob,url:u});thumb(u);if(cur&&cur.q===pairQ)renderExtras();
+    if(camStep>=5){closeCam();return}camStep++;updStep();return}
   const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
   const im=new Image();im.src=q.url;im.alt='';$('#camLast').replaceChildren(im)}
 $('#camBtn').onclick=()=>openCam('single');$('#pairBtn').onclick=()=>openCam('pair');
@@ -1250,7 +1266,8 @@ $('#pairFiles').onchange=async e=>{const fs=[...e.target.files];e.target.value='
   if(fs.length<2){banner('เลือกอย่างน้อย 2 รูป (ผ้า + ป้าย)',4000);return}
   if(fs.length%2)banner('จำนวนรูปเป็นเลขคี่ รูปสุดท้ายจะไม่ถูกใช้',5000);
   for(let i=0;i+1<fs.length;i+=2){try{addBlob(await combinePair(fs[i],fs[i+1]),fs[i+1])}catch(_){}}
-  if(!cur&&queue.length)openQ(queue[0])};$('#camClose').onclick=closeCam;$('#shutter').onclick=shoot;
+  if(!cur&&queue.length)openQ(queue[0])};$('#camClose').onclick=()=>{if(camMode==='pair'&&camStep===2&&pairFirst&&!pairQ){const q=addBlob(pairFirst);q.ex=[];pairQ=q;pairFirst=null;camStep=3;updStep();return}closeCam()};
+$('#camNext').onclick=()=>{pairQ=null;camStep=1;updStep();$('#camLast').innerHTML='';banner('ถ่ายผืนถัดไปได้เลย ผืนก่อนหน้าอยู่ในคิวแล้ว',2500)};$('#shutter').onclick=shoot;
 document.querySelector('.ratios').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;camRatio=b.dataset.r;try{localStorage.setItem('silkRatio2',camRatio)}catch(_){}renderRatios();layoutCam()};
 addEventListener('resize',()=>{if(camStream)layoutCam()});
 /* AI อ่านป้าย: ตัวช่วยให้แม่นขึ้น */
