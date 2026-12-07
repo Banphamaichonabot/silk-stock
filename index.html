@@ -1851,8 +1851,8 @@ ${hasP?`<text x="${W/2}" y="${py}" text-anchor="middle" font-family="Arial,Helve
   const st=scale?`width:${W*scale}mm;height:${L*scale}mm`:`width:${W}mm;height:${L}mm`;
   return `<div class="pp-lab" style="${st}">${scale?svg.replace(`width="${W}mm" height="${L}mm"`,`width="100%" height="100%"`):svg}</div>`}
 function ppRender(){if(ppPriceOnly()){const n=ppNum(),p=ppPrice();
-    $('#ppPrint').textContent=(p?`พิมพ์ราคา ${n} ป้าย`:'ใส่ราคาก่อนพิมพ์')+(ppDev?'':' (ผ่านหน้าต่างพิมพ์)');$('#ppWarn').textContent='';$('#ppRange').textContent=n>1?`ป้ายราคา ${ppPriceTxt(p)} จำนวน ${n} ป้าย`:'';
-    if(PG&&p){const cv=ppCanvas(ppPriceTxt(p),0);$('#ppPreview').innerHTML='';cv.className='pp-cv';$('#ppPreview').appendChild(cv)}else $('#ppPreview').innerHTML='';return}
+    $('#ppPrint').textContent=(p?`พิมพ์ราคา ${n} ป้าย`:'ใส่ราคาก่อนพิมพ์')+(ppDev?'':' (ผ่านหน้าต่างพิมพ์)');$('#ppWarn').textContent='';$('#ppRange').textContent=n>1?`${n} ป้าย พิมพ์ต่อกันเว้นแค่ 1 มม. ไว้ตัด${n>4?' (ตัวอย่างแสดง 4 ป้ายแรก)':''}`:'';
+    if(PG&&p){const cv=n>1?ppStack(ppPriceTxt(p),Math.min(n,4)):ppCanvas(ppPriceTxt(p),0);$('#ppPreview').innerHTML='';cv.className='pp-cv';$('#ppPreview').appendChild(cv)}else $('#ppPreview').innerHTML='';return}
   const n=ppNum(),{codes}=ppCodes(n),p=ppPrice();
   $('#ppPrint').textContent=(n>1?`พิมพ์ ${codes.length||n} ป้าย`:'พิมพ์ 1 ป้าย')+(ppDev?'':' (ผ่านหน้าต่างพิมพ์)');
   if(codes.length&&PG){const cv=ppCanvas(codes[0],p);$('#ppPreview').innerHTML='';cv.className='pp-cv';$('#ppPreview').appendChild(cv)}else $('#ppPreview').innerHTML=codes.length?ppLabel(codes[0],p,1.6):'';
@@ -1909,6 +1909,16 @@ if(PG&&PG.UsbLink.supported()){navigator.usb.addEventListener('connect',e=>{if(e
   navigator.usb.addEventListener('disconnect',e=>{if(ppDev&&ppDev.link.dev===e.device){ppDev.dead=true;ppDev=null;ppConnUI('off','ถอดสาย USB แล้ว','เสียบใหม่เพื่อเชื่อมต่ออัตโนมัติ')}})}
 const PP_DPMM=320/45;/* วัดจากเครื่องจริง: 320 จุด = 45 มม. */
 const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.len,dpmm:PP_DPMM,padTop:8,padBottom:12,codeFrac:.5,priceFrac:.5,gapFrac:.06});
+/* ป้ายราคาอย่างเดียวหลายป้าย: พิมพ์ต่อกันเป็นแถบเดียว เว้นแค่ 1 มม. ไว้ตัด แล้วค่อยเลื่อนกระดาษครั้งเดียวตอนจบ */
+function ppStack(txt,n){const one=ppCanvas(txt,0),w=one.width,h=one.height,d=one.getContext('2d').getImageData(0,0,w,h).data;let t=h,b=-1;
+  for(let y=0;y<h;y++){for(let x=0;x<w;x++){if(d[(y*w+x)*4]<128){if(y<t)t=y;b=y;break}}}
+  if(b<0){t=0;b=h-1}const ink=b-t+1,gap=Math.round(1*PP_DPMM),top=8,bot=12,cv=document.createElement('canvas');cv.width=w;cv.height=top+n*ink+(n-1)*gap+bot;
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);for(let i=0;i<n;i++)g.drawImage(one,0,t,w,ink,0,top+i*(ink+gap),w,ink);return cv}
+async function ppSendStack(txt,n){await PG.loadLabelFont();if(!ppDev)return ppSend(Array(n).fill(txt),0);
+  $('#ppPrint').disabled=true;$('#ppTest').disabled=true;$('#ppDevInfo').textContent=`กำลังพิมพ์ป้ายราคา ${n} ป้ายต่อกัน…`;
+  try{await ppDev.printRows(PG.rowsFromCanvas(ppStack(txt,n)),{density:ppCfg.density||80,feed:Math.round((ppCfg.feedMm||21)*PP_DPMM)});$('#ppDevInfo').textContent=`พิมพ์เสร็จ ${n} ป้าย`;return true}
+  catch(e){ppDev=null;ppConnUI('off','พิมพ์ไม่สำเร็จ',ppErrText(e));return false}
+  finally{$('#ppPrint').disabled=false;$('#ppTest').disabled=false}}
 async function ppSend(codes,p){await PG.loadLabelFont();
   if(ppDev){$('#ppPrint').disabled=true;$('#ppTest').disabled=true;let i=0;
     try{for(const c of codes){i++;$('#ppDevInfo').textContent=`กำลังพิมพ์ ${i}/${codes.length}: ${c}`;await ppDev.printRows(PG.rowsFromCanvas(ppCanvas(c,p)),{density:ppCfg.density||80,feed:Math.round((ppCfg.feedMm||21)*PP_DPMM)})}
@@ -1917,7 +1927,7 @@ async function ppSend(codes,p){await PG.loadLabelFont();
     finally{$('#ppPrint').disabled=false;$('#ppTest').disabled=false}}
   $('#ppPage').textContent=`@media print{@page{size:${ppCfg.w}mm ${ppCfg.len}mm;margin:0}}`;$('#ppSheet').innerHTML=codes.map(c=>ppLabel(c,p)).join('');printAs('pp');return true}
 $('#ppPrint').onclick=async()=>{if(ppPriceOnly()){const n=ppNum(),p=ppPrice();if(!p){$('#ppSt').textContent='ใส่ราคาก่อน';$('#ppPrice').focus();return}
-    $('#ppSt').textContent=`พิมพ์ป้ายราคา ${ppPriceTxt(p)} ${n} ป้าย (ไม่ใช้รหัส)`;$('#ppN').value=1;ppRender();ppSend(Array(n).fill(ppPriceTxt(p)),0);$('#ppPrice').select();return}
+    $('#ppSt').textContent=`พิมพ์ป้ายราคา ${ppPriceTxt(p)} ${n} ป้าย (ไม่ใช้รหัส)`;$('#ppN').value=1;ppRender();(n>1?ppSendStack(ppPriceTxt(p),n):ppSend([ppPriceTxt(p)],0));$('#ppPrice').select();return}
   const n=ppNum(),p=ppPrice(),start=$('#ppCode').value.trim().toUpperCase();if(!ppParse(start)){ppRender();return}
   const b=$('#ppPrint');b.disabled=true;$('#ppSt').textContent='กำลังจองรหัส…';let r;
   try{r=await api('tagreserve',{start,n,price:p})}catch(e){$('#ppSt').textContent='จองรหัสไม่สำเร็จ ยังไม่ได้พิมพ์ ตรวจอินเทอร์เน็ตแล้วลองใหม่';b.disabled=false;return}
