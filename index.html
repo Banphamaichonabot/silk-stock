@@ -305,6 +305,8 @@ header .wrap{position:relative}header h1{padding-right:120px}
     <div class="pics">
       <div class="lab">รูปต้นฉบับ</div>
       <div class="smw" id="smWrap"><img id="pOrig" alt="รูปผ้าต้นฉบับ"><img id="pSmooth" alt="" class="hide"><span class="smtag hide" id="smTag">ลดรอยยับแล้ว</span></div>
+      <div id="retake" class="retake hide"><div class="row"><button type="button" id="rtMain">ถ่ายรูปปกใหม่</button><button type="button" id="rtTag">ถ่ายป้ายใหม่</button></div>
+        <input id="rtMainF" type="file" accept="image/*" class="hide"><input id="rtTagF" type="file" accept="image/*" class="hide"><small id="rtNote" class="note" role="status" aria-live="polite"></small></div>
       <div class="smbar">
         <button type="button" id="smBtn">ลดรอยยับ (ลองดู)</button>
         <button type="button" id="smUndo" class="linkbtn hide">กลับเป็นรูปเดิม</button>
@@ -415,6 +417,7 @@ dialog::backdrop{background:#0008}
 .dupbox{grid-column:1/-1;display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--note-bg,#fff6e8);border:1px solid #f0c98a;flex-wrap:wrap}
 .dupbox img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee}.dupbox .dt{flex:1 1 200px;min-width:0;font-size:14px;color:var(--mut)}.dupbox .dt b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
 .dupbox .db{display:flex;gap:8px;flex-wrap:wrap;width:100%}.dupbox .db button{flex:1 1 0;min-height:46px;white-space:nowrap}.dupbox .db button.pri{flex:1 1 100%}
+.retake{margin-top:10px}.retake .row{gap:8px}.retake button{flex:1 1 0;min-height:46px}.retake small{display:block;margin-top:6px}
 .catai{margin-top:6px}.catai .lbl{font-size:13px}
 .cards .c{cursor:pointer}.cards .c select{cursor:auto}
 .crange{margin-top:12px;background:var(--card);border-radius:14px;padding:0 14px;box-shadow:var(--sh)}
@@ -1420,8 +1423,8 @@ async function tagUpright(img,guided){if(guided)return tagFocus(img,false,true);
 const tagMemo=new WeakMap();
 function tagCanvas(blob){if(!tagMemo.has(blob))tagMemo.set(blob,(async()=>{const u=URL.createObjectURL(blob);try{return await tagUpright(await loadImg(u),tagGuided.has(blob))}finally{URL.revokeObjectURL(u)}})());return tagMemo.get(blob)}
 async function tagBlob(b){const c=await tagCanvas(b);return await new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
-async function combinePair(b1,b2){const u1=URL.createObjectURL(b1),u2=URL.createObjectURL(b2);
-  try{const c=cropTo(await loadImg(u1),RATIO,1600),t=await tagCanvas(b2),g=c.getContext('2d'),W=c.width,H=c.height;
+async function combinePair(b1,b2,ready){const u1=URL.createObjectURL(b1),u2=URL.createObjectURL(b2);
+  try{const c=cropTo(await loadImg(u1),RATIO,1600),t=ready?cropTo(await loadImg(u2),TAG_RATIO,900):await tagCanvas(b2),g=c.getContext('2d'),W=c.width,H=c.height;
     const iw=Math.round(W*.23),ih=Math.round(iw/TAG_RATIO),m=Math.round(W*.03),x=W-iw-m,y=H-ih-m,b=Math.max(2,Math.round(W*.0035)),r=Math.round(W*.022);
     g.save();g.shadowColor='rgba(0,0,0,.28)';g.shadowBlur=W*.018;g.shadowOffsetY=W*.004;g.fillStyle='#fff';rr(g,x-b,y-b,iw+2*b,ih+2*b,r+b);g.fill();g.restore();
     g.save();rr(g,x,y,iw,ih,r);g.clip();g.drawImage(t,x,y,iw,ih);g.restore();
@@ -1493,7 +1496,7 @@ async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHe
   if(camMode==='pair'&&camStep===1){if(pairQ){pairQ=null}pairN++;pairFirst=blob;camStep=2;updStep();thumb(URL.createObjectURL(blob));return}
   if(camMode==='pair'&&camStep===2){const gc=document.createElement('canvas'),gw=Math.round(c.width*GUIDE),gh=Math.round(c.height*GUIDE);gc.width=gw;gc.height=gh;
     gc.getContext('2d').drawImage(c,(c.width-gw)/2,(c.height-gh)/2,gw,gh,0,0,gw,gh);const gb=await new Promise(res=>gc.toBlob(res,'image/jpeg',.92));tagGuided.add(gb);
-    const b2=await tagBlob(gb),comb=await combinePair(pairFirst,gb);pairFirst=null;const q=addBlob(comb,b2);q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
+    const b2=await tagBlob(gb),pf=pairFirst,comb=await combinePair(pf,gb);pairFirst=null;const q=addBlob(comb,b2);q.raw=pf;q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
   if(camMode==='pair'){if(!pairQ)return;const u=URL.createObjectURL(blob);pairQ.ex.push({blob,url:u});thumb(u);if(cur&&cur.q===pairQ)renderExtras();
     if(camStep>=7){closeCam();return}camStep++;updStep();return}
   const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
@@ -1502,7 +1505,7 @@ $('#camBtn').onclick=()=>openCam('single');$('#pairBtn').onclick=()=>openCam('pa
 $('#pairFiles').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
   if(fs.length<2){banner('เลือกอย่างน้อย 2 รูป (ผ้า + ป้าย)',4000);return}
   if(fs.length%2)banner('จำนวนรูปเป็นเลขคี่ รูปสุดท้ายจะไม่ถูกใช้',5000);
-  for(let i=0;i+1<fs.length;i+=2){try{addBlob(await combinePair(fs[i],fs[i+1]),await tagBlob(fs[i+1]))}catch(_){}}
+  for(let i=0;i+1<fs.length;i+=2){try{const q=addBlob(await combinePair(fs[i],fs[i+1]),await tagBlob(fs[i+1]));q.raw=fs[i]}catch(_){}}
   if(!cur&&queue.length)openQ(queue[0])};$('#camClose').onclick=()=>{if(camMode==='pair'&&camStep===2&&pairFirst&&!pairQ){const q=addBlob(pairFirst);q.ex=[];pairQ=q;pairFirst=null;camStep=3;updStep();return}closeCam()};
 $('#camNext').onclick=()=>{pairQ=null;camStep=1;updStep();$('#camLast').innerHTML='';banner('ถ่ายผืนถัดไปได้เลย ผืนก่อนหน้าอยู่ในคิวแล้ว',2500)};$('#shutter').onclick=shoot;
 document.querySelector('.ratios').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;camRatio=b.dataset.r;try{localStorage.setItem('silkRatio2',camRatio)}catch(_){}renderRatios();layoutCam()};
@@ -1780,7 +1783,7 @@ function renderPriceChips(){const f={};for(const it of items)if(it.price>0)f[it.
 $('#qtySeg').onclick=e=>{const b=e.target.closest('[data-qty]');if(b)setQty(+b.dataset.qty)};
 $('#pchips').onclick=e=>{const b=e.target.closest('[data-p]');if(b){$('#price').value=b.dataset.p;$('#save').focus()}};
 function prepCrop(q){(q.blob?Promise.resolve(q.blob):toJpeg(q.file,1400)).then(b=>{q.blob=b;if(!q.curl)q.curl=URL.createObjectURL(b);if(cur&&cur.q===q)$('#pOrig').src=q.curl}).catch(()=>{})}
-function openQ(q){if(!q)return;smClear();cur={q,ex:q.ex||[],keep:[]};
+function openQ(q){if(!q)return;smClear();rtReset(false);cur={q,ex:q.ex||[],keep:[]};
   const base={size:DEF_SIZE};if(keep&&last){for(const k of STICKY)base[k]=last[k];base.suits=last.suits}
   setForm(q.data||{...base,code:suggestCode()});
   $('#voice').value='';$('#pOrig').src=q.url;prepCrop(q);$('#pSale').classList.add('hide');$('#pSaleNote').classList.remove('hide');
@@ -1800,7 +1803,24 @@ function applyRead(q){const t=$('#tagread');t.className='tagread';markField('cod
   t.innerHTML=(ok?`<b>อ่านป้ายได้</b> ${esc(r.code)} ราคา ${esc(fmt(r.price))} <span class="mut">ดูให้ตรงกับป้ายอีกที</span>`:`<b>ตรวจช่องสีส้มก่อนบันทึก</b> อ่านได้ ${esc(r.code||'?')} ราคา ${esc(r.price?fmt(r.price):'?')}`)+
     (notes.length?`<ul class="rw">${notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+
     (r.code_alt?`<button type="button" class="altb" data-alt="${esc(r.code_alt)}">ใช้ ${esc(r.code_alt)} แทน</button>`:'');dupShow(String(r.code||'').toUpperCase())}
-function openItem(it){smClear();cur={edit:it.id,it,ex:[],keep:[...(it.extra_paths||[])]};setForm(it);$('#patAi').innerHTML='';patSuggest(cur,IMG(it.img_path));$('#voice').value='';$('#pOrig').src=IMG(it.img_path);
+/* แก้รูปของสินค้าที่ลงแล้ว: ถ่ายรูปปก (รูป 1) หรือป้าย (รูป 2) ใหม่ทีละรูป */
+const fetchBlob=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('โหลดรูปเดิมไม่ได้');return r.blob()});
+function rtReset(on){$('#retake').classList.toggle('hide',!on);$('#rtNote').textContent='';$('#rtMain').disabled=$('#rtTag').disabled=false}
+async function rtApply(){const it=cur&&cur.it;if(!it)return;const target=cur;$('#rtNote').textContent='กำลังรวมรูป…';$('#rtMain').disabled=$('#rtTag').disabled=true;
+  try{const raw=cur.newRaw||(it.raw_path?await fetchBlob(IMG(it.raw_path)):await fetchBlob(IMG(it.img_path)));
+    const tag=cur.newTag||(it.tag_path?await fetchBlob(IMG(it.tag_path)):null);
+    const comb=tag?await combinePair(raw,tag,true):await toJpeg(raw,1600);if(cur!==target)return;
+    cur.newComb=comb;smClear();$('#pOrig').src=URL.createObjectURL(comb);
+    const notes=[];if(cur.newRaw)notes.push('รูปปกใหม่');if(cur.newTag)notes.push('ป้ายใหม่');
+    let warn='';if(!it.raw_path&&!cur.newRaw&&cur.newTag)warn=' สินค้านี้ลงก่อนมีระบบแยกรูป กรอบป้ายใหม่จะวางทับกรอบเดิม แนะนำถ่ายรูปปกใหม่ด้วย';
+    else if(!it.tag_path&&cur.newRaw&&!cur.newTag)warn=' ยังไม่มีรูปป้ายแยกไว้ ถ่ายป้ายใหม่ด้วยจะได้กรอบป้ายในรูป';
+    $('#rtNote').textContent='ใช้'+notes.join(' และ ')+'แล้ว กดบันทึกเพื่อเปลี่ยนรูปจริง'+warn;
+    patSuggest(cur,cur.newRaw||comb)}
+  catch(e){$('#rtNote').textContent='รวมรูปไม่สำเร็จ: '+e.message}finally{$('#rtMain').disabled=$('#rtTag').disabled=false}}
+$('#rtMain').onclick=()=>$('#rtMainF').click();$('#rtTag').onclick=()=>$('#rtTagF').click();
+$('#rtMainF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;cur.newRaw=await toJpeg(f,1600);rtApply()};
+$('#rtTagF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;$('#rtNote').textContent='กำลังครอบป้าย…';cur.newTag=await tagBlob(f);rtApply()};
+function openItem(it){smClear();cur={edit:it.id,it,ex:[],keep:[...(it.extra_paths||[])]};rtReset(true);setForm(it);$('#patAi').innerHTML='';patSuggest(cur,IMG(it.img_path));$('#voice').value='';$('#pOrig').src=IMG(it.img_path);
   const s=$('#pSale');if(it.sale_path){s.src=IMG(it.sale_path);s.classList.remove('hide');$('#pSaleNote').classList.add('hide')}
   const t=$('#tagread');t.className='tagread';t.textContent='กำลังแก้ข้อมูลผ้าที่อยู่ในคลัง';openEditor();renderStrip();renderExtras();show('new')}
 function closeCur(){cur=null;$('#ed').classList.add('hide');const n=queue[0];if(n)openQ(n);else{$('#noCur').classList.remove('hide');renderStrip()}}
@@ -1893,7 +1913,7 @@ $('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
   const d=getForm();if(!d.code||!d.price){st.innerHTML='<span class="err">ต้องมีรหัสและราคาก่อนบันทึก</span>';($('#code').value?$('#price'):$('#code')).focus();return}
   const t=takenCodes();if(cur.edit)t.delete(cur.edit);
   if(t.has(d.code)){if(items.some(x=>x.id===d.code)&&cur.q){dupShow(d.code);$('#dupBox').scrollIntoView({block:'center',behavior:'smooth'});st.textContent='';return}st.innerHTML='<span class="err">รหัส '+esc(d.code)+' ซ้ำกับผืนที่กำลังบันทึก ตรวจป้ายอีกครั้ง</span>';$('#code').select();return}
-  const job={d,q:cur.q||null,edit:cur.edit||null,replace:!!cur.replace,it:cur.it||null,ex:cur.ex.slice(),keep:cur.keep.slice(),patEmb:cur.patEmb||null,smooth:cur.smooth||null};
+  const job={d,q:cur.q||null,edit:cur.edit||null,replace:!!cur.replace,newRaw:cur.newRaw||null,newTag:cur.newTag||null,newComb:cur.newComb||null,it:cur.it||null,ex:cur.ex.slice(),keep:cur.keep.slice(),patEmb:cur.patEmb||null,smooth:cur.smooth||null};
   if(job.q&&job.q.color&&d.color_main)learnColor(job.q.color.lab,d.color_main);
   if(job.q&&job.q.read&&job.q.read.glyphs){learnGlyphs(job.q.read.glyphs.code,d.code);learnGlyphs(job.q.read.glyphs.price,String(d.price))}
   if(job.q){job.q.err=null;job.q.data=null;queue=queue.filter(q=>q!==job.q)}
@@ -1901,14 +1921,16 @@ $('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
 let savingNow=false;
 async function runSave(){if(savingNow)return;const job=saving[0];if(!job){renderProg();return}savingNow=true;renderProg();
   const {d,q}=job;
-  try{let image=null,src;
-    if(job.smooth){image=await toB64(job.smooth);src=URL.createObjectURL(job.smooth)}
-    else if(q){const blob=q.blob||await toJpeg(q.file,1400);image=await toB64(blob);src=URL.createObjectURL(blob)}
+  try{let image=null,src,raw=null,tagimg=null,keepRaw=false,keepTag=false;
+    if(job.newComb&&!job.smooth){image=await toB64(job.newComb);src=URL.createObjectURL(job.newComb);if(job.newRaw)raw=await toB64(job.newRaw);else keepRaw=!!(job.it&&job.it.raw_path);if(job.newTag)tagimg=await toB64(job.newTag);else keepTag=!!(job.it&&job.it.tag_path)}
+    else if(job.smooth){image=await toB64(job.smooth);src=URL.createObjectURL(job.smooth)}
+    else if(q){const blob=q.blob||await toJpeg(q.file,1400);image=await toB64(blob);src=URL.createObjectURL(blob);if(q.raw)raw=await toB64(await toJpeg(q.raw,1400));if(q.tag)tagimg=await toB64(q.tag);
+      if(job.replace&&!q.tag){keepTag=false}}
     else{const i0=await loadImg(IMG(job.it.img_path));if(Math.abs(i0.naturalWidth/i0.naturalHeight-RATIO)>0.01){const blob=await crop34(i0,1400);image=await toB64(blob);src=URL.createObjectURL(blob)}else src=IMG(job.it.img_path)}
     const sale=await toB64(await saleImage(src,d.code,d.price,d.qty,isFabric(d.category)?'ผืน':'ชิ้น'));
     const thumb=await makeThumb(src);
     const extras=await Promise.all(job.ex.map(e=>toB64(e.blob)));
-    const r=await api('save',{item:d,oldId:job.edit,image,sale,thumb,extras,keepExtras:job.edit?job.keep:undefined});
+    const r=await api('save',{item:d,oldId:job.edit,image,sale,thumb,extras,keepExtras:job.edit?job.keep:undefined,raw,tagimg,keepRaw,keepTag});
     if(q)URL.revokeObjectURL(q.url);
     items=items.filter(x=>x.id!==job.edit&&x.id!==r.item.id);items.unshift(r.item);doneCount++;renderStock();patLearn(job,r.item);catLearn(job,r.item)}
   catch(err){const msg=err.code==='dup'?'รหัส '+d.code+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง':err.code==='pin'?'PIN หมดอายุ ใส่ PIN ใหม่แล้วกดบันทึกอีกครั้ง':'อัปโหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง';
@@ -2177,7 +2199,7 @@ async function catSuggest(target,emb,src){const box=$('#catAi');if(!box)return;b
 $('#catAi').onclick=e=>{const b=e.target.closest('[data-cg]');if(!b)return;$('#category').value=b.dataset.cg;const F=CATF[b.dataset.cg];if(F&&F.sub.includes(b.dataset.cs))$('#subtype').value=b.dataset.cs;if(cur)cur.catTouched=true;catDraw();renderExtras();$('#catAi').innerHTML=''};
 async function catLearn(job,item){if(!SP)return;try{await catMemLoad();let emb=job.patEmb;
   if(!emb){const src=job.q?(job.q.blob||job.q.file):IMG(item.img_path);emb=(await SP.analyse(src,{shop:true})).emb}
-  const old=catMem.find(m=>m.item===item.id);if(old&&old.c===(job.d.category||'ผ้าไหม')&&old.s===(job.d.subtype||'')&&!job.q)return;
+  const old=catMem.find(m=>m.item===item.id);if(old&&old.c===(job.d.category||'ผ้าไหม')&&old.s===(job.d.subtype||'')&&!job.q&&!job.newComb)return;
   await catAddMem(item.id,job.d.category||'ผ้าไหม',job.d.subtype||'',emb)}catch(e){console.log('[cat] learn',e)}}
 async function patLearn(job,item){if(!SP)return;
   const mine=patRows.filter(r=>r.item_id===item.id||(job.edit&&r.item_id===job.edit));
@@ -2188,7 +2210,7 @@ async function patLearn(job,item){if(!SP)return;
     if(!job.d.pattern||!isFabric(job.d.category))return;
     // แก้แค่ราคา/สี/ข้อความ ชื่อลายเดิมและรูปเดิม: ไม่ต้องให้อนุมัติใหม่
     const same=mine.find(r=>r.item_id===item.id&&r.model===SP.tag()&&SP.nameKey(r.pattern)===SP.nameKey(job.d.pattern));
-    if(same&&!job.q)return;
+    if(same&&!job.q&&!job.newComb)return;
   }catch(e){console.log('[pattern] tidy',e)}
   try{let emb=job.patEmb;
   if(!emb){const src=job.q?(job.q.blob||job.q.file):IMG(item.img_path);emb=(await SP.analyse(src,{shop:true})).emb}
