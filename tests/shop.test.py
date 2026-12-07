@@ -46,7 +46,7 @@ async def page(b,mock,w=1280,h=900,init=None,url=BASE):
     if init: await pg.add_init_script(init)
     await pg.goto(url); await pg.wait_for_timeout(2200)
     return pg,errs
-CLEAN="localStorage.clear()"
+CLEAN="try{localStorage.clear()}catch(e){}"
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch()
@@ -254,6 +254,22 @@ async def main():
         R['fail'].append('พังกลางคัน # 16 หน้า finder: '+str(e).split(chr(10))[0][:150])
         try: await pg.close()
         except Exception: pass
+    try:
+        # 17 รีเฟรชแล้วอยู่บนสุด + กดเมนูไม่ต่อ #
+        m=Mock(); pg,errs=await page(b,m,390,844,init=CLEAN)
+        await pg.evaluate("document.querySelector('footer a[href=\"#faq\"]').click()")
+        await pg.wait_for_timeout(1200)
+        y=await pg.evaluate("scrollY"); ok(y>500 and '#' not in pg.url,'กดเมนูแล้วเลื่อนไปส่วนนั้น และไม่ต่อ # ท้ายลิงก์',(y,pg.url))
+        await pg.goto(BASE+'#how'); await pg.wait_for_timeout(1500)
+        ok(await pg.evaluate("scrollY")>300,'เปิดลิงก์ #how ครั้งแรก ยังพาไปส่วนนั้นได้')
+        await pg.reload(); await pg.wait_for_timeout(2500)
+        y=await pg.evaluate("scrollY"); ok(y<5 and '#how' not in pg.url,'รีเฟรชแล้วกลับขึ้นบนสุด',(y,pg.url))
+        await pg.goto(BASE+'#p/A-001'); await pg.wait_for_timeout(800); await pg.reload(); await pg.wait_for_timeout(1500)
+        ok(await pg.evaluate("document.querySelector('#sheet').classList.contains('open')"),'รีเฟรชหน้าสินค้า ยังเปิดสินค้าเดิม')
+        ok(not errs,'ไม่มี error ตอนรีเฟรช',errs)
+        await pg.close()
+    except Exception as e:
+        R['fail'].append('พังกลางคัน # 17: '+str(e).split(chr(10))[0][:150])
     try: await pg.close()
     except Exception: pass
     await b.close()
