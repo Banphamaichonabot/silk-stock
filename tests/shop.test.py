@@ -301,6 +301,8 @@ async def main():
             else:
                 ok(not nf and await pg.evaluate("!!document.querySelector('#fdSide .fd-bars')"),'โหลดโมเดลขั้นที่ 1 ไม่ได้: ข้ามไปดูลายตามปกติ ไม่ค้าง')
             if kind=='silk':
+                c=await pg.evaluate("(()=>{const m=document.querySelector('#fdMain').getBoundingClientRect();return Math.round((m.top+m.bottom)/2-(56+(innerHeight-56)/2))})()")
+                ok(abs(c)<=40,'คอม: ทำงานเสร็จแล้วรูปกับผลอยู่กลางจอ',c)
                 await pg.set_viewport_size({'width':390,'height':844}); await pg.evaluate("scrollTo(0,0)")
                 await pg.set_input_files('#fdFile',{'name':'y.png','mimeType':'image/png','buffer':bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082')})
                 await pg.wait_for_timeout(2200)
