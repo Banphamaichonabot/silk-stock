@@ -836,6 +836,7 @@ dialog{border-radius:var(--r-modal)}
 .stl{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:12px}.stl h3{margin:0 0 8px;font-size:17px}
 .str{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #f0f0f2;font-size:14px}.str:first-of-type{border-top:0}.str img{width:44px;height:55px;object-fit:cover;border-radius:8px;background:#eee}
 .str.nt{grid-template-columns:1fr auto}.str i{display:block;height:6px;border-radius:6px;background:var(--red2);opacity:.8;margin-top:4px}
+.shareall{gap:8px;flex-wrap:wrap}.shareall button{min-height:46px}.shareall .pri{flex:1 1 220px}
 </style>
 <script>
 /* ไดรเวอร์ Paperang P1 บนเว็บ (ไม่ต้องลงโปรแกรม)
@@ -2319,11 +2320,32 @@ function fabricColor(img){try{const c=document.createElement('canvas');c.width=1
   for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}const n=d.length/4;
   const m=x=>Math.round(x/n*0.82+20);return `rgb(${m(r)},${m(gg)},${m(b)})`}catch(_){return ''}}
 $('#cards').addEventListener('load',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.dataset.bg)return;const col=fabricColor(i);if(col){bgOf[i.dataset.bg]=col;i.parentElement.style.backgroundColor=col}},true);
+/* ส่ง/คัดลอกรูปทั้งหมดของรายการ: มือถือเปิดเมนูแชร์ (เลือก Messenger ได้เลย) คอมคัดลอกทีละรูปไปวางในแชท */
+let shQ=null;
+async function toPng2(blob){if(blob.type==='image/png')return blob;const bm=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))}
+async function shareAll(it,urls,btn){const st=$('#shSt'),lab=btn.querySelector('span');
+  try{
+    if(shQ&&shQ.id===it.id&&shQ.i<shQ.blobs.length){await copyOne();return}
+    lab.textContent='กำลังเตรียมรูป…';btn.disabled=true;
+    const blobs=await Promise.all(urls.map(u=>fetch(u).then(r=>r.blob())));
+    const files=blobs.map((b,i)=>new File([b],`${it.code}-${i+1}.jpg`,{type:b.type||'image/jpeg'}));
+    const text=it.chat||`${it.code} ${fmt(it.price)}`;
+    if(navigator.canShare&&matchMedia('(pointer:coarse)').matches&&navigator.canShare({files})){
+      btn.disabled=false;lab.textContent=`ส่งรูปทั้งหมดให้ลูกค้า (${files.length} รูป)`;
+      try{await navigator.share({files,text});st.textContent='ส่งแล้ว'}catch(e){if(e.name!=='AbortError')st.textContent='เปิดเมนูแชร์ไม่ได้ ลองดาวน์โหลดแทน'}return}
+    // คอม: ลองคัดลอกทุกรูปพร้อมกันก่อน ถ้าเบราว์เซอร์ไม่รองรับ ค่อยคัดลอกทีละรูป
+    const pngs=await Promise.all(blobs.map(toPng2));btn.disabled=false;
+    try{await navigator.clipboard.write(pngs.map(b=>new ClipboardItem({'image/png':b})));lab.textContent='คัดลอกแล้ว';st.textContent=`คัดลอก ${pngs.length} รูปแล้ว ไปกดวาง (Ctrl+V) ในแชทลูกค้าได้เลย`;return}catch(_){}
+    shQ={id:it.id,blobs:pngs,i:0,btn,lab,st};await copyOne()
+  }catch(e){btn.disabled=false;lab.textContent='คัดลอกรูปทั้งหมด';st.textContent='คัดลอกไม่ได้ ใช้ปุ่มดาวน์โหลดแทน'}}
+async function copyOne(){const q=shQ;await navigator.clipboard.write([new ClipboardItem({'image/png':q.blobs[q.i]})]);q.i++;
+  if(q.i<q.blobs.length){q.lab.textContent=`คัดลอกรูปที่ ${q.i+1} จาก ${q.blobs.length}`;q.st.textContent=`คัดลอกรูปที่ ${q.i} แล้ว ไปวาง (Ctrl+V) ในแชท แล้วกลับมากดปุ่มเพื่อคัดลอกรูปถัดไป`}
+  else{q.lab.textContent='คัดลอกครบแล้ว';q.st.textContent=`คัดลอกรูปสุดท้ายแล้ว (${q.blobs.length} รูป) วางในแชทได้เลย`;shQ=null}}
 async function download(url,name){try{const b=await (await fetch(url)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){window.open(url,'_blank')}}
 function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบุ'?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';const pic=IMG(it.sale_path||it.img_path);
   $('#dlBody').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="dlh">${esc(it.code)}<span>${fmt(it.price)}${(it.qty||1)>1?` ต่อผืน, ชุด ${it.qty} ผืน`:''}</span></h2><button class="dlx" data-x aria-label="ปิด" title="ปิด">${ic('close')}</button></div>
   <div class="gal">${[pic,...(it.extra_paths||[]).map(IMG)].filter(Boolean).map(u=>`<img src="${esc(u)}" alt="">`).join('')}</div>${(it.extra_paths||[]).length?`<p class="note" style="margin:4px 0 0">เลื่อนซ้าย-ขวาดูรูปทั้งหมด ${(it.extra_paths||[]).length+1} รูป</p>`:''}
-  <div class="row" style="margin-top:8px"><button data-dl>${ic('down')} ดาวน์โหลดรูปขาย</button></div>
+  <div class="row shareall" style="margin-top:8px"><button class="pri" data-shareall>${ic('copy')} <span>${navigator.canShare&&matchMedia('(pointer:coarse)').matches?'ส่งรูปทั้งหมดให้ลูกค้า':'คัดลอกรูปทั้งหมด'} (${[pic,...(it.extra_paths||[])].filter(Boolean).length} รูป)</span></button><button data-dl>${ic('down')} ดาวน์โหลดรูปขาย</button></div><p class="note" id="shSt" style="margin:4px 0 0"></p>
   <dl>${row('สถานะ',ST[it.status])}${row('จำนวน',(it.qty||1)+' ผืน')}${row('หมวด',it.category||'ผ้าไหม')}${row('ชนิด',it.subtype)}${row('ลาย',it.pattern)}${row('รายละเอียด',it.detail)}${row('สี',[it.color_main,it.color_sub].filter(Boolean).join(' / '))}${row('ชนิดไหม',it.silk)}${row('เทคนิค',it.tech)}${row('สีย้อม',it.dye)}${row('ขนาด',it.size)}${row('เหมาะกับ',(it.suits||[]).join(', '))}${row('ที่มา',it.origin)}${row('ตำหนิ',it.flaw)}</dl>
   ${it.post?`<b>ข้อความโพสต์</b><pre>${esc(it.post)}</pre><button data-copy="post">${ic('copy')} คัดลอกข้อความโพสต์</button>`:''}
   ${it.chat?`<p><b>คำตอบแชท</b></p><pre>${esc(it.chat)}</pre><button data-copy="chat">${ic('copy')} คัดลอกคำตอบแชท</button>`:''}
@@ -2331,6 +2353,7 @@ function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบ�
   const dl=$('#dlg');dl.onclick=async e=>{const t=e.target;
     if(t===dl||t.closest('[data-x]'))dl.close();
     else if(t.closest('[data-dl]'))download(pic,it.code+'.jpg');
+    else if(t.closest('[data-shareall]'))shareAll(it,[pic,...(it.extra_paths||[]).map(IMG)].filter(Boolean),t.closest('[data-shareall]'));
     else if(t.closest('[data-copy]')){const cb=t.closest('[data-copy]');try{await navigator.clipboard.writeText(it[cb.dataset.copy]);cb.textContent='คัดลอกแล้ว'}catch(_){cb.textContent='คัดลอกไม่ได้ กดค้างที่ข้อความแทน'}}
     else if(t.closest('[data-edit]')){dl.close();openItem(it)}
     else if(t.closest('[data-del]')){const db=t.closest('[data-del]');if(db.dataset.sure!=='1'){db.dataset.sure='1';db.textContent='กดอีกครั้งเพื่อลบถาวร';return}
