@@ -2204,7 +2204,7 @@ const ppCanvas=(code,p)=>PG.labelCanvas(code,p?ppPriceTxt(p):'',{lengthMm:ppCfg.
 /* ป้ายราคาอย่างเดียวหลายป้าย: พิมพ์ต่อกันเป็นแถบเดียว เว้นแค่ 1 มม. ไว้ตัด แล้วค่อยเลื่อนกระดาษครั้งเดียวตอนจบ */
 function ppStack(txt,n){const one=ppCanvas(txt,0),w=one.width,h=one.height,d=one.getContext('2d').getImageData(0,0,w,h).data;let t=h,b=-1;
   for(let y=0;y<h;y++){for(let x=0;x<w;x++){if(d[(y*w+x)*4]<128){if(y<t)t=y;b=y;break}}}
-  if(b<0){t=0;b=h-1}const ink=b-t+1,gap=Math.round(1*PP_DPMM),top=8,bot=12,cv=document.createElement('canvas');cv.width=w;cv.height=top+n*ink+(n-1)*gap+bot;
+  if(b<0){t=0;b=h-1}const ink=b-t+1,gap=Math.round(3*PP_DPMM),top=8,bot=12,cv=document.createElement('canvas');cv.width=w;cv.height=top+n*ink+(n-1)*gap+bot;
   const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);for(let i=0;i<n;i++)g.drawImage(one,0,t,w,ink,0,top+i*(ink+gap),w,ink);return cv}
 async function ppSendStack(txt,n){await PG.loadLabelFont();if(!ppDev)return ppSend(Array(n).fill(txt),0);
   $('#ppPrint').disabled=true;$('#ppTest').disabled=true;$('#ppDevInfo').textContent=`กำลังพิมพ์ป้ายราคา ${n} ป้ายต่อกัน…`;
