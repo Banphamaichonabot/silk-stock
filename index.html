@@ -1347,7 +1347,7 @@ function updStep(){const s=$('#camStep'),dots=$('#camDots'),cl=$('#camClose'),nx
   s.textContent=camStep===1?'รูปที่ 1: ถ่ายผ้าเต็มผืน':camStep===2?'รูปที่ 2: วางป้ายให้พอดีกรอบ':`รูปเพิ่มเติม ${camStep-2}/5: ${exTips()[camStep-3][1]} (ไม่บังคับ)`;
   const ready=!!pairQ;cl.textContent=ready?'เสร็จ ลงข้อมูลผ้า':(camStep===2?'ข้ามป้าย':'ปิดกล้อง');cl.classList.toggle('go',ready);nx.classList.toggle('hide',!ready);
   $('#camCount').textContent=`ผืนที่ ${pairN+(camStep===1&&!pairQ?1:0)||1}`;layoutCam()}
-function layoutCam(){const vp=$('.viewport');const W=vp.clientWidth,H=vp.clientHeight,r=ratioVal();let w=W,h=W/r;if(h>H){h=H;w=H*r}
+function layoutCam(){const vp=$('#camv .viewport');const W=vp.clientWidth,H=vp.clientHeight,r=ratioVal();let w=W,h=W/r;if(h>H){h=H;w=H*r}
   const v=$('#camVideo');v.style.width=Math.floor(w)+'px';v.style.height=Math.floor(h)+'px';
   const gd=$('#tagGuide'),on=camMode==='pair'&&camStep===2;gd.classList.toggle('hide',!on);if(on){gd.style.width=Math.floor(w*GUIDE)+'px';gd.style.height=Math.floor(h*GUIDE)+'px'}}
 const GUIDE=.72;
