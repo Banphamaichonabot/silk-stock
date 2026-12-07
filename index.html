@@ -199,6 +199,10 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .patai .lbl{color:var(--ink2,#666);width:100%}
 .patai button{border:1px solid var(--rule,#d2d2d7);background:#fff;border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer}
 .patai button b{font-weight:600}.patai button.top{border-color:var(--red);color:var(--red)}
+.smw{position:relative}.smw img{display:block;width:100%}#pSmooth{position:absolute;inset:0;height:100%;object-fit:cover}
+.smtag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;padding:2px 9px;border-radius:999px}
+.smbar{display:flex;gap:10px;align-items:center;margin:8px 0 4px}.smbar button{font-size:14px}
+.smpanel{background:var(--bg2,#f5f5f7);border-radius:12px;padding:12px 14px;margin:6px 0 10px;display:grid;gap:8px}.smpanel input[type=range]{width:100%}
 .patfix{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13.5px;background:#fff7e0;border-radius:10px;padding:8px 10px;color:#6b4b00}
 .patfix button{border:1px solid #e0c56e;background:#fff;border-radius:999px;padding:4px 12px;font-size:13.5px;cursor:pointer;font-weight:600}
 .patfix button.new{font-weight:400;border-color:#ddd;color:#555}
@@ -273,7 +277,17 @@ header .wrap{position:relative}header h1{padding-right:120px}
   <div id="ed" class="ed hide">
     <div class="pics">
       <div class="lab">รูปต้นฉบับ</div>
-      <img id="pOrig" alt="รูปผ้าต้นฉบับ">
+      <div class="smw" id="smWrap"><img id="pOrig" alt="รูปผ้าต้นฉบับ"><img id="pSmooth" alt="" class="hide"><span class="smtag hide" id="smTag">ลดรอยยับแล้ว</span></div>
+      <div class="smbar">
+        <button type="button" id="smBtn">ลดรอยยับ (ลองดู)</button>
+        <button type="button" id="smUndo" class="linkbtn hide">กลับเป็นรูปเดิม</button>
+      </div>
+      <div class="smpanel hide" id="smPanel">
+        <label class="f"><span>ความแรง <b id="smVal">70</b>%</span><input type="range" id="smK" min="10" max="100" step="5" value="70"></label>
+        <label class="f"><span>เลื่อนเทียบ ซ้าย = รูปเดิม · ขวา = ลดรอยยับ</span><input type="range" id="smCmp" min="0" max="100" value="50"></label>
+        <p class="note">ลดเงารอยยับโดยไม่วาดลายใหม่ ลายผ้ายังเป็นของจริงทุกจุด รอยพับที่ทำให้ลายเบี้ยวจะยังอยู่ รูปต้นฉบับไม่หาย กดกลับเป็นรูปเดิมได้</p>
+        <div class="row"><button type="button" class="pri" id="smOk">ใช้รูปนี้</button><button type="button" id="smNo">ยกเลิก</button></div>
+      </div>
       <div id="tagread" class="tagread"></div>
       <div id="exWrap">
         <div class="lab">รูปเพิ่มเติมของผืนนี้ <b id="exCount">0/4</b></div>
@@ -1496,7 +1510,7 @@ function renderPriceChips(){const f={};for(const it of items)if(it.price>0)f[it.
 $('#qtySeg').onclick=e=>{const b=e.target.closest('[data-qty]');if(b)setQty(+b.dataset.qty)};
 $('#pchips').onclick=e=>{const b=e.target.closest('[data-p]');if(b){$('#price').value=b.dataset.p;$('#save').focus()}};
 function prepCrop(q){(q.blob?Promise.resolve(q.blob):toJpeg(q.file,1400)).then(b=>{q.blob=b;if(!q.curl)q.curl=URL.createObjectURL(b);if(cur&&cur.q===q)$('#pOrig').src=q.curl}).catch(()=>{})}
-function openQ(q){if(!q)return;cur={q,ex:q.ex||[],keep:[]};
+function openQ(q){if(!q)return;smClear();cur={q,ex:q.ex||[],keep:[]};
   const base={size:DEF_SIZE};if(keep&&last){for(const k of STICKY)base[k]=last[k];base.suits=last.suits}
   setForm(q.data||{...base,code:suggestCode()});
   $('#voice').value='';$('#pOrig').src=q.url;prepCrop(q);$('#pSale').classList.add('hide');$('#pSaleNote').classList.remove('hide');
@@ -1516,7 +1530,7 @@ function applyRead(q){const t=$('#tagread');t.className='tagread';markField('cod
   t.innerHTML=(ok?`<b>อ่านป้ายได้</b> ${esc(r.code)} ราคา ${esc(fmt(r.price))} <span class="mut">ดูให้ตรงกับป้ายอีกที</span>`:`<b>ตรวจช่องสีส้มก่อนบันทึก</b> อ่านได้ ${esc(r.code||'?')} ราคา ${esc(r.price?fmt(r.price):'?')}`)+
     (notes.length?`<ul class="rw">${notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+
     (r.code_alt?`<button type="button" class="altb" data-alt="${esc(r.code_alt)}">ใช้ ${esc(r.code_alt)} แทน</button>`:'')}
-function openItem(it){cur={edit:it.id,it,ex:[],keep:[...(it.extra_paths||[])]};setForm(it);$('#patAi').innerHTML='';patSuggest(cur,IMG(it.img_path));$('#voice').value='';$('#pOrig').src=IMG(it.img_path);
+function openItem(it){smClear();cur={edit:it.id,it,ex:[],keep:[...(it.extra_paths||[])]};setForm(it);$('#patAi').innerHTML='';patSuggest(cur,IMG(it.img_path));$('#voice').value='';$('#pOrig').src=IMG(it.img_path);
   const s=$('#pSale');if(it.sale_path){s.src=IMG(it.sale_path);s.classList.remove('hide');$('#pSaleNote').classList.add('hide')}
   const t=$('#tagread');t.className='tagread';t.textContent='กำลังแก้ข้อมูลผ้าที่อยู่ในคลัง';openEditor();renderStrip();renderExtras();show('new')}
 function closeCur(){cur=null;$('#ed').classList.add('hide');const n=queue[0];if(n)openQ(n);else{$('#noCur').classList.remove('hide');renderStrip()}}
@@ -1565,6 +1579,38 @@ if(SR){$('#mic').classList.remove('hide');$('#mic').onclick=()=>{const b=$('#mic
   rec.onerror=()=>{};
   try{rec.start();b.setAttribute('aria-pressed','true');b.textContent='หยุดฟัง'}catch(_){rec=null}}}
 
+/* ลดรอยยับ: ประเมินแสงเงาช่วงกว้าง (รอยยับ) แล้วเกลี่ยให้เรียบ ไม่แตะรายละเอียดลายผ้า */
+function wrinkleFix(img,k){const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+  const id=g.getImageData(0,0,W,H),d=id.data,S=4,w=Math.ceil(W/S),h=Math.ceil(H/S),L=new Float32Array(w*h),cnt=new Float32Array(w*h);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,j=((y/S|0)*w+(x/S|0));L[j]+=Math.log(1+.299*d[i]+.587*d[i+1]+.114*d[i+2]);cnt[j]++}
+  for(let j=0;j<L.length;j++)L[j]/=cnt[j];
+  const r=Math.max(2,Math.round(Math.min(w,h)*.035)),tmp=new Float32Array(w*h);
+  const pass=(src,dst,horiz)=>{const n=horiz?w:h,m=horiz?h:w;for(let a=0;a<m;a++){let acc=0;const at=b=>horiz?src[a*w+b]:src[b*w+a];for(let b=-r;b<=r;b++)acc+=at(Math.min(n-1,Math.max(0,b)));
+    for(let b=0;b<n;b++){const o=horiz?a*w+b:b*w+a;dst[o]=acc/(2*r+1);acc+=at(Math.min(n-1,b+r+1))-at(Math.max(0,b-r))}}};
+  let B=L.slice();for(let t=0;t<3;t++){pass(B,tmp,true);pass(tmp,B,false)}
+  // ระดับแสงเฉลี่ยทั้งผืน ใช้วงกว้างมาก ๆ เพื่อไม่ให้แถบสีเข้ม/อ่อนของลาย (เชิง/ขอบ) ถูกเกลี่ยจนสีเพี้ยน
+  const R2=Math.max(r*4,8);let G=L.slice();
+  const passR=(src,dst,horiz,rr)=>{const n=horiz?w:h,m=horiz?h:w;for(let a=0;a<m;a++){let acc=0;const at=b=>horiz?src[a*w+b]:src[b*w+a];for(let b=-rr;b<=rr;b++)acc+=at(Math.min(n-1,Math.max(0,b)));
+    for(let b=0;b<n;b++){const o=horiz?a*w+b:b*w+a;dst[o]=acc/(2*rr+1);acc+=at(Math.min(n-1,b+rr+1))-at(Math.max(0,b-rr))}}};
+  for(let t=0;t<2;t++){passR(G,tmp,true,R2);passR(tmp,G,false,R2)}
+  const lim=Math.log(1.45);
+  const at=(arr,x,y)=>{const fx=Math.min(w-1.001,Math.max(0,x/S-.5)),fy=Math.min(h-1.001,Math.max(0,y/S-.5)),x0=fx|0,y0=fy|0,ax=fx-x0,ay=fy-y0,i0=y0*w+x0;return arr[i0]*(1-ax)*(1-ay)+arr[i0+1]*ax*(1-ay)+arr[i0+w]*(1-ax)*ay+arr[i0+w+1]*ax*ay};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let e=(at(G,x,y)-at(B,x,y))*k;e=Math.max(-lim,Math.min(lim,e));const f=Math.exp(e),i=(y*W+x)*4;d[i]=Math.min(255,d[i]*f);d[i+1]=Math.min(255,d[i+1]*f);d[i+2]=Math.min(255,d[i+2]*f)}
+  g.putImageData(id,0,0);return c}
+let smOrigUrl=null,smCanvas=null;
+function smReset(){$('#smPanel').classList.add('hide');$('#pSmooth').classList.add('hide');$('#pSmooth').style.clipPath='';$('#smBtn').disabled=false}
+async function smRun(){const src=$('#pOrig').src;if(!src)return;$('#smBtn').disabled=true;$('#smBtn').textContent='กำลังลดรอยยับ…';
+  try{const im=await loadImg(smOrigUrl||src);smOrigUrl=smOrigUrl||src;await new Promise(r=>setTimeout(r,20));smCanvas=wrinkleFix(im,+$('#smK').value/100);
+    const ps=$('#pSmooth');ps.src=smCanvas.toDataURL('image/jpeg',.9);ps.classList.remove('hide');smCmp();$('#smPanel').classList.remove('hide')}
+  catch(e){banner('ลดรอยยับไม่ได้: '+e.message,4000)}finally{$('#smBtn').textContent='ลดรอยยับ (ลองดู)';$('#smBtn').disabled=false}}
+function smCmp(){$('#pSmooth').style.clipPath=`inset(0 0 0 ${$('#smCmp').value}%)`}
+$('#smBtn').onclick=smRun;$('#smCmp').oninput=smCmp;
+let smT=0;$('#smK').oninput=()=>{$('#smVal').textContent=$('#smK').value;clearTimeout(smT);smT=setTimeout(smRun,250)};
+$('#smNo').onclick=smReset;
+$('#smOk').onclick=()=>{if(!cur||!smCanvas)return;smCanvas.toBlob(b=>{if(!cur)return;cur.smooth=b;$('#pOrig').src=URL.createObjectURL(b);smReset();$('#smTag').classList.remove('hide');$('#smUndo').classList.remove('hide');banner('ใช้รูปลดรอยยับแล้ว จะบันทึกรูปนี้แทนรูปเดิม',3000)},'image/jpeg',.92)};
+$('#smUndo').onclick=()=>{if(!cur)return;cur.smooth=null;if(smOrigUrl)$('#pOrig').src=smOrigUrl;$('#smTag').classList.add('hide');$('#smUndo').classList.add('hide')};
+function smClear(){smOrigUrl=null;smCanvas=null;smReset();$('#smTag').classList.add('hide');$('#smUndo').classList.add('hide')}
+
 /* save */
 /* บันทึกแบบเบื้องหลัง: กดบันทึกแล้วไปผืนถัดไปทันที รูปค่อยๆ อัปโหลดตามคิว */
 $('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
@@ -1572,7 +1618,7 @@ $('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
   const d=getForm();if(!d.code||!d.price){st.innerHTML='<span class="err">ต้องมีรหัสและราคาก่อนบันทึก</span>';($('#code').value?$('#price'):$('#code')).focus();return}
   const t=takenCodes();if(cur.edit)t.delete(cur.edit);
   if(t.has(d.code)){st.innerHTML='<span class="err">รหัส '+esc(d.code)+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง</span>';$('#code').select();return}
-  const job={d,q:cur.q||null,edit:cur.edit||null,it:cur.it||null,ex:cur.ex.slice(),keep:cur.keep.slice(),patEmb:cur.patEmb||null};
+  const job={d,q:cur.q||null,edit:cur.edit||null,it:cur.it||null,ex:cur.ex.slice(),keep:cur.keep.slice(),patEmb:cur.patEmb||null,smooth:cur.smooth||null};
   if(job.q&&job.q.color&&d.color_main)learnColor(job.q.color.lab,d.color_main);
   if(job.q&&job.q.read&&job.q.read.glyphs){learnGlyphs(job.q.read.glyphs.code,d.code);learnGlyphs(job.q.read.glyphs.price,String(d.price))}
   if(job.q){job.q.err=null;job.q.data=null;queue=queue.filter(q=>q!==job.q)}
@@ -1581,7 +1627,8 @@ let savingNow=false;
 async function runSave(){if(savingNow)return;const job=saving[0];if(!job){renderProg();return}savingNow=true;renderProg();
   const {d,q}=job;
   try{let image=null,src;
-    if(q){const blob=q.blob||await toJpeg(q.file,1400);image=await toB64(blob);src=URL.createObjectURL(blob)}
+    if(job.smooth){image=await toB64(job.smooth);src=URL.createObjectURL(job.smooth)}
+    else if(q){const blob=q.blob||await toJpeg(q.file,1400);image=await toB64(blob);src=URL.createObjectURL(blob)}
     else{const i0=await loadImg(IMG(job.it.img_path));if(Math.abs(i0.naturalWidth/i0.naturalHeight-RATIO)>0.01){const blob=await crop34(i0,1400);image=await toB64(blob);src=URL.createObjectURL(blob)}else src=IMG(job.it.img_path)}
     const sale=await toB64(await saleImage(src,d.code,d.price,d.qty));
     const thumb=await makeThumb(src);
