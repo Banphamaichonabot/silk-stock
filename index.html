@@ -62,6 +62,7 @@ header p{margin:4px 0 12px;color:#f3d9dc;font-size:15px}
       <button role="tab" data-tab="stock" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>คลังผ้า</span><b id="sCount"></b></button>
       <button role="tab" data-tab="pat" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span>รายชื่อลาย</span></button>
       <button role="tab" data-tab="promo" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span>โปรโมชั่น</span></button>
+      <button role="tab" data-tab="web" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg><span>หน้าร้าน</span><b id="wCount"></b></button>
       <button role="tab" data-tab="tag" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg><span>พิมพ์ป้าย</span></button>
     </nav>
   </div>
@@ -540,6 +541,26 @@ dialog::backdrop{background:#0008}
     <div class="row prfoot"><button type="button" class="pri" id="prSave">บันทึกโปรโมชั่น</button><button type="button" id="prCancel">ยกเลิก</button></div>
   </div>
 </section>
+<section id="t-web" class="sec hide">
+  <div class="prohead"><h2 style="font-size:24px;margin:0">หน้าร้านออนไลน์</h2><button type="button" id="wReload">รีเฟรช</button></div>
+  <div class="seg2" id="wSeg"><button type="button" data-w="ord" aria-selected="true">ออเดอร์</button><button type="button" data-w="rev" aria-selected="false">รีวิว</button><button type="button" data-w="st" aria-selected="false">สถิติ</button><button type="button" data-w="cfg" aria-selected="false">ตั้งค่าชำระเงิน</button></div>
+  <div id="w-ord"></div>
+  <div id="w-rev" class="hide"></div>
+  <div id="w-st" class="hide"></div>
+  <div id="w-cfg" class="hide">
+    <div class="ed" style="max-width:560px">
+      <p class="note" id="cfgState"></p>
+      <label class="f"><span>เลขพร้อมเพย์ของร้าน (เบอร์โทร 10 หลัก, เลขบัตร 13 หลัก หรือรหัสร้านค้า 15 หลัก)</span><input id="cfgPP" inputmode="numeric" autocomplete="off" maxlength="20"></label>
+      <div id="cfgPrev" class="note"></div>
+      <div class="grid2"><label class="f"><span>ค่าส่งต่อออเดอร์ (บาท, 0 = ส่งฟรี)</span><input id="cfgShip" inputmode="numeric"></label>
+        <label class="f"><span>จองสินค้าให้ลูกค้ากี่นาที</span><input id="cfgHold" inputmode="numeric"></label></div>
+      <label class="f" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="cfgOn" style="width:22px;height:22px"> <span>เปิดให้ลูกค้าสั่งซื้อและจ่ายเงินในเว็บ</span></label>
+      <p class="note">ก่อนเปิดจริง ทดสอบได้ที่ <b>banphamaichonabot.github.io/?checkout=test</b> (ใส่ PIN ร้านตอนสั่ง) ออเดอร์ทดสอบไม่ตัดสต็อก</p>
+      <div id="cfgErr" class="err" role="alert"></div>
+      <div class="row"><button type="button" class="pri" id="cfgSave">บันทึก</button></div>
+    </div>
+  </div>
+</section>
 <section id="t-tag" class="sec hide">
   <h2 style="font-size:24px">พิมพ์ป้าย</h2>
   <div class="seg2" role="tablist" aria-label="แบบป้าย">
@@ -722,7 +743,7 @@ header h1 .t2{font:500 14px/1.3 "Noto Sans Thai",sans-serif;color:var(--mut)}
   .logo{width:38px;height:38px}
   .out{top:calc(12px + env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));min-height:38px;width:38px;padding:0;justify-content:center}
   /* แถบเมนูล่างแบบแอป iPhone */
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);max-width:none;margin:0;gap:0;border-radius:0;
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(6,1fr);max-width:none;margin:0;gap:0;border-radius:0;
     padding:4px max(6px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-right));
     background:rgba(250,250,252,.9);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid rgba(0,0,0,.18)}
   .tabs button,.tabs button[aria-selected=true]{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:4px 0;
@@ -796,6 +817,25 @@ dialog{border-radius:var(--r-modal)}
 .seg2{border-radius:12px}.seg2 button,.catseg button{border-radius:980px}
 .stepper button{border-radius:50%}
 .sw button{border-radius:980px}.sw button i{border-radius:50%}
+
+/* หน้าร้านออนไลน์ */
+.ordl{display:grid;gap:12px;margin:10px 0}
+.ordc{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:16px 18px;display:grid;gap:10px}
+.ordc .top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.ordc h3{margin:0;font-size:18px}
+.ordc .chip{font-size:13px;padding:3px 10px;border-radius:980px;background:#f2f2f4;color:var(--mut);font-weight:600}
+.ordc .chip.review{background:#fff3df;color:#a35b00}.ordc .chip.paid{background:#e3f5ea;color:#167a3e}.ordc .chip.vrich{background:#e7f0ff;color:#1d5bd6}.ordc .chip.shipped{background:#efe7ff;color:#6a35c9}.ordc .chip.test{background:#fff3df;color:#a35b00}
+.ordc .who{font-size:15px;line-height:1.5;white-space:pre-line}.ordc .meta{font-size:13.5px;color:var(--mut)}
+.ordc .its{display:grid;gap:4px;font-size:14px}.ordc .its div{display:flex;justify-content:space-between;gap:10px}.ordc .its .t{font-weight:700;border-top:1px solid #eee;padding-top:6px}
+.ordc .slip{display:flex;gap:10px;align-items:flex-start}.ordc .slip img{width:90px;border-radius:10px;cursor:zoom-in;background:#eee}
+.ordc .acts{display:flex;gap:8px;flex-wrap:wrap}.ordc .acts button{min-height:42px;font-size:14px}.ordc .acts .pri{flex:1 1 auto}
+.ordc .trk{display:flex;gap:8px}.ordc .trk input{flex:1;min-height:42px}
+.ordf{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.ordf button{border:0;background:#f2f2f4;border-radius:980px;padding:7px 14px;font-size:14px;cursor:pointer}.ordf button[aria-pressed=true]{background:var(--red2);color:#fff}
+.revc{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px;display:grid;gap:8px}.revc .st{color:#e0a100;letter-spacing:2px}.revc p{margin:0;white-space:pre-line}
+.revc .acts{display:flex;gap:8px;flex-wrap:wrap}.revc .acts button{min-height:40px;font-size:14px}.revc textarea{min-height:60px}
+.stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 16px}.stg div{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:12px 14px}.stg b{display:block;font-size:26px}.stg small{color:var(--mut)}
+.stl{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:12px}.stl h3{margin:0 0 8px;font-size:17px}
+.str{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #f0f0f2;font-size:14px}.str:first-of-type{border-top:0}.str img{width:44px;height:55px;object-fit:cover;border-radius:8px;background:#eee}
+.str.nt{grid-template-columns:1fr auto}.str i{display:block;height:6px;border-radius:6px;background:var(--red2);opacity:.8;margin-top:4px}
 </style>
 <script>
 /* ไดรเวอร์ Paperang P1 บนเว็บ (ไม่ต้องลงโปรแกรม)
@@ -1411,7 +1451,7 @@ $('#logout').onclick=()=>{pin='';try{localStorage.removeItem('silkPin')}catch(_)
 
 /* tabs */
 const show=t=>{for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.tab===t);
-  for(const s of ['new','stock','pat','tag','promo'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='promo')prInit();if(t==='stock'&&pin)load();if(t==='pat'){pqLoad().then(patMergeRender)}if(t==='tag')ppInit()};
+  for(const s of ['new','stock','pat','tag','promo','web'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='web')wInit();if(t==='promo')prInit();if(t==='stock'&&pin)load();if(t==='pat'){pqLoad().then(patMergeRender)}if(t==='tag')ppInit()};
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>show(b.dataset.tab);
 
 /* suits */
@@ -2564,6 +2604,84 @@ $('#ppTest').onclick=()=>ppPriceOnly()?ppSend([ppPriceTxt(ppPrice()||1234)],0):p
 /* boot */
 (async()=>{if(!pin){showLogin();return}
   try{const r=await api('login');AI=!!r.ai;applyAI();load()}catch(e){if(e.code!=='pin')banner('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต')}})();
+
+/* ===== หน้าร้านออนไลน์: ออเดอร์ / รีวิว / สถิติ / ตั้งค่าชำระเงิน ===== */
+let wTab='ord',orders=[],revs=[],ordF='todo',stDays=30,stRows=[];
+const OST={pending:'รอโอน',review:'รอตรวจสลิป',paid:'จ่ายแล้ว',vrich:'ลง VRich แล้ว',shipped:'ส่งแล้ว',cancelled:'ยกเลิก',expired:'หมดเวลา'};
+const thDT=d=>new Date(d).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function wInit(){if(!items.length&&pin)load();wShow(wTab)}
+function wShow(t){wTab=t;document.querySelectorAll('#wSeg [data-w]').forEach(b=>b.setAttribute('aria-selected',b.dataset.w===t));
+  for(const k of ['ord','rev','st','cfg'])$('#w-'+k).classList.toggle('hide',k!==t);
+  if(t==='ord')ordLoad();if(t==='rev')revLoad();if(t==='st')stLoad();if(t==='cfg')cfgLoad()}
+$('#wSeg').onclick=e=>{const b=e.target.closest('[data-w]');if(b)wShow(b.dataset.w)};
+$('#wReload').onclick=()=>wShow(wTab);
+
+async function ordLoad(){$('#w-ord').innerHTML='<p class="note">กำลังโหลด…</p>';try{orders=(await api('orders')).orders||[];ordRender();wBadge()}catch(e){$('#w-ord').innerHTML='<p class="err">โหลดออเดอร์ไม่ได้</p>'}}
+function wBadge(){const n=orders.filter(o=>['review','paid'].includes(o.status)).length;$('#wCount').textContent=n||''}
+function ordText(o){return `${o.name}\n${o.phone}\n${o.addr}\n`+o.items.map(x=>`${x.id} ${x.name} x${x.n} ${x.price}`).join('\n')+`\nค่าส่ง ${o.ship}\nรวม ${o.total}${o.note?'\nหมายเหตุ: '+o.note:''}\n(ออเดอร์เว็บ ${o.id})`}
+function ordRender(){const F={todo:o=>['review','paid','vrich'].includes(o.status),all:()=>true,done:o=>o.status==='shipped',other:o=>['pending','expired','cancelled'].includes(o.status)};
+  const list=orders.filter(F[ordF]);
+  const cnt=k=>orders.filter(F[k]).length;
+  $('#w-ord').innerHTML=`<div class="ordf">${[['todo','ต้องจัดการ'],['done','ส่งแล้ว'],['other','รอโอน/ยกเลิก'],['all','ทั้งหมด']].map(([k,t])=>`<button type="button" data-of="${k}" aria-pressed="${ordF===k}">${t} ${cnt(k)}</button>`).join('')}</div>
+  <div class="ordl">${list.length?list.map(o=>`<div class="ordc" data-o="${esc(o.id)}">
+    <div class="top"><h3>${esc(o.id)}</h3><span>${o.test?'<span class="chip test">ทดสอบ</span> ':''}<span class="chip ${o.status}">${OST[o.status]||o.status}</span></span></div>
+    <div class="meta">สั่งเมื่อ ${thDT(o.created_at)}${o.paid_at?' · จ่ายเมื่อ '+thDT(o.paid_at):''}${o.paid_amount?' · ยอดในสลิป '+fmt(o.paid_amount):''}</div>
+    <div class="who"><b>${esc(o.name)}</b> ${esc(o.phone)}\n${esc(o.addr)}${o.note?'\nหมายเหตุ: '+esc(o.note):''}</div>
+    <div class="its">${o.items.map(x=>`<div><span>${esc(x.id)} ${esc(x.name)} ×${x.n}</span><span>${fmt(x.price*x.n)}</span></div>`).join('')}<div><span>ค่าส่ง</span><span>${fmt(o.ship)}</span></div><div class="t"><span>รวม</span><span>${fmt(o.total)}</span></div></div>
+    ${o.slip_url?`<div class="slip"><img src="${esc(o.slip_url)}" alt="สลิป" data-zoom><span class="meta">${o.status==='review'?'ตรวจสลิปเอง: ดูยอด ชื่อผู้รับ และเวลาให้ตรง แล้วกดยืนยัน':'สลิปที่ลูกค้าแนบ'}</span></div>`:''}
+    ${['paid','vrich','shipped'].includes(o.status)?`<div class="trk"><input placeholder="เลขพัสดุ" value="${esc(o.tracking||'')}" data-trk><button type="button" data-oa="trk">บันทึกเลขพัสดุ</button></div>`:''}
+    <div class="acts">${o.status==='review'?'<button type="button" class="pri" data-oa="paid">ยืนยันว่าได้รับเงินแล้ว</button>':''}
+      ${['paid','vrich','shipped','review'].includes(o.status)?'<button type="button" data-oa="copy">คัดลอกไปลง VRich</button>':''}
+      ${o.status==='paid'?'<button type="button" data-oa="vrich">ลง VRich แล้ว</button>':''}
+      ${o.status==='vrich'?'<button type="button" data-oa="shipped">ส่งแล้ว</button>':''}
+      ${['pending','review','expired'].includes(o.status)?'<button type="button" data-oa="cancelled">ยกเลิก</button>':''}</div></div>`).join(''):'<p class="note">ยังไม่มีออเดอร์ในหมวดนี้</p>'}</div>`}
+$('#w-ord').onclick=async e=>{const f=e.target.closest('[data-of]');if(f){ordF=f.dataset.of;ordRender();return}
+  const z=e.target.closest('[data-zoom]');if(z){window.open(z.src,'_blank');return}
+  const b=e.target.closest('[data-oa]');if(!b)return;const card=b.closest('[data-o]'),o=orders.find(x=>x.id===card.dataset.o),a=b.dataset.oa;if(!o)return;
+  if(a==='copy'){try{await navigator.clipboard.writeText(ordText(o));b.textContent='คัดลอกแล้ว';setTimeout(()=>b.textContent='คัดลอกไปลง VRich',1500)}catch(_){prompt('คัดลอกข้อความนี้',ordText(o))}return}
+  if(a==='paid'&&!confirm(`ยืนยันว่าได้รับเงิน ${fmt(o.total)} ของออเดอร์ ${o.id} แล้ว? ระบบจะตัดสต็อกสินค้าในออเดอร์นี้`))return;
+  if(a==='cancelled'&&!confirm(`ยกเลิกออเดอร์ ${o.id}? สินค้าที่จองไว้จะกลับมาขายได้`))return;
+  b.disabled=true;try{await api('order_set',a==='trk'?{id:o.id,tracking:card.querySelector('[data-trk]').value}:{id:o.id,status:a});if(a==='paid'&&!o.test)load();await ordLoad()}catch(_){b.disabled=false;alert('บันทึกไม่สำเร็จ')}};
+
+async function revLoad(){$('#w-rev').innerHTML='<p class="note">กำลังโหลด…</p>';try{revs=(await api('reviews_admin')).reviews||[];revRender()}catch(_){$('#w-rev').innerHTML='<p class="err">โหลดรีวิวไม่ได้</p>'}}
+function revRender(){const RS={pending:'รอตรวจ',ok:'ขึ้นเว็บแล้ว',hidden:'ซ่อน'};
+  $('#w-rev').innerHTML=`<p class="note">รีวิวใหม่จะยังไม่ขึ้นเว็บจนกว่าจะกด "ขึ้นเว็บ" ซ่อนรีวิวได้ แต่ไม่ควรแก้ข้อความของลูกค้า</p><div class="ordl">${revs.length?revs.map(r=>`<div class="revc" data-r="${r.id}">
+    <div class="ordc" style="box-shadow:none;padding:0"><div class="top"><span class="st">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span><span class="chip ${r.status==='ok'?'paid':r.status==='pending'?'review':''}">${RS[r.status]||r.status}</span></div></div>
+    <p>${esc(r.body)}</p><div class="note">${esc(r.name)} · ${thDT(r.created_at)}${r.item_id?' · '+esc(r.item_id):''}</div>
+    <textarea placeholder="ตอบกลับในนามร้าน (ไม่บังคับ)" data-rep>${esc(r.reply||'')}</textarea>
+    <div class="acts">${r.status!=='ok'?'<button type="button" class="pri" data-ra="ok">ขึ้นเว็บ</button>':'<button type="button" data-ra="hidden">ซ่อน</button>'}<button type="button" data-ra="reply">บันทึกคำตอบ</button><button type="button" data-ra="del">ลบ</button></div></div>`).join(''):'<p class="note">ยังไม่มีรีวิว</p>'}</div>`;
+  const n=revs.filter(r=>r.status==='pending').length;if(n)$('#wCount').textContent=(+$('#wCount').textContent||0)+n||''}
+$('#w-rev').onclick=async e=>{const b=e.target.closest('[data-ra]');if(!b)return;const c=b.closest('[data-r]'),id=+c.dataset.r,a=b.dataset.ra;
+  if(a==='del'&&!confirm('ลบรีวิวนี้ถาวร? กู้คืนไม่ได้'))return;b.disabled=true;
+  try{if(a==='del')await api('review_del',{id});else if(a==='reply')await api('review_set',{id,reply:c.querySelector('[data-rep]').value});else await api('review_set',{id,status:a,reply:c.querySelector('[data-rep]').value});await revLoad()}catch(_){b.disabled=false;alert('บันทึกไม่สำเร็จ')}};
+
+async function stLoad(){$('#w-st').innerHTML='<p class="note">กำลังโหลด…</p>';try{stRows=(await api('stats',{days:stDays})).stats||[];stRender()}catch(_){$('#w-st').innerHTML='<p class="err">โหลดสถิติไม่ได้</p>'}}
+function stRender(){const sum=(k)=>{const m=new Map();for(const r of stRows)if(r.kind===k)m.set(r.key,(m.get(r.key)||0)+r.n);return [...m].sort((a,b)=>b[1]-a[1])};
+  const tot=k=>stRows.filter(r=>r.kind===k).reduce((a,r)=>a+r.n,0);
+  const views=sum('view'),carts=new Map(sum('cart')),s0=sum('search0'),s1=sum('search');
+  const byId=new Map(items.map(x=>[x.id.toUpperCase(),x]));
+  const pats=new Map();for(const [id,n] of views){const it=byId.get(id.toUpperCase());const p=it&&it.pattern?it.pattern:'';if(p)pats.set(p,(pats.get(p)||0)+n)}
+  const patL=[...pats].sort((a,b)=>b[1]-a[1]);const max=a=>Math.max(1,...a.map(x=>x[1]));
+  const row=(id,n,mx)=>{const it=byId.get(id.toUpperCase());return `<div class="str">${it?`<img src="${esc(IMG(it.img_path))}" alt="">`:'<span></span>'}<span><b>${esc(it?it.code:id)}</b> ${esc(it?[it.pattern,it.color_main].filter(Boolean).join(' '):'')}${it&&it.status==='sold'?' <small class="note">(ขายแล้ว)</small>':''}<i style="width:${Math.round(n/mx*100)}%"></i></span><span>${n} ครั้ง${carts.get(id)?`<br><small class="note">ใส่ตะกร้า ${carts.get(id)}</small>`:''}</span></div>`};
+  const trow=([k,n],mx)=>`<div class="str nt"><span>${esc(k)}<i style="width:${Math.round(n/mx*100)}%"></i></span><span>${n}</span></div>`;
+  $('#w-st').innerHTML=`<div class="seg2" id="stD">${[[7,'7 วัน'],[30,'30 วัน'],[90,'90 วัน']].map(([d,t])=>`<button type="button" data-sd="${d}" aria-selected="${stDays===d}">${t}</button>`).join('')}</div>
+    <div class="stg"><div><b>${tot('view')}</b><small>ครั้งที่เปิดดูสินค้า</small></div><div><b>${tot('cart')}</b><small>ครั้งที่ใส่ตะกร้า</small></div><div><b>${tot('chat')}</b><small>ครั้งที่กดทักร้าน</small></div><div><b>${tot('search')+tot('search0')}</b><small>ครั้งที่ค้นหา</small></div></div>
+    <div class="stl"><h3>ลายที่คนเปิดดูมากที่สุด</h3>${patL.length?patL.slice(0,10).map(x=>trow(x,max(patL))).join(''):'<p class="note">ยังไม่มีข้อมูล</p>'}</div>
+    <div class="stl"><h3>สินค้าที่คนเปิดดูมากที่สุด</h3>${views.length?views.slice(0,15).map(([id,n])=>row(id,n,max(views))).join(''):'<p class="note">ยังไม่มีข้อมูล ตัวนับเริ่มเก็บตั้งแต่วันนี้</p>'}</div>
+    <div class="stl"><h3>คำที่ค้นแล้วไม่เจอของ</h3><p class="note" style="margin:0 0 6px">ลูกค้าอยากได้แต่ร้านยังไม่มี ใช้ดูว่าควรรับลายหรือสีไหนมาเพิ่ม</p>${s0.length?s0.slice(0,15).map(x=>trow(x,max(s0))).join(''):'<p class="note">ยังไม่มี</p>'}</div>
+    <div class="stl"><h3>คำค้นยอดนิยม</h3>${s1.length?s1.slice(0,15).map(x=>trow(x,max(s1))).join(''):'<p class="note">ยังไม่มี</p>'}</div>
+    <p class="note">นับเฉพาะจำนวนครั้ง ไม่เก็บข้อมูลว่าใครเป็นคนดู</p>`;
+  $('#stD').onclick=e=>{const b=e.target.closest('[data-sd]');if(b){stDays=+b.dataset.sd;stLoad()}}}
+
+async function cfgLoad(){try{const c=(await api('checkout_get')).cfg||{};$('#cfgPP').value=c.promptpay||'';$('#cfgShip').value=c.ship||0;$('#cfgHold').value=c.hold||15;$('#cfgOn').checked=!!c.on;cfgDraw(c)}catch(_){$('#cfgState').textContent='โหลดการตั้งค่าไม่ได้'}}
+function cfgDraw(c){$('#cfgState').innerHTML=c.on?'<b style="color:#167a3e">เปิดอยู่</b> ลูกค้าสั่งซื้อและจ่ายเงินในเว็บได้':'<b>ปิดอยู่</b> ลูกค้ายังสั่งในเว็บไม่ได้ (ใช้ส่งรายการทาง Messenger ตามเดิม)';cfgPrev()}
+function cfgPrev(){const v=$('#cfgPP').value.replace(/\D/g,'');$('#cfgPrev').textContent=!v?'':[10,13,15].includes(v.length)?`รูปแบบถูกต้อง (${v.length===10?'เบอร์โทร':v.length===13?'เลขบัตร/เลขผู้เสียภาษี':'รหัสร้านค้า/e-Wallet'}) ลองสั่งในโหมดทดสอบแล้วสแกนด้วยแอปธนาคาร ดูว่าชื่อผู้รับถูกต้องก่อนเปิดจริง`:'ต้องเป็นตัวเลข 10, 13 หรือ 15 หลัก'}
+$('#cfgPP').oninput=cfgPrev;
+$('#cfgSave').onclick=async()=>{const e=$('#cfgErr');e.textContent='';const cfg={promptpay:$('#cfgPP').value,ship:$('#cfgShip').value,hold:$('#cfgHold').value,on:$('#cfgOn').checked};
+  if(cfg.on&&!confirm('เปิดให้ลูกค้าสั่งซื้อและจ่ายเงินในเว็บจริง? ทดสอบสแกน QR ในโหมดทดสอบแล้วใช่ไหม'))return;
+  try{const r=await api('checkout_save',{cfg});cfgDraw(r.cfg);e.textContent='';$('#cfgSave').textContent='บันทึกแล้ว';setTimeout(()=>$('#cfgSave').textContent='บันทึก',1500)}catch(x){e.textContent=x.code==='promptpay'?'เลขพร้อมเพย์ไม่ถูกต้อง':'บันทึกไม่สำเร็จ'}};
+// ตอนเปิดแอป เช็กออเดอร์ที่ต้องจัดการ (ขึ้นตัวเลขที่แท็บ)
+setTimeout(()=>{if(pin)api('orders').then(r=>{orders=r.orders||[];wBadge()}).catch(()=>{})},4000);
 }
 
 </script>
