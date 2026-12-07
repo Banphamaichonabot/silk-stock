@@ -227,7 +227,7 @@ async def main():
     try:
         # 14 วิธีสั่งซื้อ + FAQ + footer
         ok(await pg.evaluate("!document.querySelector('#howSeg').hidden"),'ปุ่มสลับวิธีสั่งซื้อ (ระบบเปิด)')
-        await pg.click('[data-how=web]'); ok(await pg.evaluate("!document.querySelector('[data-howp=web]').hidden && document.querySelector('[data-howp=fb]').hidden"),'สลับไปวิธีสั่งในเว็บ')
+        await pg.click('[data-how=web]'); await pg.wait_for_timeout(600); ok(await pg.evaluate("!document.querySelector('[data-howp=web]').hidden && document.querySelector('[data-howp=fb]').hidden"),'สลับไปวิธีสั่งในเว็บ')
         ok(await pg.evaluate("document.querySelectorAll('#faq details').length")==6,'FAQ 6 ข้อ (รวมนโยบาย)', await pg.evaluate("document.querySelectorAll('#faq details').length"))
         ok('ลิขสิทธิ์' in await pg.evaluate("document.querySelector('footer').innerText"),'ข้อความลิขสิทธิ์ท้ายเว็บ')
         await pg.close()
@@ -270,6 +270,57 @@ async def main():
         await pg.close()
     except Exception as e:
         R['fail'].append('พังกลางคัน # 17: '+str(e).split(chr(10))[0][:150])
+    try:
+        # 18 ด่านตรวจว่าเป็นผ้าไหมก่อนจำแนก + ปุ่มบังคับจำแนก
+        STUB="""window.SilkPattern=(function(){const D=8,e=i=>{const a=new Float32Array(D);a[i]=1;return a};
+          return{tag:()=>'t',toImage:async()=>{const c=document.createElement('canvas');c.width=c.height=8;return c},
+            analyse:async()=>({emb:e(0),probs:[1]}),predict:async()=>({model:[{pattern:'จี่เพชร',p:.85}],emb:window.__Q==='silk'?e(0):e(3)}),
+            embToB64:a=>Array.from(a).join(','),b64ToEmb:s=>Float32Array.from(s.split(',').map(Number))}})();"""
+        for kind in ('junk','silk'):
+            m=Mock(); pg=await b.new_page(viewport={'width':1280,'height':900}); errs=[]; pg.set_default_timeout(6000)
+            pg.on('pageerror',lambda e:errs.append(str(e)))
+            await pg.route('**/functions/v1/silk-api',m.h)
+            await pg.route(re.compile(r'.*(maps\.google|googleapis|gstatic|tiktok|facebook|fbcdn|jsdelivr).*'),lambda r:r.abort())
+            await pg.route('**/silk-stock/pattern.js*',lambda r:r.fulfill(content_type='text/javascript',body=STUB))
+            await pg.add_init_script(CLEAN+f";window.__Q='{kind}'")
+            await pg.goto(BASE+'#finder'); await pg.wait_for_timeout(1800)
+            await pg.evaluate("window.__SILK_ALL=[1,2,3,4,5,6].map(i=>({id:'A-00'+i,name:'ผ้า '+i,price:1000,_stock:true,status:'ready',patName:'ลายจี่เพชร',images:['data:image/gif;base64,R0lGODlhAQABAAAAACw=']}))")
+            await pg.set_input_files('#fdFile',{'name':'x.png','mimeType':'image/png','buffer':bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082')})
+            await pg.wait_for_timeout(1500)
+            nf=await pg.evaluate("!!document.querySelector('#fdSide .fd-nf')")
+            if kind=='junk':
+                ok(nf,'รูปที่ไม่ใช่ผ้า: ขึ้นว่ารูปนี้ไม่น่าใช่ผ้าไหม ไม่แสดงชื่อลาย')
+                ok(await pg.evaluate("!document.querySelector('#fdSide .fd-bars')"),'รูปที่ไม่ใช่ผ้า: ยังไม่โชว์เปอร์เซ็นต์ลาย')
+                await pg.click('#fdForce'); await pg.wait_for_timeout(900)
+                ok(await pg.evaluate("!!document.querySelector('#fdSide .fd-bars') && /จี่เพชร/.test(document.querySelector('#fdSide h3').textContent)"),'กด "เป็นผ้าไหม ลองดูลายต่อ" แล้วจำแนกลายต่อได้')
+                ok(await pg.evaluate("document.querySelectorAll('.fd-sim a').length")>0,'บังคับจำแนกแล้วมีผืนที่คล้ายกันขึ้น')
+            else:
+                ok(not nf and await pg.evaluate("!!document.querySelector('#fdSide .fd-bars')"),'รูปผ้าไหม: ผ่านด่าน จำแนกลายทันที')
+            ok(not errs,f'ด่านตรวจผ้าไม่มี error ({kind})',errs)
+            await pg.close()
+    except Exception as e:
+        R['fail'].append('พังกลางคัน # 18 ด่านผ้าไหม: '+str(e).split(chr(10))[0][:150])
+    try:
+        # 19 แท็บวิธีสั่งซื้อแบบ iOS: แผ่นเลื่อน + เนื้อหาเลื่อนข้าง
+        m=Mock(); pg,errs=await page(b,m,init=CLEAN)
+        await pg.evaluate("document.querySelector('#how').scrollIntoView()"); await pg.wait_for_timeout(300)
+        await pg.click('#howSeg [data-how=web]'); await pg.wait_for_timeout(700)
+        ok(await pg.evaluate("getComputedStyle(document.querySelector('#howSeg')).getPropertyValue('--i').trim()")=='1','กดแท็บที่ 2 แผ่นขาวเลื่อนไปทางขวา')
+        ok(await pg.evaluate("document.querySelector('[data-howp=fb]').hidden && !document.querySelector('[data-howp=web]').hidden"),'เนื้อหาสลับเป็นสั่งในเว็บหลังจบแอนิเมชัน')
+        await pg.click('#howSeg [data-how=fb]'); await pg.wait_for_timeout(700)
+        ok(await pg.evaluate("!document.querySelector('[data-howp=fb]').hidden && document.querySelector('[data-howp=web]').hidden && document.querySelector('.howwrap').style.height===''"),'สลับกลับได้ ความสูงกลับเป็นปกติ')
+        # 20 ขั้นตอนการทำผ้า อยู่บรรทัดเดียว + การ์ดสินค้าไม่สลับรูป
+        for w in (1280,390):
+            await pg.set_viewport_size({'width':w,'height':900}); await pg.wait_for_timeout(300)
+            tops=await pg.evaluate("[...document.querySelectorAll('.chain span')].map(x=>x.offsetTop)")
+            ok(len(set(tops))==1,f'ปลูกหม่อน→ทอมือ อยู่บรรทัดเดียว ({w}px)',tops)
+            ov=await pg.evaluate("(()=>{const c=document.querySelector('.chain');const r=c.lastElementChild.getBoundingClientRect(),q=c.parentElement.getBoundingClientRect(),pr=parseFloat(getComputedStyle(c.parentElement).paddingRight);return r.right<=q.right-pr+1})()")
+            ok(ov,f'แถบขั้นตอนไม่ล้นกรอบ ({w}px)')
+        ok(await pg.evaluate("document.querySelectorAll('.item .img .alt').length")==0,'การ์ดสินค้าไม่มีรูปที่สองสลับตอนชี้เมาส์')
+        ok(not errs,'ไม่มี error ส่วนแท็บ/การ์ด',errs)
+        await pg.close()
+    except Exception as e:
+        R['fail'].append('พังกลางคัน # 19-20: '+str(e).split(chr(10))[0][:150])
     try: await pg.close()
     except Exception: pass
     await b.close()
