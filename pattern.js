@@ -37,11 +37,14 @@
   }
 
   // รูปเต็มย่อเป็น 128×128 แบบเดียวกับตอนเทรน
-  function tensorFrom(img) {
+  /* รูปผ้าของร้านมีป้ายรหัส/ราคาติดที่มุมล่างขวา: ตัดเฉพาะเนื้อผ้าช่วงกลาง (เยื้องขึ้นซ้ายเล็กน้อย) ไม่ให้ป้ายติดเข้าไปในข้อมูลที่ AI จำ */
+  function shopBox(w, h) { const m = Math.min(w, h) * 0.72, cx = Math.min(w - m / 2, Math.max(m / 2, w * 0.47)), cy = Math.min(h - m / 2, Math.max(m / 2, h * 0.45)); return [cx - m / 2, cy - m / 2, m]; }
+  function tensorFrom(img, opt) {
     const S = meta.size, c = document.createElement('canvas'); c.width = S; c.height = S;
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
     const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-    if (meta.crop === 'center') { const m = Math.min(w, h); x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, S, S); }
+    if (opt && opt.shop) { const [sx, sy, m] = shopBox(w, h); x.drawImage(img, sx, sy, m, m, 0, 0, S, S); }
+    else if (meta.crop === 'center') { const m = Math.min(w, h); x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, S, S); }
     else x.drawImage(img, 0, 0, S, S);
     return tf.tidy(() => {
       let t = tf.browser.fromPixels(c).toFloat();
@@ -53,10 +56,10 @@
 
   function norm(a) { let s = 0; for (const v of a) s += v * v; s = Math.sqrt(s) || 1; return a.map(v => v / s); }
 
-  async function analyse(src) {
+  async function analyse(src, opt) {
     await ensure();
     const img = await toImage(src);
-    const x = tensorFrom(img);
+    const x = tensorFrom(img, opt);
     try {
       const [p, f] = tf.tidy(() => [model.predict(x), base.apply(x).mean([1, 2])]);
       const probs = Array.from(await p.data()), emb = norm(Float32Array.from(await f.data()));
@@ -75,8 +78,8 @@
   }
 
   // รวมผลโมเดลกับความจำ ยิ่งเจอผืนที่คล้ายมาก ยิ่งเชื่อความจำ
-  async function predict(src) {
-    const { probs, emb } = await analyse(src);
+  async function predict(src, opt) {
+    const { probs, emb } = await analyse(src, opt);
     const model = meta.labels.map((pattern, i) => ({ pattern, p: probs[i] })).sort((a, b) => b.p - a.p);
     const k = knn(emb);
     let w = 0; if (k.top) w = Math.min(0.85, Math.max(0, (k.top.s - 0.6) / 0.3) * 0.85);
@@ -89,7 +92,7 @@
   function embToB64(emb) { const q = new Int8Array(emb.length); for (let i = 0; i < emb.length; i++) q[i] = Math.max(-127, Math.min(127, Math.round(emb[i] * 127 * 4))); let s = ''; const u = new Uint8Array(q.buffer); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
   function b64ToEmb(b) { const s = atob(b), q = new Int8Array(s.length); for (let i = 0; i < s.length; i++) q[i] = (s.charCodeAt(i) << 24) >> 24; return norm(Float32Array.from(q, v => v / 508)); }
 
-  function setMemory(rows) { const tag = 'v' + (meta ? meta.version : 1); mem = (rows || []).filter(r => r && r.emb && r.pattern && (!r.model || r.model === tag)).map(r => ({ pattern: r.pattern, item: r.item_id, v: b64ToEmb(r.emb) })); }
+  function setMemory(rows) { const tag = 'v' + (meta ? meta.version : 1) + 's'; mem = (rows || []).filter(r => r && r.emb && r.pattern && (!r.model || r.model === tag)).map(r => ({ pattern: r.pattern, item: r.item_id, v: b64ToEmb(r.emb) })); }
   function remember(pattern, emb, item) { mem = mem.filter(m => !(item && m.item === item)); mem.unshift({ pattern, item, v: emb }); }
 
   /* ชื่อลายที่พิมพ์ต่างกันเล็กน้อย (ลายแคน / แคนแก่นคุณ / แคนแก่นคูน) ให้ถือเป็นลายเดียวกัน */
@@ -113,5 +116,5 @@
   }
   function knownNames(extra) { return [...((meta && meta.labels) || []), ...(extra || [])]; }
 
-  g.SilkPattern = { nameKey, matchName, knownNames, tensorFrom: (img) => tensorFrom(img), toImage, tag: () => 'v' + (meta ? meta.version : 1), ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
+  g.SilkPattern = { nameKey, matchName, knownNames, tensorFrom: (img, o) => tensorFrom(img, o), toImage, tag: () => 'v' + (meta ? meta.version : 1) + 's', shopBox, ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
 })(window);
