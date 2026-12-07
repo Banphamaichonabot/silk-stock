@@ -207,6 +207,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .smtag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;padding:2px 9px;border-radius:999px}
 .smbar{display:flex;gap:10px;align-items:center;margin:8px 0 4px}.smbar button{font-size:14px}
 .smpanel{background:var(--bg2,#f5f5f7);border-radius:12px;padding:12px 14px;margin:6px 0 10px;display:grid;gap:8px}.smpanel input[type=range]{width:100%}
+.catseg{display:flex;flex-wrap:wrap;gap:6px}.catseg button{border:1px solid var(--rule,#d2d2d7);background:#fff;border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer}.catseg button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 .patfix{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13.5px;background:#fff7e0;border-radius:10px;padding:8px 10px;color:#6b4b00}
 .patfix button{border:1px solid #e0c56e;background:#fff;border-radius:999px;padding:4px 12px;font-size:13.5px;cursor:pointer;font-weight:600}
 .patfix button.new{font-weight:400;border-color:#ddd;color:#555}
@@ -310,6 +311,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
         <div class="f"><label for="price" style="font-size:14px;font-weight:600">ราคา (บาท ต่อ 1 ผืน)</label><input id="price" inputmode="numeric" placeholder="2500"><div id="pchips" class="chips pchips"></div>
           <div class="qtyrow"><span>จำนวน</span><div id="qtySeg" class="seg" role="group" aria-label="จำนวนผืน"><button type="button" data-qty="1" aria-pressed="true">1 ผืน</button><button type="button" data-qty="2" aria-pressed="false">2 ผืน</button></div><input type="hidden" id="qty" value="1"></div></div>
         <div class="f fwide"><span>สีผ้า <small id="colHint" class="colhint"></small></span><input type="hidden" id="color_main"><div id="colSw" class="sw" role="radiogroup" aria-label="สีผ้า"></div></div>
+        <div class="f"><label for="category" style="font-size:14px;font-weight:600">หมวดสินค้า</label><div class="catseg" id="catSeg" role="group" aria-label="หมวดสินค้า"></div><select id="category" class="hide"></select></div>
         <div class="f"><label for="pattern" style="font-size:14px;font-weight:600">ชื่อลาย</label><input id="pattern" list="patList" placeholder="เลือกหรือพิมพ์" autocomplete="off"><div id="patFix" class="patfix hide" aria-live="polite"></div><div id="patAi" class="patai" aria-live="polite"></div></div>
         <label class="f"><span>ขนาด (ปกติ 1 × 1.8 ม. แก้เฉพาะผืนที่ไม่ปกติ)</span><input id="size" placeholder="กว้าง 1 ม. ยาว 1.8 ม."></label>
         <label class="f"><span>ชนิดเส้นไหม</span><select id="silk"></select></label>
@@ -1083,7 +1085,7 @@ const DYE=['ไม่ระบุ','สีธรรมชาติ','สีเ�
 const SUITS=['ตัดชุด','ออกงาน','งานแต่ง','ใส่ทำงาน','ของฝาก'];
 const DEF_SIZE='กว้าง 1 ม. ยาว 1.8 ม.';
 const ST={ready:'พร้อมขาย',reserved:'จองแล้ว',sold:'ขายแล้ว'};
-const FIELDS=['code','price','color_main','pattern','size','silk','tech','dye','origin','flaw','post','chat'];
+const FIELDS=['code','price','category','color_main','pattern','size','silk','tech','dye','origin','flaw','post','chat'];
 let pin='',AI=false,items=[],patterns=null,queue=[],cur=null,stF='all',suitSel=new Set();
 try{pin=localStorage.getItem('silkPin')||''}catch(e){}
 
@@ -1098,6 +1100,10 @@ const IP={chev:'<path d="M9 6l6 6-6 6"/>',close:'<path d="M6 6l12 12M18 6L6 18"/
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',ok:'<path d="M6 12.5l4 4 8-9"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IP[n]}</svg>`;
 const opts=(el,arr)=>{el.innerHTML=arr.map(v=>`<option>${esc(v)}</option>`).join('')};
+const CATS=['ผ้ามัดหมี่','ผ้าผืน','เสื้อผ้า','กระเป๋า','ของที่ระลึก'];opts($('#category'),CATS);
+function catDraw(){const v=$('#category').value;$('#catSeg').innerHTML=CATS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===v}">${c}</button>`).join('');const fab=v==='ผ้ามัดหมี่'||v==='ผ้าผืน';document.querySelectorAll('.fabonly').forEach(e=>e.classList.toggle('hide',!fab))}
+catDraw();$('#catSeg').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;$('#category').value=b.dataset.c;catDraw()};
+const isFabric=c=>!c||c==='ผ้ามัดหมี่'||c==='ผ้าผืน';
 opts($('#silk'),SILK);opts($('#tech'),TECH);opts($('#dye'),DYE);
 const fmt=n=>Number(n)>0?'฿'+Number(n).toLocaleString('th-TH'):'—';
 const pats=()=>patterns||DEF_PAT;
@@ -1197,16 +1203,16 @@ function crop34(i,max){const w=i.naturalWidth,h=i.naturalHeight;let sw=w,sh=w/RA
   const k=Math.min(1,max/sh),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
   c.getContext('2d').drawImage(i,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 async function toJpeg(file,max=1600){const u=URL.createObjectURL(file);try{return await crop34(await loadImg(u),max)}finally{URL.revokeObjectURL(u)}}
-async function saleImage(src,code,price,qty){qty=Math.max(1,Number(qty)||1);
+async function saleImage(src,code,price,qty,unit){qty=Math.max(1,Number(qty)||1);unit=unit||'ผืน';
   try{await Promise.all([document.fonts.load('700 60px "IBM Plex Sans Thai"','บ้านผ้าไหม'),document.fonts.load('600 30px "IBM Plex Sans Thai"','บ้านผ้าไหม')])}catch(_){}
   const i=await loadImg(src);const W=Math.min(1200,i.naturalWidth),H=Math.round(i.naturalHeight*W/i.naturalWidth),B=Math.round(W*.17);
   const c=document.createElement('canvas');c.width=W;c.height=H+B;const g=c.getContext('2d');
   g.drawImage(i,0,0,W,H);g.fillStyle='#8a1c2b';g.fillRect(0,H,W,B);g.fillStyle='#c8961e';g.fillRect(0,H,W,Math.max(3,W*.006));
   const p=W*.045;
   g.fillStyle='#e9c46a';g.font=`600 ${Math.round(B*.2)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText('บ้านผ้าไหมชนบท',p,H+B*.36);
-  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText((code||'')+(qty>1?'   ชุด '+qty+' ผืน':''),p,H+B*.8);
+  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText((code||'')+(qty>1?'   ชุด '+qty+' '+unit:''),p,H+B*.8);
   g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.textAlign='left';const pt=Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'';g.fillText(pt,W-p-g.measureText(pt).width-(qty>1?B*.62:0),H+B*.72);
-  if(qty>1&&pt){g.font=`600 ${Math.round(B*.2)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;const u='/ผืน';g.fillText(u,W-p-B*.6+B*.06,H+B*.72)}
+  if(qty>1&&pt){g.font=`600 ${Math.round(B*.2)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;const u='/'+unit;g.fillText(u,W-p-B*.6+B*.06,H+B*.72)}
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 
 async function makeThumb(src){try{const i=await loadImg(src);const k=Math.min(1,360/Math.max(i.naturalWidth,i.naturalHeight));
@@ -1513,11 +1519,11 @@ $('#strip').onclick=e=>{const m=e.target.closest('[data-m]');if(m){mergeQ(queue.
 
 /* editor */
 function setQty(n){n=Math.max(1,Number(n)||1);$('#qty').value=n;for(const b of document.querySelectorAll('#qtySeg [data-qty]'))b.setAttribute('aria-pressed',String(+b.dataset.qty===n))}
-function setForm(d){setQty(d.qty||1);setTimeout(()=>renderSw(),0);for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
+function setForm(d){if(!d.category&&(d.code||d.tech))d={...d,category:/มัดหมี่/.test(d.tech||'')?'ผ้ามัดหมี่':'ผ้าผืน'};setQty(d.qty||1);setTimeout(()=>{renderSw();catDraw()},0);for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
   suitSel=new Set(d.suits||[]);renderSuits()}
 function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.code=d.code.toUpperCase();d.qty=Math.max(1,Number($('#qty').value)||1);d.color_sub=cur&&cur.it&&cur.it.color_sub||'';d.suits=[...suitSel];return d}
 function openEditor(){markField('code',0);markField('price',0);$('#codeWarn').classList.add('hide');const ed=!!(cur&&cur.edit);$('#save').textContent=ed?'เสร็จสิ้น':'บันทึก แล้วไปผืนถัดไป';$('#skip').textContent=ed?'ยกเลิก':'ข้ามผืนนี้';$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
-const STICKY=['pattern','silk','tech','dye','size','origin'];
+const STICKY=['category','pattern','silk','tech','dye','size','origin'];
 let last=null,doneCount=0,saving=[],keep=true;
 try{keep=localStorage.getItem('silkKeep')!=='0'}catch(e){}
 $('#keep').checked=keep;$('#keep').onchange=e=>{keep=e.target.checked;try{localStorage.setItem('silkKeep',keep?'1':'0')}catch(_){}};
@@ -1650,7 +1656,7 @@ async function runSave(){if(savingNow)return;const job=saving[0];if(!job){render
     if(job.smooth){image=await toB64(job.smooth);src=URL.createObjectURL(job.smooth)}
     else if(q){const blob=q.blob||await toJpeg(q.file,1400);image=await toB64(blob);src=URL.createObjectURL(blob)}
     else{const i0=await loadImg(IMG(job.it.img_path));if(Math.abs(i0.naturalWidth/i0.naturalHeight-RATIO)>0.01){const blob=await crop34(i0,1400);image=await toB64(blob);src=URL.createObjectURL(blob)}else src=IMG(job.it.img_path)}
-    const sale=await toB64(await saleImage(src,d.code,d.price,d.qty));
+    const sale=await toB64(await saleImage(src,d.code,d.price,d.qty,isFabric(d.category)?'ผืน':'ชิ้น'));
     const thumb=await makeThumb(src);
     const extras=await Promise.all(job.ex.map(e=>toB64(e.blob)));
     const r=await api('save',{item:d,oldId:job.edit,image,sale,thumb,extras,keepExtras:job.edit?job.keep:undefined});
@@ -1782,7 +1788,7 @@ const SP=window.SilkPattern;let patMemDone=false,patRows=[];
 async function patMemLoad(){if(patMemDone||!SP)return;patMemDone=true;try{await SP.ensure();const r=await api('patembs');patRows=(r.examples||[]).map(x=>({id:x.id,item_id:x.item_id,pattern:x.pattern,approved:x.approved,model:x.model}));SP.setMemory((r.examples||[]).filter(x=>x.approved));patBackfill(r.examples||[])}catch(_){patMemDone=false}}
 /* ผ้าที่มีชื่อลายแล้วแต่ยังไม่มีความจำของโมเดลเวอร์ชันนี้ ค่อย ๆ เติมเข้าคิว "รอสอน AI" (ยังไม่ใช้จนกว่าร้านจะกดอนุมัติ) */
 async function patBackfill(rows){const tag=SP.tag(),have=new Set(rows.filter(r=>r.model===tag).map(r=>r.item_id));
-  const todo=items.filter(it=>it.pattern&&it.img_path&&!have.has(it.id)).slice(0,40);
+  const todo=items.filter(it=>it.pattern&&it.img_path&&isFabric(it.category)&&!have.has(it.id)).slice(0,40);
   for(const it of todo){try{const a=await SP.analyse(IMG(it.img_path),{shop:true});await api('patemb_add',{item:it.id,pattern:it.pattern,emb:SP.embToB64(a.emb),model:tag})}catch(_){} await new Promise(r=>setTimeout(r,300))}}
 const pctTxt=p=>Math.round(p*100)+'%';
 async function patSuggest(target,src){const box=$('#patAi');if(!SP||!box)return;box.innerHTML='<span class="lbl">กำลังดูลายผ้า…</span>';
@@ -1797,9 +1803,9 @@ async function patLearn(job,item){if(!SP)return;
   const mine=patRows.filter(r=>r.item_id===item.id||(job.edit&&r.item_id===job.edit));
   try{
     // ลบชื่อลายออก หรือเปลี่ยนรหัสผ้า: เอาข้อมูลเก่าของผืนนี้ออกจากคิว AI
-    const drop=mine.filter(r=>!job.d.pattern||r.item_id!==item.id).map(r=>r.id);
+    const drop=mine.filter(r=>!job.d.pattern||!isFabric(job.d.category)||r.item_id!==item.id).map(r=>r.id);
     if(drop.length){await api('patemb_del',{ids:drop});patRows=patRows.filter(r=>!drop.includes(r.id))}
-    if(!job.d.pattern)return;
+    if(!job.d.pattern||!isFabric(job.d.category))return;
     // แก้แค่ราคา/สี/ข้อความ ชื่อลายเดิมและรูปเดิม: ไม่ต้องให้อนุมัติใหม่
     const same=mine.find(r=>r.item_id===item.id&&r.model===SP.tag()&&SP.nameKey(r.pattern)===SP.nameKey(job.d.pattern));
     if(same&&!job.q)return;
