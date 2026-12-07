@@ -420,7 +420,7 @@ dialog::backdrop{background:#0008}
 .selll .si{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:var(--bg)}
 .selll .si img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:var(--line)}
 .selll .si div{flex:1;min-width:0;font-size:14px;color:var(--mut)}.selll .si b{display:block;color:var(--ink);font-size:16px}
-.selll .si button{width:40px;min-height:40px;padding:0;flex:0 0 auto}.selll .si button.alt{width:auto;padding:0 10px;font-size:13px}
+.selll .si button{width:40px;min-height:40px;padding:0;flex:0 0 auto}.selll .si .sn{display:block;margin-top:4px;color:var(--ink)}.selll .si .sn select{min-height:34px;padding:0 8px;width:auto;font-size:15px}.selll .si button.alt{width:auto;padding:0 10px;font-size:13px}
 .selll .ch{padding:10px;border-radius:12px;background:var(--bg);font-size:14px}.selll .ch .row{gap:6px;margin-top:6px;flex-wrap:wrap}
 .sellgo{width:100%;min-height:50px;margin-top:14px;font-size:17px}
 </style>
@@ -1822,8 +1822,13 @@ function codeFind(raw){let t=String(raw||'').trim().toUpperCase().replace(/\s+/g
   const m=/^([A-Z]*)-?(\d+)$/.exec(t);if(!m)return {err:`ไม่เข้าใจรหัส "${raw}"`};const n=+m[2];
   const list=items.filter(it=>{const x=codeParse(it.code);return x&&x.n===n&&(!m[1]||x.p===m[1])});
   return list.length?{list}:{err:`ไม่พบรหัสที่ลงท้ายด้วย ${m[2]} ในคลัง`}}
-function sellAdd(it,quiet){if(sellQ.some(x=>x.id===it.id)){if(!quiet)sellSay(`${it.code} อยู่ในรายการแล้ว`);return false}
-  if(it.status==='sold'){if(!quiet)sellSay(`${it.code} เป็นขายแล้วอยู่แล้ว`);return false}sellQ.push(it);if(!quiet)sellSay(`เพิ่ม ${it.code} แล้ว`);sellRender();return true}
+const sellN={};const qtyOf=it=>Math.max(1,Number(it.qty)||1);
+function sellAdd(it,quiet){if(sellQ.some(x=>x.id===it.id)){
+    /* ชุดหลายผืน: พิมพ์รหัสซ้ำ = ขายเพิ่มอีกผืน */
+    if(!quiet&&qtyOf(it)>1&&(sellN[it.id]||1)<qtyOf(it)){sellN[it.id]=(sellN[it.id]||1)+1;sellSay(`${it.code} ขาย ${sellN[it.id]} จาก ${qtyOf(it)} ผืน`);sellRender();return false}
+    if(!quiet)sellSay(`${it.code} อยู่ในรายการแล้ว`);return false}
+  if(it.status==='sold'){if(!quiet)sellSay(`${it.code} เป็นขายแล้วอยู่แล้ว`);return false}sellQ.push(it);sellN[it.id]=1;
+  if(!quiet)sellSay(`เพิ่ม ${it.code} แล้ว`+(qtyOf(it)>1?` (ชุดนี้มี ${qtyOf(it)} ผืน เลือกจำนวนที่ขายในรายการ)`:''));sellRender();return true}
 function sellPick(raw){const r=codeFind(raw);if(r.err){sellSay(r.err);return}
   const open=r.list.filter(it=>it.status!=='sold');
   if(!open.length){sellSay(r.list.map(x=>x.code).join(', ')+' ขายไปแล้ว');return}
@@ -1834,11 +1839,13 @@ function sellPick(raw){const r=codeFind(raw);if(r.err){sellSay(r.err);return}
   const it=open[0];if(sellAdd(it,true)){sellAlt[it.id]=open.slice(1);sellSay(`เพิ่ม ${it.code} แล้ว (มีรหัสอื่นที่ลงท้ายเหมือนกัน กดสลับได้)`);sellRender()}}
 const sellAlt={};
 let sellChoices=[];
-function sellRender(){const row=(it,act)=>`<div class="si"><img src="${esc(IMG(it.sale_path||it.img_path))}" alt="" loading="lazy"><div><b>${esc(it.code)} ${fmt(it.price)}</b>${esc(it.pattern||'')}${it.status==='reserved'?' (จองไว้)':''}</div>${act}</div>`;
+function sellRender(){const row=(it,act)=>{const q=qtyOf(it),n=sellN[it.id]||1;return `<div class="si"><img src="${esc(IMG(it.sale_path||it.img_path))}" alt="" loading="lazy"><div><b>${esc(it.code)} ${fmt(it.price)}</b>${esc(it.pattern||'')}${it.status==='reserved'?' (จองไว้)':''}${q>1?`<label class="sn">ขาย <select data-sn="${esc(it.id)}" aria-label="จำนวนที่ขายของ ${esc(it.code)}">${Array.from({length:q},(_,i)=>`<option value="${i+1}"${i+1===n?' selected':''}>${i+1}</option>`).join('')}</select> จาก ${q} ผืน${n<q?`, เหลือ ${q-n} ผืนในคลัง`:''}</label>`:''}</div>${act}</div>`};
   $('#sellList').innerHTML=(sellChoices.length?`<div class="ch">ตรงกันหลายผืน แตะผืนที่ขาย<div class="row">${sellChoices.map(it=>`<button type="button" data-sc="${esc(it.id)}">${esc(it.code)} ${fmt(it.price)}</button>`).join('')}</div></div>`:'')
     +sellQ.map(it=>row(it,`${(sellAlt[it.id]||[]).filter(a=>!sellQ.includes(a)).map(a=>`<button type="button" class="alt" data-sw="${esc(it.id)}|${esc(a.id)}" title="สลับเป็น ${esc(a.code)}">เป็น ${esc(a.code)}</button>`).join('')}<button type="button" data-sx="${esc(it.id)}" aria-label="เอา ${esc(it.code)} ออก" title="เอาออก">${ic('close')}</button>`)).join('');
-  const b=$('#sellGo');b.disabled=!sellQ.length||sellBusy;b.textContent=sellQ.length?`ยืนยัน เปลี่ยนเป็นขายแล้ว ${sellQ.length} ผืน`:'ยืนยัน เปลี่ยนเป็นขายแล้ว'}
-$('#sellBtn').onclick=()=>{sellQ=[];sellChoices=[];for(const k in sellAlt)delete sellAlt[k];sellSay('');sellRender();$('#sellDlg').showModal();if(!isMobile())$('#sellIn').focus()};
+  const tot=sellQ.reduce((a,it)=>a+(sellN[it.id]||1),0),b=$('#sellGo');b.disabled=!sellQ.length||sellBusy;b.textContent=sellQ.length?`ยืนยัน ขายแล้ว ${tot} ผืน`:'ยืนยัน เปลี่ยนเป็นขายแล้ว'}
+$('#sellList').addEventListener('change',e=>{const t=e.target.closest('[data-sn]');if(!t)return;sellN[t.dataset.sn]=+t.value;sellRender()});
+function sellOpen(pre){sellQ=[];sellChoices=[];for(const k in sellAlt)delete sellAlt[k];for(const k in sellN)delete sellN[k];if(pre){sellQ.push(pre);sellN[pre.id]=1}sellSay(pre?`${pre.code} มี ${qtyOf(pre)} ผืน เลือกจำนวนที่ขาย แล้วกดยืนยัน`:'');sellRender();$('#sellDlg').showModal();if(!isMobile()&&!pre)$('#sellIn').focus()}
+$('#sellBtn').onclick=()=>sellOpen();
 $('#sellX').onclick=()=>$('#sellDlg').close();
 $('#sellF').onsubmit=e=>{e.preventDefault();const v=$('#sellIn').value;sellChoices=[];sellPick(v);if(!sellChoices.length)$('#sellIn').value='';$('#sellIn').focus()};
 $('#sellList').onclick=e=>{const c=e.target.closest('[data-sc]'),x=e.target.closest('[data-sx]');
@@ -1871,8 +1878,9 @@ $('#sellCam').onchange=$('#sellFiles').onchange=async e=>{const fs=[...e.target.
     try{const codes=await tagCodesInPhoto(fs[i]);if(!codes.length)miss++;for(const c of codes)if(sellAdd(c,true))found++}catch(_){miss++}}
   sellRender();sellSay(`อ่านได้ ${found} ผืน`+(miss?`, มี ${miss} รูปที่อ่านป้ายไม่ออก ลองถ่ายใกล้ขึ้น หรือพิมพ์รหัสเอง`:'')+(found?' ตรวจรายการก่อนกดยืนยัน':''))};
 $('#sellGo').onclick=async()=>{if(!sellQ.length||sellBusy)return;sellBusy=true;sellRender();let ok=0;const fail=[];
-  for(const it of sellQ){sellSay(`กำลังบันทึก ${ok+fail.length+1}/${sellQ.length}`);try{await api('status',{id:it.id,status:'sold'});it.status='sold';ok++}catch(_){fail.push(it)}}
-  sellBusy=false;sellQ=fail;renderStock();sellRender();sellSay(fail.length?`บันทึกแล้ว ${ok} ผืน ไม่สำเร็จ ${fail.length} ผืน (ค้างไว้ในรายการ กดยืนยันอีกครั้ง)`:`เปลี่ยนเป็นขายแล้ว ${ok} ผืน`)};
+  for(const it of sellQ){sellSay(`กำลังบันทึก ${ok+fail.length+1}/${sellQ.length}`);const n=sellN[it.id]||1;
+    try{const r=await api('sell',{id:it.id,n});if(r.left>0)it.qty=r.left;else it.status='sold';ok+=n}catch(_){fail.push(it)}}
+  sellBusy=false;sellQ=fail;renderStock();sellRender();sellSay(fail.length?`บันทึกแล้ว ${ok} ผืน ไม่สำเร็จ ${fail.length} รายการ (ค้างไว้ในรายการ กดยืนยันอีกครั้ง)`:`บันทึกขายแล้ว ${ok} ผืน`)};
 /* อ่านรหัสจากรูปที่มีป้ายหนึ่งใบหรือหลายใบ: หาสติกเกอร์ขาวบนการ์ดกรม ตัดทีละใบ หมุนให้ตรง แล้วอ่านด้วย OCR ในเครื่อง */
 function binCanvas(c,targetH){const k=targetH/c.height,w=Math.max(1,Math.round(c.width*k)),o=document.createElement('canvas');o.width=w+40;o.height=targetH+40;const g=o.getContext('2d',{willReadFrequently:true});
   g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(c,20,20,w,targetH);const im=g.getImageData(0,0,o.width,o.height),d=im.data;
@@ -1896,7 +1904,8 @@ async function tagCodesInPhoto(file){const u=URL.createObjectURL(file);try{const
   return [...found]}finally{URL.revokeObjectURL(u)}}
 $('#q').oninput=renderStock;
 $('#stF').onclick=e=>{const b=e.target.closest('button');if(b){stF=b.dataset.f;renderStock()}};
-$('#cards').onchange=async e=>{const s=e.target.closest('select');if(!s)return;s.disabled=true;
+$('#cards').onchange=async e=>{const s=e.target.closest('select');if(!s)return;const it0=items.find(x=>x.id===s.dataset.stid);
+  if(s.value==='sold'&&it0&&qtyOf(it0)>1){s.value=it0.status;sellOpen(it0);return}s.disabled=true;
   try{await api('status',{id:s.dataset.stid,status:s.value});const it=items.find(x=>x.id===s.dataset.stid);if(it)it.status=s.value;renderStock()}
   catch(err){banner('เปลี่ยนสถานะไม่สำเร็จ',3000);renderStock()}};
 $('#cards').onclick=e=>{if(selMode){const c=e.target.closest('[data-card]');if(c){toggleSel(c.dataset.card)}return}
