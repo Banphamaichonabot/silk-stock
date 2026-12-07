@@ -1123,10 +1123,107 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
 
 </script>
 <script>
+/* ข้อความอธิบายแต่ละหมวด สำหรับโมเดล MobileCLIP (เทียบรูปกับข้อความ) [ข้อความ, หมวด, ชนิด] */
+window.CLIP_PROMPTS = [
+  ['a photo of a folded silk fabric', 'ผ้าไหม', ''],
+  ['a photo of a length of patterned Thai silk cloth laid flat on the floor', 'ผ้าไหม', ''],
+  ['a photo of a woven textile with a traditional pattern', 'ผ้าไหม', ''],
+  ['a photo of a sarong fabric', 'ผ้าไหม', ''],
+  ['a photo of a long silk scarf laid flat', 'ผ้าไหม', ''],
+  ['a photo of a shirt', 'เสื้อผ้า', 'เสื้อ'],
+  ['a photo of a blouse', 'เสื้อผ้า', 'เสื้อ'],
+  ['a photo of a jacket', 'เสื้อผ้า', 'เสื้อ'],
+  ['a photo of a pair of trousers', 'เสื้อผ้า', 'กางเกง'],
+  ['a photo of a dress', 'เสื้อผ้า', 'ชุด'],
+  ['a photo of a skirt', 'เสื้อผ้า', 'กระโปรง'],
+  ['a photo of a shawl worn over the shoulders', 'เสื้อผ้า', 'ผ้าคลุมไหล่'],
+  ['a photo of a shoulder bag', 'กระเป๋า', 'สะพายข้าง'],
+  ['a photo of a handbag', 'กระเป๋า', 'ถือ'],
+  ['a photo of a tote bag', 'กระเป๋า', 'ถือ'],
+  ['a photo of a clutch bag', 'กระเป๋า', 'คลัตช์'],
+  ['a photo of a backpack', 'กระเป๋า', 'เป้'],
+  ['a photo of a wallet', 'กระเป๋า', 'กระเป๋าสตางค์'],
+  ['a photo of an artificial flower made of fabric', 'ของที่ระลึก', 'ดอกไม้'],
+  ['a photo of a keychain', 'ของที่ระลึก', 'พวงกุญแจ'],
+  ['a photo of a brooch', 'ของที่ระลึก', 'เข็มกลัด'],
+  ['a photo of a hair clip', 'ของที่ระลึก', 'กิ๊บ/ที่คาดผม'],
+  ['a photo of a headband', 'ของที่ระลึก', 'กิ๊บ/ที่คาดผม'],
+  ['a photo of a small decorative souvenir', 'ของที่ระลึก', 'ของตกแต่ง'],
+  ['a photo of a fabric doll', 'ของที่ระลึก', 'ของตกแต่ง'],
+  ['a photo of a small gift item', 'ของที่ระลึก', ''],
+];
+
+</script>
+<script>
+/* จำแนกหมวดสินค้าด้วย MobileCLIP (Apple) รันในเครื่อง ไม่เสียเงิน
+ * เทียบรูปกับข้อความอธิบายแต่ละหมวดที่คำนวณไว้ล่วงหน้า (models/clip_text.json) จึงโหลดแค่ส่วนดูรูป
+ * อะไรที่ไม่เข้าผ้าไหม เสื้อผ้า หรือกระเป๋าชัดเจน ให้เป็นของที่ระลึก */
+(function (g) {
+  'use strict';
+  const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+  const MID = 'Xenova/mobileclip_s0';
+  let st = null, ld = null;
+  function ensure() {
+    if (st) return Promise.resolve(st);
+    if (!ld) ld = (async () => {
+      const T = await import(TJS);
+      T.env.allowLocalModels = false;
+      const [proc, vis, txt] = await Promise.all([
+        T.AutoProcessor.from_pretrained(MID),
+        T.CLIPVisionModelWithProjection.from_pretrained(MID, { dtype: g.SILK_CLIP_DTYPE || 'fp32' }),
+        loadText(),
+      ]);
+      st = { T, proc, vis, txt };
+      return st;
+    })().catch(e => { ld = null; throw e; });
+    return ld;
+  }
+  // ข้อความแต่ละหมวด (คำนวณไว้แล้ว เก็บในฐานข้อมูลร้าน) ลำดับตรงกับ CLIP_PROMPTS
+  async function loadText() {
+    const r = await fetch(g.SILK_CLIP_RPC, { method: 'POST', headers: { apikey: g.SILK_PUBKEY, Authorization: 'Bearer ' + g.SILK_PUBKEY, 'content-type': 'application/json' }, body: '{}' });
+    if (!r.ok) throw new Error('โหลดข้อมูลหมวดไม่สำเร็จ');
+    const j = await r.json(), bin = atob(j.emb), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const a = new Int16Array(u.buffer), emb = [];
+    for (let i = 0; i < j.n; i++) emb.push(Array.from(a.subarray(i * j.d, (i + 1) * j.d), x => x / 32767));
+    const prompts = g.CLIP_PROMPTS || [];
+    if (prompts.length !== j.n) throw new Error('ข้อมูลหมวดไม่ตรงกัน');
+    return { emb, prompts };
+  }
+  async function toRaw(T, src) {
+    if (typeof src === 'string') return T.RawImage.read(src);
+    if (src instanceof Blob) return T.RawImage.fromBlob(src);
+    if (src && src.getContext) return T.RawImage.fromCanvas(src);
+    throw new Error('รูปไม่ถูกต้อง');
+  }
+  async function classify(src) {
+    const { T, proc, vis, txt } = await ensure();
+    const img = await toRaw(T, src);
+    const { image_embeds } = await vis(await proc(img));
+    const v = image_embeds.normalize().tolist()[0];
+    const cosv = txt.emb.map(e => { let d = 0; for (let i = 0; i < v.length; i++) d += v[i] * e[i]; return d; }), maxCos = Math.max(...cosv);
+    const logits = cosv.map(c => 100 * c);
+    const mx = Math.max(...logits), ex = logits.map(l => Math.exp(l - mx)), sum = ex.reduce((a, b) => a + b, 0);
+    const p = ex.map(x => x / sum), cats = {};
+    txt.prompts.forEach((t, i) => { cats[t[1]] = (cats[t[1]] || 0) + p[i]; });
+    let order = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+    let cat = order[0][0], conf = order[0][1];
+    // ไม่เข้าหมวดหลักชัดเจน -> ของที่ระลึก
+    // ไม่เข้าหมวดหลักชัดเจน หรือรูปไม่เหมือนอะไรในรายการเลย (ทดสอบแล้ว: ผ้าไหมได้ประมาณ 0.28-0.32 รูปเสือได้ 0.13) -> ของที่ระลึก
+    if (cat !== 'ของที่ระลึก' && (conf < 0.45 || maxCos < 0.2)) { cat = 'ของที่ระลึก'; conf = 0.8; }
+    let best = -1, sub = '';
+    txt.prompts.forEach((t, i) => { if (t[1] === cat && t[2] && p[i] > best) { best = p[i]; sub = t[2]; } });
+    return { cat, sub, p: conf, cats, maxCos };
+  }
+  g.SilkClip = { ensure, classify, get ready() { return !!st; } };
+})(window);
+
+</script>
+<script>
 {
-const BASE='https://hokoxlnjplkaxufsutsl.supabase.co';
+const BASE='https://hokoxlnjplkaxufsutsl.supabase.co';window.SILK_CLIP_RPC=BASE+'/rest/v1/rpc/clip_text';
 const API=BASE+'/functions/v1/silk-api';
-const PUBKEY='sb_publishable_QpJ4XNEF2CZii9cbcTShdg_ZQiMosLl';
+const PUBKEY='sb_publishable_QpJ4XNEF2CZii9cbcTShdg_ZQiMosLl';window.SILK_PUBKEY=PUBKEY;
 const IMG=p=>p?BASE+'/storage/v1/object/public/silk/'+p.split('/').map(encodeURIComponent).join('/'):'';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2047,13 +2144,19 @@ function catKnn(emb){let n=0;for(const x of emb)n+=x*x;n=Math.sqrt(n)||1;const s
   const v=Object.entries(w).map(([c,k])=>({c,p:tot?k/tot:0})).sort((a,b)=>b.p-a.p),sub=Object.entries(ws).sort((a,b)=>b[1]-a[1])[0];
   return {top:v[0],near:sims[0]?sims[0].s:0,cats:new Set(catMem.map(m=>m.c)).size,sub:sub?sub[0]:''}}
 async function catSuggest(target,emb,src){const box=$('#catAi');if(!box)return;box.innerHTML='';try{await catMemLoad()}catch(_){}if(cur!==target)return;
-  let g=null;if(catMem.length){const k=catKnn(emb);if(k.top&&k.cats>=2&&k.top.p>=0.75&&k.near>=0.6)g={c:k.top.c,s:k.sub,p:k.top.p,from:'ร้าน'};else if(k.top&&k.cats===1&&k.near>=0.85)g={c:k.top.c,s:k.sub,p:k.near,from:'ร้าน'}}
+  let g=null;
+  /* อันดับ 1: MobileCLIP ในเครื่อง (ดูรูปแล้วเทียบกับคำอธิบายแต่ละหมวด) */
+  const SC=window.SilkClip;if(SC&&src){if(!SC.ready)box.innerHTML='<span class="lbl">กำลังโหลดตัวจำแนกหมวด (ครั้งแรกประมาณ 45 MB)…</span>';
+    try{const c=await SC.classify(src);if(cur!==target)return;if(c.p>=0.6)g={c:c.cat,s:c.sub,p:c.p,from:'clip'}}catch(e){console.log('[clip]',e)}}
+  /* อันดับ 2: เทียบกับสินค้าที่ร้านบันทึกไว้ (ใช้ยืนยัน/แก้ ถ้าความจำร้านมั่นใจมากกว่า) */
+  if(catMem.length){const k=catKnn(emb);let m=null;if(k.top&&k.cats>=2&&k.top.p>=0.75&&k.near>=0.6)m={c:k.top.c,s:k.sub,p:k.top.p,from:'ร้าน'};else if(k.top&&k.cats===1&&k.near>=0.9)m={c:k.top.c,s:k.sub,p:k.near,from:'ร้าน'};
+    if(m&&(!g||(m.c!==g.c&&k.near>=0.9)))g=m}
   if(!g&&AI&&src&&typeof src!=='string'){box.innerHTML='<span class="lbl">กำลังให้ AI ช่วยดูหมวดสินค้า…</span>';
-    try{const b=await toJpeg(src,640),r=await api('ai',{task:'cat',image:await toB64(b)});if(cur!==target)return;if(r&&CATS.includes(r.category))g={c:r.category,s:r.subtype||'',d:r.detail||'',p:r.sure?0.9:0.6,from:'AI'}}catch(_){}}
+    try{const b=await toJpeg(src,640),r=await api('ai',{task:'cat',image:await toB64(b)});if(cur!==target)return;if(r&&r.category)g={c:CATS.includes(r.category)?r.category:'ของที่ระลึก',s:r.subtype||'',d:r.detail||'',p:r.sure?0.9:0.6,from:'AI'}}catch(_){}}
   if(cur!==target)return;if(!g){box.innerHTML='';return}
   const auto=!target.edit&&!target.catTouched&&g.p>=0.75;
   if(auto){$('#category').value=g.c;const F=CATF[g.c];if(g.s&&F&&F.sub.includes(g.s)&&!$('#subtype').value)$('#subtype').value=g.s;if(g.c==='ผ้าไหม')$('#subtype').value='';if(g.d&&!$('#detail').value&&g.c!=='ผ้าไหม')$('#detail').value=g.d;catDraw();renderExtras()}
-  box.innerHTML=`<span class="lbl">${auto?'เลือกหมวดให้แล้ว':'ระบบคิดว่า'}: <b>${esc(g.c)}${g.s&&g.c!=='ผ้าไหม'?' · '+esc(g.s):''}</b> (${g.from==='AI'?'AI ช่วยดู':'เทียบกับสินค้าในร้าน '+pctTxt(g.p)}) ${auto?'ผิดก็กดเปลี่ยนได้':''}</span>`+(auto?'':`<button type="button" data-cg="${esc(g.c)}" data-cs="${esc(g.s||'')}">ใช้หมวดนี้</button>`)}
+  box.innerHTML=`<span class="lbl">${auto?'เลือกหมวดให้แล้ว':'ระบบคิดว่า'}: <b>${esc(g.c)}${g.s&&g.c!=='ผ้าไหม'?' · '+esc(g.s):''}</b> (${g.from==='AI'?'AI ช่วยดู':g.from==='clip'?'ตัวจำแนกในเครื่อง '+pctTxt(g.p):'เทียบกับสินค้าในร้าน '+pctTxt(g.p)}) ${auto?'ผิดก็กดเปลี่ยนได้':''}</span>`+(auto?'':`<button type="button" data-cg="${esc(g.c)}" data-cs="${esc(g.s||'')}">ใช้หมวดนี้</button>`)}
 $('#catAi').onclick=e=>{const b=e.target.closest('[data-cg]');if(!b)return;$('#category').value=b.dataset.cg;const F=CATF[b.dataset.cg];if(F&&F.sub.includes(b.dataset.cs))$('#subtype').value=b.dataset.cs;if(cur)cur.catTouched=true;catDraw();renderExtras();$('#catAi').innerHTML=''};
 async function catLearn(job,item){if(!SP)return;try{await catMemLoad();let emb=job.patEmb;
   if(!emb){const src=job.q?(job.q.blob||job.q.file):IMG(item.img_path);emb=(await SP.analyse(src,{shop:true})).emb}
