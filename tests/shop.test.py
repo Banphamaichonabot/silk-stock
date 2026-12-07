@@ -340,6 +340,8 @@ async def main():
             ok('1 ชิ้น' in t and 'ตะกร้า' in t and 'รอชำระเงิน' in t and '฿' in t,'แถบบอกจำนวนชิ้นและยอดรวม',t)
             r=await pg.evaluate("(()=>{const r=document.querySelector('#cbar').getBoundingClientRect();return [r.left>=0,r.right<=innerWidth,r.bottom<=innerHeight]})()")
             ok(all(r),f'แถบอยู่ในจอพอดี ({w}px)',r)
+            th=await pg.evaluate("(()=>{const t=document.querySelector('.toast.on')||document.querySelector('.toast');return t.getBoundingClientRect().height})()")
+            ok(th<60,f'ข้อความแจ้งเตือนอยู่บรรทัดเดียว ({w}px)',th)
             await pg.click('#cbar'); await pg.wait_for_timeout(600)
             ok(await pg.evaluate("document.querySelector('#cart').classList.contains('open')"),'กดแถบแล้วเปิดตะกร้า')
             vis=await pg.evaluate("getComputedStyle(document.querySelector('#cbar')).visibility")
