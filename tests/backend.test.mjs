@@ -4,7 +4,7 @@ import { DB } from './fake-supabase.mjs';
 const PIN = '4321';
 let handler;
 globalThis.Deno = { env: { get: k => ({ SUPABASE_URL: 'x', SUPABASE_SERVICE_ROLE_KEY: 'x', SHOP_PIN: PIN, ANTHROPIC_API_KEY: '' })[k] }, serve: h => { handler = h; } };
-const out = await build({ entryPoints: ['../fn/index.ts'], bundle: true, format: 'esm', write: false, platform: 'neutral',
+const out = await build({ entryPoints: ['./fn/silk-api.ts'], bundle: true, format: 'esm', write: false, platform: 'neutral',
   plugins: [{ name: 'fake', setup(b) { b.onResolve({ filter: /^npm:@supabase/ }, () => ({ path: new URL('./fake-supabase.mjs', import.meta.url).href, external: true })); } }] });
 const src = out.outputFiles[0].text;
 const fs = await import('fs'); fs.writeFileSync('/tmp/fn-test.mjs', src);
