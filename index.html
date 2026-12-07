@@ -1193,8 +1193,27 @@ function cropTo(i,ratio,max){const w=i.naturalWidth||i.width,h=i.naturalHeight||
 /* ถ่ายคู่: รูปผ้าเต็มผืนเป็นภาพหลัก + รูปป้ายรหัส/ราคาเป็นกรอบมุมขวาล่าง */
 const TAG_RATIO=4/3;
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+/* รูปป้าย: หาป้ายกระดาษสีขาวในรูป (ถ่ายใกล้หรือไกลก็ได้) แล้วครอบให้ป้ายอยู่กลางกรอบ ขนาดเท่ากันทุกรูป */
+function tagFocus(img){const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,S=200/Math.max(W,H),w=Math.max(1,Math.round(W*S)),h=Math.max(1,Math.round(H*S));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
+  const m=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);m[i]=(mx>170&&(mx-mn)/mx<.28)?1:0}
+  // กลุ่มพิกเซลสีขาวที่ใหญ่ที่สุดและไม่ติดขอบรูปทั้งด้าน = ป้าย
+  const lab=new Int32Array(w*h).fill(-1);let best=null;const st=[];
+  for(let i=0;i<w*h;i++){if(!m[i]||lab[i]>=0)continue;let n=0,x0=w,y0=h,x1=0,y1=0;st.push(i);lab[i]=i;
+    while(st.length){const k=st.pop(),x=k%w,y=(k/w)|0;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(const q of [k-1,k+1,k-w,k+w]){if(q<0||q>=w*h||lab[q]>=0||!m[q])continue;if((q===k-1&&x===0)||(q===k+1&&x===w-1))continue;lab[q]=i;st.push(q)}}
+    const bw=x1-x0+1,bh=y1-y0+1,fill=n/(bw*bh),edge=(x0===0&&x1===w-1)||(y0===0&&y1===h-1);
+    if(n>w*h*.004&&fill>.35&&!edge&&bw<w*.95&&bh<h*.95&&(!best||n>best.n))best={n,x0,y0,x1,y1}}
+  let cx=W/2,cy=H/2,cw,ch;
+  if(best){const bx=best.x0/S,by=best.y0/S,bw=(best.x1-best.x0+1)/S,bh=(best.y1-best.y0+1)/S;cx=bx+bw/2;cy=by+bh/2;
+    cw=Math.max(bw*1.35,bh*1.35*TAG_RATIO);ch=cw/TAG_RATIO}
+  else{cw=Math.min(W,H*TAG_RATIO);ch=cw/TAG_RATIO}
+  if(cw>W){cw=W;ch=cw/TAG_RATIO}if(ch>H){ch=H;cw=ch*TAG_RATIO}
+  const sx=Math.min(W-cw,Math.max(0,cx-cw/2)),sy=Math.min(H-ch,Math.max(0,cy-ch/2)),k=Math.min(1,900/cw),o=document.createElement('canvas');o.width=Math.round(cw*k);o.height=Math.round(ch*k);
+  o.getContext('2d').drawImage(img,sx,sy,cw,ch,0,0,o.width,o.height);return o}
+async function tagBlob(b){const u=URL.createObjectURL(b);try{const c=tagFocus(await loadImg(u));return await new Promise(r=>c.toBlob(r,'image/jpeg',.92))}finally{URL.revokeObjectURL(u)}}
 async function combinePair(b1,b2){const u1=URL.createObjectURL(b1),u2=URL.createObjectURL(b2);
-  try{const c=cropTo(await loadImg(u1),RATIO,1600),t=cropTo(await loadImg(u2),TAG_RATIO,900),g=c.getContext('2d'),W=c.width,H=c.height;
+  try{const c=cropTo(await loadImg(u1),RATIO,1600),t=tagFocus(await loadImg(u2)),g=c.getContext('2d'),W=c.width,H=c.height;
     const iw=Math.round(W*.34),ih=Math.round(iw/TAG_RATIO),m=Math.round(W*.03),x=W-iw-m,y=H-ih-m,b=Math.max(2,Math.round(W*.0035)),r=Math.round(W*.022);
     g.save();g.shadowColor='rgba(0,0,0,.28)';g.shadowBlur=W*.018;g.shadowOffsetY=W*.004;g.fillStyle='#fff';rr(g,x-b,y-b,iw+2*b,ih+2*b,r+b);g.fill();g.restore();
     g.save();rr(g,x,y,iw,ih,r);g.clip();g.drawImage(t,x,y,iw,ih);g.restore();
@@ -1262,7 +1281,7 @@ async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHe
   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));if(!blob)return;
   const thumb=u=>{const im=new Image();im.src=u;im.alt='';$('#camLast').replaceChildren(im)};
   if(camMode==='pair'&&camStep===1){if(pairQ){pairQ=null}pairN++;pairFirst=blob;camStep=2;updStep();thumb(URL.createObjectURL(blob));return}
-  if(camMode==='pair'&&camStep===2){const b2=blob,comb=await combinePair(pairFirst,b2);pairFirst=null;const q=addBlob(comb,b2);q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
+  if(camMode==='pair'&&camStep===2){const b2=await tagBlob(blob),comb=await combinePair(pairFirst,blob);pairFirst=null;const q=addBlob(comb,b2);q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
   if(camMode==='pair'){if(!pairQ)return;const u=URL.createObjectURL(blob);pairQ.ex.push({blob,url:u});thumb(u);if(cur&&cur.q===pairQ)renderExtras();
     if(camStep>=5){closeCam();return}camStep++;updStep();return}
   const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
@@ -1271,7 +1290,7 @@ $('#camBtn').onclick=()=>openCam('single');$('#pairBtn').onclick=()=>openCam('pa
 $('#pairFiles').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
   if(fs.length<2){banner('เลือกอย่างน้อย 2 รูป (ผ้า + ป้าย)',4000);return}
   if(fs.length%2)banner('จำนวนรูปเป็นเลขคี่ รูปสุดท้ายจะไม่ถูกใช้',5000);
-  for(let i=0;i+1<fs.length;i+=2){try{addBlob(await combinePair(fs[i],fs[i+1]),fs[i+1])}catch(_){}}
+  for(let i=0;i+1<fs.length;i+=2){try{addBlob(await combinePair(fs[i],fs[i+1]),await tagBlob(fs[i+1]))}catch(_){}}
   if(!cur&&queue.length)openQ(queue[0])};$('#camClose').onclick=()=>{if(camMode==='pair'&&camStep===2&&pairFirst&&!pairQ){const q=addBlob(pairFirst);q.ex=[];pairQ=q;pairFirst=null;camStep=3;updStep();return}closeCam()};
 $('#camNext').onclick=()=>{pairQ=null;camStep=1;updStep();$('#camLast').innerHTML='';banner('ถ่ายผืนถัดไปได้เลย ผืนก่อนหน้าอยู่ในคิวแล้ว',2500)};$('#shutter').onclick=shoot;
 document.querySelector('.ratios').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;camRatio=b.dataset.r;try{localStorage.setItem('silkRatio2',camRatio)}catch(_){}renderRatios();layoutCam()};
