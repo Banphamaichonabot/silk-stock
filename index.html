@@ -37,6 +37,7 @@ textarea{min-height:88px;resize:vertical}
 .hide{display:none!important}
 .note{color:var(--mut);font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hsetup{margin-top:10px;padding:14px 16px;border-radius:14px;background:var(--bg2,#f4f2f0);text-align:left;font-size:14px;line-height:1.55}.hsetup b{display:block;margin-bottom:4px}.hsetup p{margin:0 0 6px;color:#666}.hsetup ol{margin:0 0 10px;padding-left:20px}.hsetup code{background:rgba(0,0,0,.06);padding:1px 6px;border-radius:6px}.hsetup .row{gap:8px;flex-wrap:wrap}.hsetup a.pri{display:inline-flex;align-items:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -2101,15 +2102,6 @@ async function itemBlobs(it,withEx=true){const out=[];const pb=promoBlob(it);
   try{out.push(pb?await pb:await (await fetch(IMG(it.sale_path||it.img_path))).blob())}catch(_){}
   if(withEx)for(const p of it.extra_paths||[]){try{out.push(await (await fetch(IMG(p))).blob())}catch(_){}}
   return out}
-/* รวมหลายรูปเป็นภาพเดียว (คลิปบอร์ดของคอมรับได้ครั้งละ 1 รูป จึงรวมให้วางทีเดียวจบ) */
-async function collage(blobs){const ims=[];for(const b of blobs){try{ims.push(await createImageBitmap(b))}catch(_){}}
-  if(!ims.length)throw new Error('no image');if(ims.length===1)return await toPng2(blobs[0]);
-  const n=ims.length,cols=n<=2?n:n<=4?2:n<=9?3:4,rows=Math.ceil(n/cols),cw=Math.min(900,Math.round(2400/cols)),gap=Math.round(cw*.02);
-  const ratio=ims[0].height/ims[0].width,ch=Math.round(cw*ratio),c=document.createElement('canvas');c.width=cols*cw+(cols+1)*gap;c.height=rows*ch+(rows+1)*gap;
-  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-  ims.forEach((im,i)=>{const x=gap+(i%cols)*(cw+gap),y=gap+Math.floor(i/cols)*(ch+gap),k=Math.max(cw/im.width,ch/im.height),w=im.width*k,h=im.height*k;
-    g.save();g.beginPath();g.rect(x,y,cw,ch);g.clip();g.drawImage(im,x+(cw-w)/2,y+(ch-h)/2,w,h);g.restore()});
-  return await new Promise(r=>c.toBlob(r,'image/png'))}
 async function prLoad(){try{const r=await api('promos');promos=r.promos||[];renderStock();if(!$('#t-promo').classList.contains('hide'))prRender()}catch(_){}}
 const toLocal=iso=>{if(!iso)return'';const d=new Date(iso),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`};
 const fmtDT=iso=>new Date(iso).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -2324,9 +2316,9 @@ $('#selCopy').onclick=()=>busy($('#selCopy'),async()=>{const its=items.filter(it
   if(!blobs.length){say('โหลดรูปไม่ได้ ตรวจอินเทอร์เน็ต');return}
   const files=blobs.map((b,i)=>new File([b],`silk-${i+1}.jpg`,{type:b.type||'image/jpeg'}));
   if(mobileShare(files)){try{await navigator.share({files});say(`ส่ง ${files.length} รูปแล้ว`)}catch(e){if(e.name==='NotAllowedError'){prepared=files;$('#selImg span').textContent=`ส่ง ${files.length} รูป`;say('รูปพร้อมแล้ว กดปุ่ม "ส่ง" อีกครั้ง')}else say('')}return}
-  if(!(navigator.clipboard&&window.ClipboardItem)){say('เบราว์เซอร์นี้คัดลอกรูปไม่ได้ ใช้ "บันทึกเป็นรูป" แทน');return}
-  say('กำลังรวมรูป…');await navigator.clipboard.write([new ClipboardItem({'image/png':collage(blobs)})]);
-  say(blobs.length>1?`คัดลอกแล้ว รวม ${blobs.length} รูปเป็นภาพเดียว กด Ctrl+V วางในแชทได้เลย`:'คัดลอกแล้ว กด Ctrl+V วางในแชทได้เลย')});
+  if(blobs.length===1){await navigator.clipboard.write([new ClipboardItem({'image/png':toPng2(blobs[0])})]);say('คัดลอกแล้ว กด Ctrl+V วางในแชทได้เลย');return}
+  if(!helperOn()){helperSetup($('#selSt'),()=>$('#selCopy').click());return}
+  await copyFiles(blobs);say(`กำลังคัดลอก ${blobs.length} ไฟล์… พอมีแจ้งเตือน "คัดลอกแล้ว" มุมขวาล่าง กด Ctrl+V ในแชทได้เลย`)});
 
 /* บันทึกเป็นไฟล์รูป: มือถือ = เมนูบันทึกรูปภาพ, คอม = เลือกโฟลเดอร์แล้วบันทึกทุกรูปในครั้งเดียว */
 $('#selImg').onclick=()=>busy($('#selImg'),async()=>{
@@ -2359,15 +2351,25 @@ function fabricColor(img){try{const c=document.createElement('canvas');c.width=1
 $('#cards').addEventListener('load',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.dataset.bg)return;const col=fabricColor(i);if(col){bgOf[i.dataset.bg]=col;i.parentElement.style.backgroundColor=col}},true);
 /* ส่ง/คัดลอกรูปทั้งหมดของรายการ: มือถือเปิดเมนูแชร์ (เลือก Messenger ได้เลย) คอมคัดลอกทีละรูปไปวางในแชท */
 async function toPng2(blob){if(blob.type==='image/png')return blob;const bm=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))}
+/* คอม: คัดลอกรูปหลายไฟล์ลงคลิปบอร์ดผ่านตัวช่วย SilkCopy (ติดตั้งในเครื่องครั้งเดียว)
+ * เว็บดาวน์โหลดรูปเป็น silk-<token>-N.jpg แล้วเรียก silkcopy: ให้ตัวช่วยใส่ไฟล์ทั้งหมดลงคลิปบอร์ด จากนั้น Ctrl+V ในแชท */
+const helperOn=()=>{try{return localStorage.getItem('silkCopyHelper')==='1'}catch(_){return false}};
+function helperSetup(el,retry){el.innerHTML=`<div class="hsetup"><b>ตั้งค่าครั้งเดียว: ติดตั้งตัวช่วย SilkCopy</b><p>เว็บใส่ไฟล์หลายไฟล์ลงคลิปบอร์ดเองไม่ได้ ต้องมีตัวช่วยเล็กๆ ในคอม ติดตั้งครั้งเดียวใช้ได้ตลอด</p><ol><li>ดาวน์โหลดแล้วแตกไฟล์ zip</li><li>ดับเบิลคลิก <code>install.cmd</code></li><li>กลับมากด "ติดตั้งแล้ว"</li></ol><div class="row"><a class="pri" href="tools/silkcopy.zip" download>ดาวน์โหลดตัวช่วย</a><button type="button" data-hok>ติดตั้งแล้ว</button></div></div>`;
+  el.querySelector('[data-hok]').onclick=()=>{try{localStorage.setItem('silkCopyHelper','1')}catch(_){}el.textContent='';retry&&retry()}}
+async function copyFiles(blobs){const t=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+  for(let i=0;i<blobs.length;i++){const ext=/png/.test(blobs[i].type)?'png':'jpg';saveBlob(blobs[i],`silk-${t}-${i+1}.${ext}`);await new Promise(r=>setTimeout(r,220))}
+  const a=document.createElement('a');a.href=`silkcopy:copy?t=${t}&n=${blobs.length}`;document.body.append(a);a.click();a.remove()}
 async function shareAll(it,btn){const st=$('#shSt'),lab=btn.querySelector('span'),def=lab.textContent;
   try{lab.textContent='กำลังเตรียมรูป…';btn.disabled=true;
     const blobs=await itemBlobs(it,true);if(!blobs.length)throw new Error('none');
     const files=blobs.map((b,i)=>new File([b],`${it.code}${i?'-'+(i+1):''}.jpg`,{type:b.type||'image/jpeg'}));
     if(mobileShare(files)){btn.disabled=false;lab.textContent=def;
       try{await navigator.share({files});st.textContent='ส่งแล้ว'}catch(e){if(e.name==='NotAllowedError'){lab.textContent=`แตะอีกครั้งเพื่อส่ง ${files.length} รูป`;btn.onclick=async()=>{btn.onclick=null;lab.textContent=def;try{await navigator.share({files})}catch(_){}}}else if(e.name!=='AbortError')st.textContent='เปิดเมนูแชร์ไม่ได้ ลองดาวน์โหลดแทน'}return}
-    // คอม: รวมทุกรูปเป็นภาพเดียวแล้วคัดลอกครั้งเดียว
-    await navigator.clipboard.write([new ClipboardItem({'image/png':collage(blobs)})]);
-    btn.disabled=false;lab.textContent=def;st.textContent=blobs.length>1?`คัดลอกแล้ว รวม ${blobs.length} รูปเป็นภาพเดียว กด Ctrl+V วางในแชทได้เลย`:'คัดลอกแล้ว กด Ctrl+V วางในแชทได้เลย'
+    // คอม: รูปเดียวคัดลอกตรง หลายรูปใช้ตัวช่วย SilkCopy ใส่ไฟล์ทั้งหมดลงคลิปบอร์ด
+    btn.disabled=false;lab.textContent=def;
+    if(blobs.length===1){await navigator.clipboard.write([new ClipboardItem({'image/png':toPng2(blobs[0])})]);st.textContent='คัดลอกแล้ว กด Ctrl+V วางในแชทได้เลย';return}
+    if(!helperOn()){helperSetup(st,()=>shareAll(it,btn));return}
+    await copyFiles(blobs);st.textContent=`กำลังคัดลอก ${blobs.length} ไฟล์… พอมีแจ้งเตือน "คัดลอกแล้ว" มุมขวาล่าง กด Ctrl+V ในแชทได้เลย`
   }catch(e){btn.disabled=false;lab.textContent=def;st.textContent='คัดลอกไม่ได้ ใช้ปุ่มดาวน์โหลดแทน'}}
 async function download(url,name){try{const b=await (await fetch(url)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){window.open(url,'_blank')}}
 function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบุ'?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';const pic=IMG(it.sale_path||it.img_path);

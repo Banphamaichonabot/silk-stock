@@ -63,6 +63,39 @@ async function askClaude(prompt: string, image?: string | string[], model = "cla
   return JSON.parse(m[0]);
 }
 
+
+// ===== คำภาษาอังกฤษของชื่อลาย/สี สำหรับหน้าร้าน (ทับศัพท์อัตโนมัติด้วย AI แล้วเก็บไว้ใช้ซ้ำ) =====
+const I18N_RULES = `แปลคำจากร้านผ้าไหมมัดหมี่ อ.ชนบท ขอนแก่น เป็นภาษาอังกฤษสำหรับหน้าเว็บ
+กฎ:
+- kind=pattern คือชื่อลายผ้า: ตัดคำว่า "ลาย" ข้างหน้าทิ้ง ชื่อเฉพาะให้เขียนทับศัพท์ตามหลักราชบัณฑิตยสถาน (RTGS) ไม่ใส่วรรณยุกต์ แยกคำให้อ่านง่าย ขึ้นต้นตัวใหญ่ทุกคำ
+  คำบรรยายให้แปลความหมาย: ประยุกต์=Contemporary (ไว้ท้ายชื่อลาย), โบราณ=Classic, ผสม=&, มัดหมี่=Mudmee
+  ตัวอย่าง: ลายจี่เพชร=Chi Phet, ลายนาคเชิงเทียนประยุกต์=Nak Choeng Thian Contemporary, จั๋วผสมลำน้ำพอง=Chua & Lam Nam Phong, ลายขอเจ้าฟ้า=Kho Chao Fa, ลายแคนแก่นคูน=Khaen Kaen Khun, ลายหางปลาวาฬ=Hang Pla Wan, ลายกงสาย=Kong Sai, ลายปีกหงส์=Pik Hong
+- kind=color คือชื่อสีผ้า: แปลเป็นภาษาอังกฤษตัวเล็กทั้งหมด สั้นๆ เช่น ม่วงกะปิ=mauve, เขียวตอง=leaf green, ทองอ่อน=light gold, กรม=navy, ชา=tea brown, ม่วงแดง=plum red
+- ห้ามใส่คำอธิบายเพิ่ม ตอบ JSON อย่างเดียว รูปแบบ {"items":[{"th":"...","en":"..."}]} ครบทุกคำที่ให้มาตามลำดับ`;
+let i18nBusy = false;
+async function i18nFill(terms: { th: string; kind: string }[]) {
+  if (!AI_KEY || !terms.length || i18nBusy) return;
+  i18nBusy = true;
+  try {
+    const list = terms.slice(0, 25);
+    const r = await askClaude(I18N_RULES + "\n\nคำที่ต้องแปล:\n" + list.map((t) => `- kind=${t.kind} th=${t.th}`).join("\n"), undefined, "claude-haiku-5-5");
+    const rows = (r.items ?? []).map((x: any) => ({ th: String(x.th ?? "").trim(), en: String(x.en ?? "").trim().slice(0, 80) }))
+      .filter((x: any) => x.th && x.en && /^[A-Za-z0-9 &'().,\-]+$/.test(x.en) && list.some((t) => t.th === x.th))
+      .map((x: any) => ({ ...x, kind: list.find((t) => t.th === x.th)!.kind }));
+    if (rows.length) await sb.from("i18n_terms").upsert(rows, { onConflict: "th", ignoreDuplicates: true });
+  } catch (e) { console.error("i18n", e); } finally { i18nBusy = false; }
+}
+async function i18nMap(items: any[]) {
+  const want = new Map<string, string>();
+  for (const it of items) { if (it.pattern) want.set(String(it.pattern).trim(), "pattern"); if (it.color_main) want.set(String(it.color_main).trim(), "color"); }
+  if (!want.size) return {};
+  const { data } = await sb.from("i18n_terms").select("th,en").in("th", [...want.keys()]);
+  const map: Record<string, string> = {}; for (const r of data ?? []) map[r.th] = r.en;
+  const miss = [...want].filter(([th]) => !map[th]).map(([th, kind]) => ({ th, kind }));
+  if (miss.length) { const job = i18nFill(miss); try { (globalThis as any).EdgeRuntime?.waitUntil(job); } catch (_) { /* */ } }
+  return map;
+}
+
 // คำสั่งอ่านป้าย (ใช้ข้อความเดียวกับลิงก์ Claude)
 function readPrompt(hasTag: boolean, hint: string) {
   return `คุณช่วยร้านผ้าไหมอ่านป้ายที่ติดบนผ้า ป้ายเขียนด้วยมือ มีรหัสสินค้าและราคาเป็นบาท
@@ -337,7 +370,8 @@ Deno.serve(async (req) => {
     // โปรโมชั่นที่กำลังใช้: ใส่ราคาโปรให้สินค้า (ซ้อนหลายโปรเอาราคาต่ำสุด)
     const best = await salePrices(), cfg = await checkoutCfg(), held = await heldQty();
     const items = (data ?? []).filter((it: any) => (Number(it.qty) || 1) - (held[it.id] ?? 0) > 0).map((it: Record<string, unknown>) => { const b = best[String(it.id)], f = finalPrice(it, best); return b && f < (Number(it.price) || 0) ? { ...it, sale_price: f, sale_name: b.name, sale_ends: b.ends } : it; });
-    return out({ items, shop: st?.value ?? {}, checkout: { on: cfg.on && !!cfg.promptpay, ship: cfg.ship, hold: cfg.hold } });
+    let i18n: Record<string, string> = {}; try { i18n = await i18nMap(items); } catch (_) { /* */ }
+    return out({ items, i18n, shop: st?.value ?? {}, checkout: { on: cfg.on && !!cfg.promptpay, ship: cfg.ship, hold: cfg.hold } });
   }
   try { const pr = await publicAction(action, body, req); if (pr) return pr; } catch (e) { console.error(e); return out({ error: "server" }, 500); }
   if (action === "ping") { await sb.from("settings").select("key").limit(1); return out({ ok: true, t: Date.now() }); }
@@ -349,6 +383,10 @@ Deno.serve(async (req) => {
 
   try {
     switch (action) {
+      case "i18n_list": { const { data } = await sb.from("i18n_terms").select("*").order("created_at", { ascending: false }).limit(500); return out({ terms: data ?? [] }); }
+      case "i18n_set": { const th = clip(body.th, 80), en = clip(body.en, 80); if (!th) return out({ error: "bad" }, 400);
+        if (!en) { await sb.from("i18n_terms").delete().eq("th", th); return out({ ok: true }); }
+        await sb.from("i18n_terms").upsert({ th, en, kind: body.kind === "color" ? "color" : "pattern", manual: true }, { onConflict: "th" }); return out({ ok: true }); }
       case "orders": {
         const { data } = await sb.from("orders").select("*").order("created_at", { ascending: false }).limit(200);
         const now = new Date().toISOString();
