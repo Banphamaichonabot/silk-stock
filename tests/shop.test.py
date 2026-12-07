@@ -300,6 +300,12 @@ async def main():
                 ok(await pg.evaluate("!!document.querySelector('#fdSide .fd-ok')"),'ผลแสดงว่าตรวจแล้วเป็นผ้า')
             else:
                 ok(not nf and await pg.evaluate("!!document.querySelector('#fdSide .fd-bars')"),'โหลดโมเดลขั้นที่ 1 ไม่ได้: ข้ามไปดูลายตามปกติ ไม่ค้าง')
+            if kind=='silk':
+                await pg.set_viewport_size({'width':390,'height':844}); await pg.evaluate("scrollTo(0,0)")
+                await pg.set_input_files('#fdFile',{'name':'y.png','mimeType':'image/png','buffer':bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082')})
+                await pg.wait_for_timeout(2200)
+                t=await pg.evaluate("document.querySelector('#fdSide').getBoundingClientRect().top")
+                ok(0<=t<=300,'มือถือ: ทำงานเสร็จแล้วเลื่อนลงไปที่ผลเอง',t)
             ok(not errs,f'ด่านตรวจผ้าไม่มี error ({kind})',errs)
             await pg.close()
     except Exception as e:
