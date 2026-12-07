@@ -550,7 +550,7 @@ dialog::backdrop{background:#0008}
   <div id="w-cfg" class="hide">
     <div class="ed" style="max-width:560px">
       <p class="note" id="cfgState"></p>
-      <label class="f"><span>เลขพร้อมเพย์ของร้าน (เบอร์โทร 10 หลัก, เลขบัตร 13 หลัก หรือรหัสร้านค้า 15 หลัก)</span><input id="cfgPP" inputmode="numeric" autocomplete="off" maxlength="20"></label>
+      <label class="f"><span>เลขพร้อมเพย์ของร้าน (รหัส 15 หลักใต้ QR รับเงิน, เบอร์มือถือที่ผูกพร้อมเพย์ หรือเลขบัตร 13 หลัก — ห้ามใช้เลขบัญชีธนาคาร)</span><input id="cfgPP" inputmode="numeric" autocomplete="off" maxlength="20"></label>
       <div id="cfgPrev" class="note"></div>
       <div class="grid2"><label class="f"><span>ค่าส่งต่อออเดอร์ (บาท, 0 = ส่งฟรี)</span><input id="cfgShip" inputmode="numeric"></label>
         <label class="f"><span>จองสินค้าให้ลูกค้ากี่นาที</span><input id="cfgHold" inputmode="numeric"></label></div>
@@ -2698,10 +2698,11 @@ function stRender(){const sum=(k)=>{const m=new Map();for(const r of stRows)if(r
 
 async function cfgLoad(){try{const c=(await api('checkout_get')).cfg||{};$('#cfgPP').value=c.promptpay||'';$('#cfgShip').value=c.ship||0;$('#cfgHold').value=c.hold||15;$('#cfgOn').checked=!!c.on;cfgDraw(c)}catch(_){$('#cfgState').textContent='โหลดการตั้งค่าไม่ได้'}}
 function cfgDraw(c){$('#cfgState').innerHTML=c.on?'<b style="color:#167a3e">เปิดอยู่</b> ลูกค้าสั่งซื้อและจ่ายเงินในเว็บได้':'<b>ปิดอยู่</b> ลูกค้ายังสั่งในเว็บไม่ได้ (ใช้ส่งรายการทาง Messenger ตามเดิม)';cfgPrev()}
-function cfgPrev(){const v=$('#cfgPP').value.replace(/\D/g,'');$('#cfgPrev').textContent=!v?'':[10,13,15].includes(v.length)?`รูปแบบถูกต้อง (${v.length===10?'เบอร์โทร':v.length===13?'เลขบัตร/เลขผู้เสียภาษี':'รหัสร้านค้า/e-Wallet'}) ลองสั่งในโหมดทดสอบแล้วสแกนด้วยแอปธนาคาร ดูว่าชื่อผู้รับถูกต้องก่อนเปิดจริง`:'ต้องเป็นตัวเลข 10, 13 หรือ 15 หลัก'}
+function cfgPrev(){const v=$('#cfgPP').value.replace(/\D/g,'');const el=$('#cfgPrev');el.style.color=v.length===10?'#c46a00':'';el.textContent=!v?'':v.length===10?'⚠ เลข 10 หลักระบบจะใช้เป็น "เบอร์มือถือที่ผูกพร้อมเพย์" เท่านั้น ถ้าเป็นเลขบัญชีธนาคาร QR จะจ่ายไม่ได้ หรือเงินอาจไปเข้าคนอื่น ให้ใช้รหัส 15 หลักที่อยู่ใต้ QR รับเงินของธนาคารแทน':[13,15].includes(v.length)?`รูปแบบถูกต้อง (${v.length===13?'เลขบัตร/เลขผู้เสียภาษี':'รหัสร้านค้า/e-Wallet'}) ลองสั่งในโหมดทดสอบแล้วสแกนด้วยแอปธนาคาร ดูว่าชื่อผู้รับถูกต้องก่อนเปิดจริง`:'ต้องเป็นตัวเลข 10, 13 หรือ 15 หลัก'}
 $('#cfgPP').oninput=cfgPrev;
 $('#cfgSave').onclick=async()=>{const e=$('#cfgErr');e.textContent='';const cfg={promptpay:$('#cfgPP').value,ship:$('#cfgShip').value,hold:$('#cfgHold').value,on:$('#cfgOn').checked};
-  if(cfg.on&&!confirm('เปิดให้ลูกค้าสั่งซื้อและจ่ายเงินในเว็บจริง? ทดสอบสแกน QR ในโหมดทดสอบแล้วใช่ไหม'))return;
+  if(cfg.on&&String(cfg.promptpay).replace(/\D/g,'').length===10&&!confirm('เลข 10 หลักต้องเป็นเบอร์มือถือที่ผูกพร้อมเพย์ของร้านเท่านั้น (ไม่ใช่เลขบัญชี) ใช่เบอร์พร้อมเพย์จริงไหม?'))return;
+  if(cfg.on&&!confirm('เปิดให้ลูกค้าสั่งซื้อและจ่ายเงินในเว็บจริง? ทดสอบสแกนแล้ว "โอนได้จริง" และขึ้นชื่อผู้รับถูกต้องแล้วใช่ไหม'))return;
   try{const r=await api('checkout_save',{cfg});cfgDraw(r.cfg);e.textContent='';$('#cfgSave').textContent='บันทึกแล้ว';setTimeout(()=>$('#cfgSave').textContent='บันทึก',1500)}catch(x){e.textContent=x.code==='promptpay'?'เลขพร้อมเพย์ไม่ถูกต้อง':'บันทึกไม่สำเร็จ'}};
 // ตอนเปิดแอป เช็กออเดอร์ที่ต้องจัดการ (ขึ้นตัวเลขที่แท็บ)
 setTimeout(()=>{if(pin)api('orders').then(r=>{orders=r.orders||[];wBadge()}).catch(()=>{})},4000);
