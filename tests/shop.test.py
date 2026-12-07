@@ -329,6 +329,27 @@ async def main():
         await pg.close()
     except Exception as e:
         R['fail'].append('พังกลางคัน # 19-20: '+str(e).split(chr(10))[0][:150])
+    try:
+        # 21 แถบลอยด้านล่างเมื่อมีของในตะกร้า
+        for w in (390,1280):
+            m=Mock(); pg,errs=await page(b,m,w,init=CLEAN)
+            ok(not await pg.evaluate("document.querySelector('#cbar').classList.contains('on')"),f'ตะกร้าว่าง: ไม่มีแถบด้านล่าง ({w}px)')
+            await pg.evaluate("document.querySelector('.qadd').click()"); await pg.wait_for_timeout(700)
+            ok(await pg.evaluate("document.querySelector('#cbar').classList.contains('on')"),f'ใส่ตะกร้าแล้ว: แถบด้านล่างขึ้น ({w}px)')
+            t=await pg.evaluate("document.querySelector('#cbarT').textContent+'|'+document.querySelector('#cbarS').textContent")
+            ok('1 ชิ้น' in t and 'ตะกร้า' in t and 'รอชำระเงิน' in t and '฿' in t,'แถบบอกจำนวนชิ้นและยอดรวม',t)
+            r=await pg.evaluate("(()=>{const r=document.querySelector('#cbar').getBoundingClientRect();return [r.left>=0,r.right<=innerWidth,r.bottom<=innerHeight]})()")
+            ok(all(r),f'แถบอยู่ในจอพอดี ({w}px)',r)
+            await pg.click('#cbar'); await pg.wait_for_timeout(600)
+            ok(await pg.evaluate("document.querySelector('#cart').classList.contains('open')"),'กดแถบแล้วเปิดตะกร้า')
+            vis=await pg.evaluate("getComputedStyle(document.querySelector('#cbar')).visibility")
+            ok(vis=='hidden','เปิดตะกร้าอยู่: แถบหลบไป',vis)
+            await pg.evaluate("document.querySelector('[data-rm]').click()"); await pg.wait_for_timeout(300)
+            ok(not await pg.evaluate("document.querySelector('#cbar').classList.contains('on')"),'ลบของจนตะกร้าว่าง: แถบหายไป')
+            ok(not errs,f'แถบตะกร้าไม่มี error ({w}px)',errs)
+            await pg.close()
+    except Exception as e:
+        R['fail'].append('พังกลางคัน # 21 แถบตะกร้า: '+str(e).split(chr(10))[0][:150])
     try: await pg.close()
     except Exception: pass
     await b.close()
