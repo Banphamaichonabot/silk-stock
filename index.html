@@ -1540,16 +1540,23 @@ function crop34(i,max){const w=i.naturalWidth,h=i.naturalHeight;let sw=w,sh=w/RA
   const k=Math.min(1,max/sh),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
   c.getContext('2d').drawImage(i,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 async function toJpeg(file,max=1600){const u=URL.createObjectURL(file);try{return await crop34(await loadImg(u),max)}finally{URL.revokeObjectURL(u)}}
-async function saleImage(src,code,price,qty,unit){qty=Math.max(1,Number(qty)||1);unit=unit||'ผืน';
+async function saleImage(src,code,price,qty,unit,was){qty=Math.max(1,Number(qty)||1);unit=unit||'ผืน';const F='"IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif';
   try{await Promise.all([document.fonts.load('700 60px "IBM Plex Sans Thai"','บ้านผ้าไหม'),document.fonts.load('600 30px "IBM Plex Sans Thai"','บ้านผ้าไหม')])}catch(_){}
   const i=await loadImg(src);const W=Math.min(1200,i.naturalWidth),H=Math.round(i.naturalHeight*W/i.naturalWidth),B=Math.round(W*.17);
   const c=document.createElement('canvas');c.width=W;c.height=H+B;const g=c.getContext('2d');
   g.drawImage(i,0,0,W,H);g.fillStyle='#8a1c2b';g.fillRect(0,H,W,B);g.fillStyle='#c8961e';g.fillRect(0,H,W,Math.max(3,W*.006));
-  const p=W*.045;
-  g.fillStyle='#e9c46a';g.font=`600 ${Math.round(B*.2)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText('บ้านผ้าไหมชนบท',p,H+B*.36);
-  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText((code||'')+(qty>1?'   ชุด '+qty+' '+unit:''),p,H+B*.8);
-  g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.textAlign='left';const pt=Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'';g.fillText(pt,W-p-g.measureText(pt).width-(qty>1?B*.62:0),H+B*.72);
-  if(qty>1&&pt){g.font=`600 ${Math.round(B*.2)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;const u='/'+unit;g.fillText(u,W-p-B*.6+B*.06,H+B*.72)}
+  const p=W*.045,sale=Number(was)>Number(price)&&Number(price)>0;
+  g.fillStyle='#e9c46a';g.font=`600 ${Math.round(B*.2)}px ${F}`;g.fillText('บ้านผ้าไหมชนบท',p,H+B*.36);
+  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px ${F}`;g.fillText((code||'')+(qty>1?'   ชุด '+qty+' '+unit:''),p,H+B*.8);
+  const pt=Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'',ux=qty>1&&pt?B*.62:0;
+  g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px ${F}`;g.textAlign='left';const y=sale?H+B*.84:H+B*.72;g.fillText(pt,W-p-g.measureText(pt).width-ux,y);
+  if(ux){g.font=`600 ${Math.round(B*.2)}px ${F}`;g.fillText('/'+unit,W-p-B*.6+B*.06,y)}
+  if(sale){ // ราคาโปร: ราคาเดิมขีดฆ่า + ป้ายลดกี่เปอร์เซ็นต์ เหนือราคาใหม่
+    const wt='฿'+Number(was).toLocaleString('th-TH'),off='ลด '+Math.round((1-price/was)*100)+'%';
+    g.font=`600 ${Math.round(B*.21)}px ${F}`;const ww=g.measureText(wt).width,wx=W-p-ww-ux,wy=H+B*.36;
+    g.fillStyle='rgba(255,255,255,.78)';g.fillText(wt,wx,wy);g.fillRect(wx,wy-B*.075,ww,Math.max(2,B*.018));
+    g.font=`700 ${Math.round(B*.17)}px ${F}`;const ow=g.measureText(off).width,ph=B*.25,px=wx-ow-B*.22-B*.1,py=wy-B*.19;
+    g.fillStyle='#e9c46a';rr(g,px,py,ow+B*.22,ph,ph/2);g.fill();g.fillStyle='#8a1c2b';g.fillText(off,px+B*.11,wy-B*.01)}
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 
 async function makeThumb(src){try{const i=await loadImg(src);const k=Math.min(1,360/Math.max(i.naturalWidth,i.naturalHeight));
@@ -2052,7 +2059,7 @@ let sales=[];
 async function load(){if(loading||!pin)return;loading=true;
   try{const r=await api('list');items=r.items||[];sales=r.sales||[];prLoad();patMemLoad();if(Array.isArray(r.patterns))patterns=r.patterns;if(Array.isArray(r.glyphs))setSharedGlyphs(r.glyphs);if(Array.isArray(r.colors))setSharedColors(r.colors);renderStock();renderPats()}
   catch(e){if(e.code!=='pin')banner('โหลดคลังผ้าไม่สำเร็จ ตรวจอินเทอร์เน็ต')}finally{loading=false}}
-function renderStock(){const q=$('#q').value.trim().toLowerCase();
+function renderStock(){setTimeout(promoCards,0);const q=$('#q').value.trim().toLowerCase();
   const cnt={all:items.length,ready:0,reserved:0,sold:0};for(const it of items)cnt[it.status]=(cnt[it.status]||0)+1;
   const byId=new Map(items.map(x=>[x.id,x])),part=sales.filter(sl=>{const it=byId.get(sl.item_id);return it&&it.status!=='sold'});cnt.sold+=part.length;
   $('#stF').innerHTML=[['all','ทั้งหมด'],...Object.entries(ST)].map(([k,v])=>`<button aria-pressed="${stF===k}" data-f="${k}">${v} ${cnt[k]||0}</button>`).join('');
@@ -2082,6 +2089,27 @@ let promos=[],prE=null;const PROMO_FLOOR=0.3;
 const prNow=()=>Date.now();
 function prState(p){const t=prNow(),a=new Date(p.starts_at).getTime(),b=p.ends_at?new Date(p.ends_at).getTime():Infinity;if(!p.active)return['หยุดไว้',''];if(t<a)return['รอเริ่ม','wait'];if(t>=b)return['จบแล้ว',''];return['กำลังลด','on']}
 function promoPrice(it){let best=0;for(const p of promos){if(prState(p)[1]!=='on')continue;for(const x of p.items||[])if(x.id===it.id&&x.price>0&&x.price<it.price&&x.price>=Math.ceil(it.price*PROMO_FLOOR)&&(!best||x.price<best))best=x.price}return best}
+/* รูปพร้อมป้ายราคาโปร: แถบแดงบอกราคาเดิมขีดฆ่า → ราคาใหม่ (สร้างในเครื่อง ไม่แก้รูปที่เก็บไว้) */
+const promoImgMemo=new Map();
+function promoBlob(it){const sp=promoPrice(it);if(!sp||!it.img_path)return null;const k=[it.id,it.img_path,it.price,sp,it.qty].join('|');
+  if(!promoImgMemo.has(k))promoImgMemo.set(k,saleImage(IMG(it.img_path),it.code,sp,it.qty,isFabric(it.category)?'ผืน':'ชิ้น',it.price).catch(e=>{promoImgMemo.delete(k);throw e}));return promoImgMemo.get(k)}
+const promoUrlMemo=new Map();
+async function promoUrl(it){const b=promoBlob(it);if(!b)return null;const blob=await b;if(!promoUrlMemo.has(blob))promoUrlMemo.set(blob,URL.createObjectURL(blob));return promoUrlMemo.get(blob)}
+function promoCards(){for(const it of lastList||[]){if(!promoPrice(it))continue;promoUrl(it).then(u=>{if(!u)return;const im=document.querySelector(`[data-card="${CSS.escape(it.id)}"] .ph img`);if(im&&im.src!==u)im.src=u}).catch(()=>{})}}
+/* รูปหลักของรายการ (ถ้าลดราคาอยู่ใช้รูปป้ายราคาโปร) + รูปเพิ่มเติม */
+async function itemBlobs(it,withEx=true){const out=[];const pb=promoBlob(it);
+  try{out.push(pb?await pb:await (await fetch(IMG(it.sale_path||it.img_path))).blob())}catch(_){}
+  if(withEx)for(const p of it.extra_paths||[]){try{out.push(await (await fetch(IMG(p))).blob())}catch(_){}}
+  return out}
+/* รวมหลายรูปเป็นภาพเดียว (คลิปบอร์ดของคอมรับได้ครั้งละ 1 รูป จึงรวมให้วางทีเดียวจบ) */
+async function collage(blobs){const ims=[];for(const b of blobs){try{ims.push(await createImageBitmap(b))}catch(_){}}
+  if(!ims.length)throw new Error('no image');if(ims.length===1)return await toPng2(blobs[0]);
+  const n=ims.length,cols=n<=2?n:n<=4?2:n<=9?3:4,rows=Math.ceil(n/cols),cw=Math.min(900,Math.round(2400/cols)),gap=Math.round(cw*.02);
+  const ratio=ims[0].height/ims[0].width,ch=Math.round(cw*ratio),c=document.createElement('canvas');c.width=cols*cw+(cols+1)*gap;c.height=rows*ch+(rows+1)*gap;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  ims.forEach((im,i)=>{const x=gap+(i%cols)*(cw+gap),y=gap+Math.floor(i/cols)*(ch+gap),k=Math.max(cw/im.width,ch/im.height),w=im.width*k,h=im.height*k;
+    g.save();g.beginPath();g.rect(x,y,cw,ch);g.clip();g.drawImage(im,x+(cw-w)/2,y+(ch-h)/2,w,h);g.restore()});
+  return await new Promise(r=>c.toBlob(r,'image/png'))}
 async function prLoad(){try{const r=await api('promos');promos=r.promos||[];renderStock();if(!$('#t-promo').classList.contains('hide'))prRender()}catch(_){}}
 const toLocal=iso=>{if(!iso)return'';const d=new Date(iso),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`};
 const fmtDT=iso=>new Date(iso).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -2275,9 +2303,8 @@ function selJobs(){const withEx=$('#selEx').checked,jobs=[];
   for(const it of items.filter(it=>sel.has(it.id))){const main=it.sale_path||it.img_path;if(main)jobs.push([IMG(main),`${it.code}.jpg`]);
     if(withEx)(it.extra_paths||[]).forEach((p,i)=>jobs.push([IMG(p),`${it.code}-${i+2}.jpg`]))}
   return jobs}
-async function collectFiles(){const jobs=selJobs(),out=[];let n=0;
-  for(const [u,name] of jobs){say(`กำลังโหลดรูป ${++n}/${jobs.length}`);
-    try{const b=await (await fetch(u)).blob();out.push(new File([b],name,{type:'image/jpeg'}))}catch(_){}}
+async function collectFiles(){const withEx=$('#selEx').checked,its=items.filter(it=>sel.has(it.id)),out=[];let n=0;
+  for(const it of its){say(`กำลังโหลดรูป ${++n}/${its.length}`);const bs=await itemBlobs(it,withEx);bs.forEach((b,i)=>out.push(new File([b],`${it.code}${i?'-'+(i+1):''}.jpg`,{type:'image/jpeg'})))}
   return out}
 const stamp=()=>{const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`};
 function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}
@@ -2292,12 +2319,14 @@ for(const b of document.querySelectorAll('.bs'))b.onclick=async()=>{const st=b.d
 
 /* คัดลอกรูป: คลิปบอร์ดรับได้ครั้งละ 1 รูป กดซ้ำเพื่อคัดลอกรูปถัดไป */
 async function toPng(blob){const bm=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))}
-$('#selCopy').onclick=async()=>{const jobs=selJobs();if(!jobs.length)return;
+$('#selCopy').onclick=()=>busy($('#selCopy'),async()=>{const its=items.filter(it=>sel.has(it.id)),withEx=$('#selEx').checked;if(!its.length)return;
+  const blobs=[];let n=0;for(const it of its){say(`กำลังเตรียมรูป ${++n}/${its.length}`);blobs.push(...await itemBlobs(it,withEx))}
+  if(!blobs.length){say('โหลดรูปไม่ได้ ตรวจอินเทอร์เน็ต');return}
+  const files=blobs.map((b,i)=>new File([b],`silk-${i+1}.jpg`,{type:b.type||'image/jpeg'}));
+  if(mobileShare(files)){try{await navigator.share({files});say(`ส่ง ${files.length} รูปแล้ว`)}catch(e){if(e.name==='NotAllowedError'){prepared=files;$('#selImg span').textContent=`ส่ง ${files.length} รูป`;say('รูปพร้อมแล้ว กดปุ่ม "ส่ง" อีกครั้ง')}else say('')}return}
   if(!(navigator.clipboard&&window.ClipboardItem)){say('เบราว์เซอร์นี้คัดลอกรูปไม่ได้ ใช้ "บันทึกเป็นรูป" แทน');return}
-  if(copyIdx>=jobs.length)copyIdx=0;const [u,name]=jobs[copyIdx];
-  try{await navigator.clipboard.write([new ClipboardItem({'image/png':fetch(u).then(r=>r.blob()).then(toPng)})]);
-    copyIdx++;say(jobs.length>1?`คัดลอก ${name} แล้ว (${copyIdx}/${jobs.length}) วางในแชทได้เลย กด "คัดลอก" อีกครั้งเพื่อคัดลอกรูปถัดไป`:`คัดลอก ${name} แล้ว วางในแชทหรือโปรแกรมอื่นได้เลย`)}
-  catch(_){say('คัดลอกไม่สำเร็จ ลองใหม่ หรือใช้ "บันทึกเป็นรูป" แทน')}};
+  say('กำลังรวมรูป…');await navigator.clipboard.write([new ClipboardItem({'image/png':collage(blobs)})]);
+  say(blobs.length>1?`คัดลอกแล้ว รวม ${blobs.length} รูปเป็นภาพเดียว กด Ctrl+V วางในแชทได้เลย`:'คัดลอกแล้ว กด Ctrl+V วางในแชทได้เลย')});
 
 /* บันทึกเป็นไฟล์รูป: มือถือ = เมนูบันทึกรูปภาพ, คอม = เลือกโฟลเดอร์แล้วบันทึกทุกรูปในครั้งเดียว */
 $('#selImg').onclick=()=>busy($('#selImg'),async()=>{
@@ -2329,26 +2358,17 @@ function fabricColor(img){try{const c=document.createElement('canvas');c.width=1
   const m=x=>Math.round(x/n*0.82+20);return `rgb(${m(r)},${m(gg)},${m(b)})`}catch(_){return ''}}
 $('#cards').addEventListener('load',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.dataset.bg)return;const col=fabricColor(i);if(col){bgOf[i.dataset.bg]=col;i.parentElement.style.backgroundColor=col}},true);
 /* ส่ง/คัดลอกรูปทั้งหมดของรายการ: มือถือเปิดเมนูแชร์ (เลือก Messenger ได้เลย) คอมคัดลอกทีละรูปไปวางในแชท */
-let shQ=null;
 async function toPng2(blob){if(blob.type==='image/png')return blob;const bm=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))}
-async function shareAll(it,urls,btn){const st=$('#shSt'),lab=btn.querySelector('span');
-  try{
-    if(shQ&&shQ.id===it.id&&shQ.i<shQ.blobs.length){await copyOne();return}
-    lab.textContent='กำลังเตรียมรูป…';btn.disabled=true;
-    const blobs=await Promise.all(urls.map(u=>fetch(u).then(r=>r.blob())));
-    const files=blobs.map((b,i)=>new File([b],`${it.code}-${i+1}.jpg`,{type:b.type||'image/jpeg'}));
-    const text=it.chat||`${it.code} ${fmt(it.price)}`;
-    if(navigator.canShare&&matchMedia('(pointer:coarse)').matches&&navigator.canShare({files})){
-      btn.disabled=false;lab.textContent=`ส่งรูปทั้งหมดให้ลูกค้า (${files.length} รูป)`;
-      try{await navigator.share({files,text});st.textContent='ส่งแล้ว'}catch(e){if(e.name!=='AbortError')st.textContent='เปิดเมนูแชร์ไม่ได้ ลองดาวน์โหลดแทน'}return}
-    // คอม: ลองคัดลอกทุกรูปพร้อมกันก่อน ถ้าเบราว์เซอร์ไม่รองรับ ค่อยคัดลอกทีละรูป
-    const pngs=await Promise.all(blobs.map(toPng2));btn.disabled=false;
-    try{await navigator.clipboard.write(pngs.map(b=>new ClipboardItem({'image/png':b})));lab.textContent='คัดลอกแล้ว';st.textContent=`คัดลอก ${pngs.length} รูปแล้ว ไปกดวาง (Ctrl+V) ในแชทลูกค้าได้เลย`;return}catch(_){}
-    shQ={id:it.id,blobs:pngs,i:0,btn,lab,st};await copyOne()
-  }catch(e){btn.disabled=false;lab.textContent='คัดลอกรูปทั้งหมด';st.textContent='คัดลอกไม่ได้ ใช้ปุ่มดาวน์โหลดแทน'}}
-async function copyOne(){const q=shQ;await navigator.clipboard.write([new ClipboardItem({'image/png':q.blobs[q.i]})]);q.i++;
-  if(q.i<q.blobs.length){q.lab.textContent=`คัดลอกรูปที่ ${q.i+1} จาก ${q.blobs.length}`;q.st.textContent=`คัดลอกรูปที่ ${q.i} แล้ว ไปวาง (Ctrl+V) ในแชท แล้วกลับมากดปุ่มเพื่อคัดลอกรูปถัดไป`}
-  else{q.lab.textContent='คัดลอกครบแล้ว';q.st.textContent=`คัดลอกรูปสุดท้ายแล้ว (${q.blobs.length} รูป) วางในแชทได้เลย`;shQ=null}}
+async function shareAll(it,btn){const st=$('#shSt'),lab=btn.querySelector('span'),def=lab.textContent;
+  try{lab.textContent='กำลังเตรียมรูป…';btn.disabled=true;
+    const blobs=await itemBlobs(it,true);if(!blobs.length)throw new Error('none');
+    const files=blobs.map((b,i)=>new File([b],`${it.code}${i?'-'+(i+1):''}.jpg`,{type:b.type||'image/jpeg'}));
+    if(mobileShare(files)){btn.disabled=false;lab.textContent=def;
+      try{await navigator.share({files});st.textContent='ส่งแล้ว'}catch(e){if(e.name==='NotAllowedError'){lab.textContent=`แตะอีกครั้งเพื่อส่ง ${files.length} รูป`;btn.onclick=async()=>{btn.onclick=null;lab.textContent=def;try{await navigator.share({files})}catch(_){}}}else if(e.name!=='AbortError')st.textContent='เปิดเมนูแชร์ไม่ได้ ลองดาวน์โหลดแทน'}return}
+    // คอม: รวมทุกรูปเป็นภาพเดียวแล้วคัดลอกครั้งเดียว
+    await navigator.clipboard.write([new ClipboardItem({'image/png':collage(blobs)})]);
+    btn.disabled=false;lab.textContent=def;st.textContent=blobs.length>1?`คัดลอกแล้ว รวม ${blobs.length} รูปเป็นภาพเดียว กด Ctrl+V วางในแชทได้เลย`:'คัดลอกแล้ว กด Ctrl+V วางในแชทได้เลย'
+  }catch(e){btn.disabled=false;lab.textContent=def;st.textContent='คัดลอกไม่ได้ ใช้ปุ่มดาวน์โหลดแทน'}}
 async function download(url,name){try{const b=await (await fetch(url)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){window.open(url,'_blank')}}
 function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบุ'?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';const pic=IMG(it.sale_path||it.img_path);
   $('#dlBody').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="dlh">${esc(it.code)}<span>${fmt(it.price)}${(it.qty||1)>1?` ต่อผืน, ชุด ${it.qty} ผืน`:''}</span></h2><button class="dlx" data-x aria-label="ปิด" title="ปิด">${ic('close')}</button></div>
@@ -2358,10 +2378,11 @@ function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบ�
   ${it.post?`<b>ข้อความโพสต์</b><pre>${esc(it.post)}</pre><button data-copy="post">${ic('copy')} คัดลอกข้อความโพสต์</button>`:''}
   ${it.chat?`<p><b>คำตอบแชท</b></p><pre>${esc(it.chat)}</pre><button data-copy="chat">${ic('copy')} คัดลอกคำตอบแชท</button>`:''}
   <div class="row" style="margin-top:16px"><button class="pri" data-edit>${ic('edit')} แก้ไข</button><button data-del>${ic('trash')} ลบผืนนี้</button></div><div class="status" id="dlSt"></div>`;
+  promoUrl(it).then(u=>{const g=u&&$('#dlBody .gal img');if(g)g.src=u}).catch(()=>{});
   const dl=$('#dlg');dl.onclick=async e=>{const t=e.target;
     if(t===dl||t.closest('[data-x]'))dl.close();
     else if(t.closest('[data-dl]'))download(pic,it.code+'.jpg');
-    else if(t.closest('[data-shareall]'))shareAll(it,[pic,...(it.extra_paths||[]).map(IMG)].filter(Boolean),t.closest('[data-shareall]'));
+    else if(t.closest('[data-shareall]'))shareAll(it,t.closest('[data-shareall]'));
     else if(t.closest('[data-copy]')){const cb=t.closest('[data-copy]');try{await navigator.clipboard.writeText(it[cb.dataset.copy]);cb.textContent='คัดลอกแล้ว'}catch(_){cb.textContent='คัดลอกไม่ได้ กดค้างที่ข้อความแทน'}}
     else if(t.closest('[data-edit]')){dl.close();openItem(it)}
     else if(t.closest('[data-del]')){const db=t.closest('[data-del]');if(db.dataset.sure!=='1'){db.dataset.sure='1';db.textContent='กดอีกครั้งเพื่อลบถาวร';return}

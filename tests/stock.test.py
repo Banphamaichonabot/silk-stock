@@ -15,11 +15,11 @@ ORD=[{"id":"W2","items":[{"id":"A-002","n":1,"price":2000,"name":"ลายก�
      {"id":"W3","items":[{"id":"A-003","n":1,"price":1500,"name":"ลายนาค"}],"total":1550,"ship":50,"name":"ก","phone":"0899999999","addr":"x 40000","status":"paid","created_at":"2026-12-07T09:00:00Z","test":False},
      {"id":"W4","items":[],"total":100,"ship":0,"name":"ข","phone":"0800000000","addr":"y 40000","status":"expired","created_at":"2026-12-07T08:00:00Z","test":False}]
 class Mock:
-    def __init__(s): s.calls=[]; s.fail={}
+    def __init__(s): s.calls=[]; s.fail={}; s.promos=[]
     async def h(s,route):
         b=json.loads(route.request.post_data or '{}'); a=b.get('action'); s.calls.append(b)
         if a in s.fail: st,d=s.fail[a]; return await route.fulfill(status=st,content_type='application/json',body=json.dumps(d))
-        d={"login":{"ok":True,"ai":True},"config":{"ai":True,"pinSet":True},"list":{"items":items(),"sales":[],"patterns":["ลายจี่เพชร"]},"orders":{"orders":ORD},"promos":{"promos":[]},
+        d={"login":{"ok":True,"ai":True},"config":{"ai":True,"pinSet":True},"list":{"items":items(),"sales":[],"patterns":["ลายจี่เพชร"]},"orders":{"orders":ORD},"promos":{"promos":s.promos},
            "reviews_admin":{"reviews":[{"id":7,"name":"น้อย","body":"ผ้าสวย","rating":5,"status":"pending","created_at":"2026-12-07T10:00:00Z"}]},
            "stats":{"stats":[{"day":"2026-12-07","kind":"view","key":"a-001","n":12},{"day":"2026-12-07","kind":"view","key":"a-003","n":3},{"day":"2026-12-07","kind":"search0","key":"ลายลูกแก้ว","n":4},{"day":"2026-12-07","kind":"search","key":"แดง","n":2},{"day":"2026-12-07","kind":"cart","key":"a-001","n":3},{"day":"2026-12-07","kind":"chat","key":"cart","n":1}]},
            "checkout_get":{"cfg":{"on":False,"ship":50,"hold":15,"promptpay":""}},"status":{"ok":True,"cancelled":["W1"]},"patembs":{"examples":[]},"catembs":{"examples":[]}}.get(a,{"ok":True})
@@ -86,10 +86,24 @@ async def main():
         m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'stock')
         await pg.click('[data-card="A-001"] [data-open]'); await pg.wait_for_timeout(600)
         lab=await pg.inner_text('[data-shareall]'); ok('3 รูป' in lab,'ปุ่มบอกจำนวนรูป',lab)
-        for i in range(3): await pg.click('[data-shareall]'); await pg.wait_for_timeout(900)
-        ok('ครบ' in await pg.inner_text('[data-shareall]'),'คัดลอกครบทุกรูป',await pg.inner_text('[data-shareall]'))
+        await pg.click('[data-shareall]'); await pg.wait_for_timeout(1500)
+        st=await pg.inner_text('#shSt'); ok('รวม 3 รูป' in st,'กดครั้งเดียวคัดลอกครบทุกรูป (รวมเป็นภาพเดียว)',st)
+        dim=await pg.evaluate("(async()=>{const it=await navigator.clipboard.read();const b=await it[0].getType('image/png');const bm=await createImageBitmap(b);return [it.length,bm.width,bm.height]})()")
+        ok(dim[0]==1 and dim[1]>=1500,'ในคลิปบอร์ดเป็นภาพเดียวที่รวม 3 รูป (ตาราง 2 คอลัมน์)',dim)
         ok(not errs,'ไม่มี error ตอนคัดลอกรูป',errs); await pg.close()
     except Exception as e: R['fail'].append('พัง #3: '+str(e)[:150])
+    # 3b ลดราคา: แถบแดงบอกราคาเดิม → ราคาโปร + เลือกหลายผืนแล้วคัดลอกทีเดียว
+    try:
+        m=Mock(); m.promos=[{"id":1,"name":"ลดปีใหม่","mode":"pct","value":20,"active":True,"starts_at":"2020-01-01T00:00:00Z","ends_at":None,"items":[{"id":"A-003","price":1200}]}]
+        pg,errs,dl=await page(b,m); await tab(pg,'stock'); await pg.wait_for_timeout(1500)
+        src=await pg.evaluate("document.querySelector('[data-card=\"A-003\"] .ph img').src")
+        ok(src.startswith('blob:'),'การ์ดสินค้าลดราคาใช้รูปแถบแดงราคาโปร',src[:40])
+        ok(await pg.evaluate("document.querySelector('[data-card=\"A-001\"] .ph img').src.indexOf('blob:')<0"),'สินค้าไม่ลดราคาใช้รูปเดิม')
+        await pg.click('#selBtn'); await pg.click('[data-card="A-001"] .ph'); await pg.click('[data-card="A-003"] .ph'); await pg.wait_for_timeout(200)
+        await pg.click('#selCopy'); await pg.wait_for_timeout(2000)
+        st=await pg.inner_text('#selSt'); ok('รวม 2 รูป' in st,'เลือก 2 ผืนแล้วกดคัดลอกครั้งเดียวได้ครบ',st)
+        ok(not errs,'ไม่มี error ส่วนราคาโปร/คัดลอกหลายผืน',errs); await pg.close()
+    except Exception as e: R['fail'].append('พัง #3b: '+str(e)[:150])
     # 4 ออเดอร์
     try:
         m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'web')
