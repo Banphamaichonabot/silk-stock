@@ -242,7 +242,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .pq.on{border-color:var(--red)}.pq img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#f2f2f2}
 .pq .gone{aspect-ratio:3/4;display:grid;place-items:center;color:#999;background:#f5f5f5;text-align:center;padding:8px}
 .pq .t{padding:6px 8px}.pq .t b{display:block}.pq input{position:absolute;top:8px;left:8px;width:20px;height:20px;accent-color:var(--red)}
-.pq.ok{opacity:.6}.pq.ok::after{content:"สอนแล้ว";position:absolute;top:8px;right:8px;background:#1f8a4c;color:#fff;border-radius:8px;padding:1px 7px;font-size:11px}
+.pq.ok{opacity:.85}.pq.ok.on{opacity:1}.pq.ok::after{content:"สอนแล้ว";position:absolute;top:8px;right:8px;background:#1f8a4c;color:#fff;border-radius:8px;padding:1px 7px;font-size:11px}
 .pattest{margin-top:34px;padding-top:22px;border-top:1px solid var(--rule,#e5e5ea)}.pattest h3{font-size:18px;margin:0 0 4px}
 .ptwrap{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;align-items:flex-start}.ptwrap img{width:180px;border-radius:10px}
 #ptOut{flex:1 1 260px;display:grid;gap:6px}.ptrow{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;font-size:14px}
@@ -493,6 +493,7 @@ dialog::backdrop{background:#0008}
       <label class="pqall"><input type="checkbox" id="pqAll"> เลือกทั้งหมด</label>
       <button type="button" id="pqOk" class="btnlike pri" disabled>อัปเดต AI ด้วยรูปที่เลือก</button>
       <button type="button" id="pqDel" class="btnlike dl" disabled>ลบที่เลือก (รูปทดสอบ/ผิด)</button>
+      <button type="button" id="pqRen" class="btnlike" disabled>แก้ชื่อลายที่เลือก</button>
       <button type="button" id="pqZip" class="btnlike dl">ดาวน์โหลดรูปที่สอนแล้ว แยกโฟลเดอร์ตามลาย</button>
     </div>
     <div id="pqList" class="pqlist"></div>
@@ -2264,18 +2265,22 @@ async function pqLoad(){if(!pin||pqBusy)return;pqBusy=true;$('#pqMeta').textCont
 function pqRender(){const byId=new Map(items.map(it=>[it.id,it])),wait=pqRows.filter(x=>!x.approved),done=pqRows.filter(x=>x.approved);
   $('#pqCount').textContent=`รอตรวจ ${wait.length} รูป · สอนแล้ว ${done.length} รูป`;
   const card=(x,ok)=>{const it=byId.get(x.item_id),img=it&&it.img_path?`<img src="${IMG(it.img_path)}" alt="" loading="lazy">`:'<div class="gone">สินค้านี้ถูกลบแล้ว<br>(น่าจะเป็นรูปทดสอบ)</div>';
-    return `<div class="pq ${ok?'ok':''} ${pqSel.has(x.id)?'on':''}" data-id="${x.id}">${ok?'':`<input type="checkbox" ${pqSel.has(x.id)?'checked':''} aria-label="เลือก ${esc(x.item_id||'')}">`}${img}<div class="t"><b>${esc(x.item_id||'-')}</b>${esc(x.pattern)}</div></div>`};
+    return `<div class="pq ${ok?'ok':''} ${pqSel.has(x.id)?'on':''}" data-id="${x.id}"><input type="checkbox" ${pqSel.has(x.id)?'checked':''} aria-label="เลือก ${esc(x.item_id||'')}">${img}<div class="t"><b>${esc(x.item_id||'-')}</b>${esc(x.pattern)}</div></div>`};
   $('#pqList').innerHTML=wait.length?wait.map(x=>card(x,false)).join(''):'<p class="note">ไม่มีรูปรอตรวจ</p>';
-  if(done.length)$('#pqList').insertAdjacentHTML('beforeend',done.slice(0,60).map(x=>card(x,true)).join(''));
-  $('#pqAll').checked=wait.length>0&&pqSel.size===wait.length;$('#pqOk').disabled=$('#pqDel').disabled=!pqSel.size;
-  $('#pqOk').textContent=pqSel.size?`อัปเดต AI ด้วย ${pqSel.size} รูปที่เลือก`:'อัปเดต AI ด้วยรูปที่เลือก';$('#pqZip').disabled=!done.length}
-$('#pqList').onclick=e=>{const c=e.target.closest('.pq');if(!c||c.classList.contains('ok'))return;const id=+c.dataset.id;pqSel.has(id)?pqSel.delete(id):pqSel.add(id);pqRender()};
-$('#pqAll').onchange=e=>{pqSel=e.target.checked?new Set(pqRows.filter(x=>!x.approved).map(x=>x.id)):new Set();pqRender()};
-$('#pqOk').onclick=async()=>{const ids=[...pqSel];if(!ids.length)return;$('#pqOk').disabled=true;
-  try{await api('patemb_ok',{ids});for(const x of pqRows)if(pqSel.has(x.id)){x.approved=true;if(SP)SP.remember(x.pattern,SP.b64ToEmb(x.emb),x.item_id)}pqSel.clear();pqRender();banner(`AI เรียนรู้เพิ่ม ${ids.length} รูปแล้ว ใช้ได้ทันที`,4000)}
+  if(done.length)$('#pqList').insertAdjacentHTML('beforeend',done.slice(0,400).map(x=>card(x,true)).join(''));
+  const selW=wait.filter(x=>pqSel.has(x.id)).length;$('#pqAll').checked=pqRows.length>0&&pqSel.size===pqRows.length;$('#pqOk').disabled=!selW;$('#pqDel').disabled=$('#pqRen').disabled=!pqSel.size;
+  $('#pqOk').textContent=selW?`อัปเดต AI ด้วย ${selW} รูปที่เลือก`:'อัปเดต AI ด้วยรูปที่เลือก';$('#pqDel').textContent=pqSel.size?`ลบ ${pqSel.size} รูปที่เลือกออกจาก AI`:'ลบที่เลือก (รูปทดสอบ/ผิด)';$('#pqZip').disabled=!done.length}
+$('#pqList').onclick=e=>{const c=e.target.closest('.pq');if(!c)return;const id=+c.dataset.id;pqSel.has(id)?pqSel.delete(id):pqSel.add(id);pqRender()};
+$('#pqAll').onchange=e=>{pqSel=e.target.checked?new Set(pqRows.map(x=>x.id)):new Set();pqRender()};
+const pqMemSync=()=>{if(SP)SP.setMemory(pqRows.filter(x=>x.approved))};
+$('#pqOk').onclick=async()=>{const ids=pqRows.filter(x=>!x.approved&&pqSel.has(x.id)).map(x=>x.id);if(!ids.length)return;$('#pqOk').disabled=true;
+  try{await api('patemb_ok',{ids});for(const x of pqRows)if(ids.includes(x.id)){x.approved=true;if(SP)SP.remember(x.pattern,SP.b64ToEmb(x.emb),x.item_id)}pqSel.clear();pqRender();banner(`AI เรียนรู้เพิ่ม ${ids.length} รูปแล้ว ใช้ได้ทันที`,4000)}
   catch(e){banner('อัปเดตไม่สำเร็จ: '+e.message,5000);pqRender()}};
-$('#pqDel').onclick=async()=>{const ids=[...pqSel];if(!ids.length)return;if(!confirm(`ลบ ${ids.length} รูปออกจากคิวสอน AI?\n(ลบเฉพาะในคิว AI สินค้าในคลังยังอยู่ครบ)`))return;
-  try{await api('patemb_del',{ids});pqRows=pqRows.filter(x=>!pqSel.has(x.id));pqSel.clear();pqRender();banner('ลบแล้ว',2500)}catch(e){banner('ลบไม่สำเร็จ: '+e.message,5000)}};
+$('#pqRen').onclick=async()=>{const sel=pqRows.filter(x=>pqSel.has(x.id));if(!sel.length)return;const cur0=[...new Set(sel.map(x=>x.pattern))].join(', ');
+  const v=(prompt(`ชื่อลายที่ถูกต้องสำหรับ ${sel.length} รูปที่เลือก (ตอนนี้: ${cur0})`,sel[0].pattern)||'').trim();if(!v)return;
+  try{await api('patemb_rename',{ids:sel.map(x=>x.id),pattern:v});for(const x of sel)x.pattern=v;for(const r of patRows)if(pqSel.has(r.id))r.pattern=v;pqMemSync();pqSel.clear();pqRender();banner(`แก้ชื่อลายเป็น ${v} แล้ว`,3000)}catch(e){banner('แก้ไม่สำเร็จ: '+e.message,5000)}};
+$('#pqDel').onclick=async()=>{const ids=[...pqSel];if(!ids.length)return;const nd=pqRows.filter(x=>x.approved&&pqSel.has(x.id)).length;if(!confirm(`ลบ ${ids.length} รูปออกจาก AI?${nd?`\n(${nd} รูปเป็นรูปที่สอนแล้ว AI จะลืมรูปเหล่านี้ทันที)`:''}\nลบเฉพาะข้อมูลที่ AI เรียน สินค้าในคลังยังอยู่ครบ`))return;
+  try{await api('patemb_del',{ids});pqRows=pqRows.filter(x=>!pqSel.has(x.id));patRows=patRows.filter(r=>!ids.includes(r.id));pqMemSync();pqSel.clear();pqRender();banner('ลบแล้ว AI จะไม่ใช้รูปเหล่านี้อีก',3000)}catch(e){banner('ลบไม่สำเร็จ: '+e.message,5000)}};
 /* zip แบบไม่บีบอัด (ไม่ต้องโหลดไลบรารีเพิ่ม) */
 const ZCRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function zcrc(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=ZCRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
