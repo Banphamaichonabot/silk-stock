@@ -92,5 +92,26 @@
   function setMemory(rows) { const tag = 'v' + (meta ? meta.version : 1); mem = (rows || []).filter(r => r && r.emb && r.pattern && (!r.model || r.model === tag)).map(r => ({ pattern: r.pattern, item: r.item_id, v: b64ToEmb(r.emb) })); }
   function remember(pattern, emb, item) { mem = mem.filter(m => !(item && m.item === item)); mem.unshift({ pattern, item, v: emb }); }
 
-  g.SilkPattern = { tensorFrom: (img) => tensorFrom(img), toImage, tag: () => 'v' + (meta ? meta.version : 1), ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
+  /* ชื่อลายที่พิมพ์ต่างกันเล็กน้อย (ลายแคน / แคนแก่นคุณ / แคนแก่นคูน) ให้ถือเป็นลายเดียวกัน */
+  const NMAP = { 'ู': 'ุ', 'ี': 'ิ', 'ื': 'ึ', 'ณ': 'น', 'ญ': 'ย', 'ศ': 'ส', 'ษ': 'ส', 'ฒ': 'ท', 'ธ': 'ท', 'ฑ': 'ท', 'ภ': 'พ', 'ฬ': 'ล', 'ฆ': 'ค', 'ฌ': 'ช', 'ฐ': 'ถ', 'ฎ': 'ด', 'ฏ': 'ต', 'ฤ': 'ร' };
+  function nameKey(t) {
+    let s = String(t || '').normalize('NFC').toLowerCase().replace(/\s+/g, '').replace(/^ผ้า/, '').replace(/^ลาย/, '').replace(/^(หมี่|มัดหมี่)/, m => m);
+    s = s.replace(/.์/g, '').replace(/[่้๊๋็ํะๆ.\-_,()'"]/g, '');
+    return [...s].map(c => NMAP[c] || c).join('');
+  }
+  function dl(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; const d = []; for (let i = 0; i <= m; i++) { d[i] = [i]; } for (let j = 0; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) { const c = a[i - 1] === b[j - 1] ? 0 : 1; d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); }
+    return d[m][n]; }
+  /* known: รายชื่อลายมาตรฐาน เรียงตามความสำคัญ คืน {name, sure} หรือ null */
+  function matchName(typed, known) {
+    const k = nameKey(typed); if (!k) return null;
+    const list = []; const seen = new Set(); for (const c of known || []) { const kc = nameKey(c); if (kc && !seen.has(kc)) { seen.add(kc); list.push({ c, kc }); } }
+    const ex = list.find(x => x.kc === k); if (ex) return { name: ex.c, sure: true, same: ex.c === String(typed).trim() };
+    if (k.length >= 2) { const pre = list.filter(x => x.kc.startsWith(k)); if (pre.length === 1) return { name: pre[0].c, sure: false, why: 'short' }; if (pre.length > 1 && pre.length <= 4) return { name: null, alts: pre.map(x => x.c), sure: false, why: 'short' }; }
+    let best = null; for (const x of list) { const d = dl(k, x.kc), lim = Math.min(x.kc.length, k.length) >= 6 ? 2 : 1; if (d <= lim && (!best || d < best.d)) best = { name: x.c, d }; }
+    return best ? { name: best.name, sure: false, why: 'typo' } : null;
+  }
+  function knownNames(extra) { return [...((meta && meta.labels) || []), ...(extra || [])]; }
+
+  g.SilkPattern = { nameKey, matchName, knownNames, tensorFrom: (img) => tensorFrom(img), toImage, tag: () => 'v' + (meta ? meta.version : 1), ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
 })(window);

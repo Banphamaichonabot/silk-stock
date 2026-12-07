@@ -199,6 +199,11 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .patai .lbl{color:var(--ink2,#666);width:100%}
 .patai button{border:1px solid var(--rule,#d2d2d7);background:#fff;border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer}
 .patai button b{font-weight:600}.patai button.top{border-color:var(--red);color:var(--red)}
+.patfix{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:13.5px;background:#fff7e0;border-radius:10px;padding:8px 10px;color:#6b4b00}
+.patfix button{border:1px solid #e0c56e;background:#fff;border-radius:999px;padding:4px 12px;font-size:13.5px;cursor:pointer;font-weight:600}
+.patfix button.new{font-weight:400;border-color:#ddd;color:#555}
+.pmlist{display:grid;gap:8px;margin-top:8px}.pm{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 0 0 1px var(--rule,#e5e5ea);font-size:14px}
+.pm s{color:#999}.pm small{color:#999}.pm .to b{color:var(--red)}.pm button{white-space:nowrap}
 .pqbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:10px 0 12px}.pqall{font-size:14px;display:flex;gap:6px;align-items:center;margin-right:6px}
 .pqbar button:disabled{opacity:.45;cursor:default}
 .pqlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
@@ -287,7 +292,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
         <div class="f"><label for="price" style="font-size:14px;font-weight:600">ราคา (บาท ต่อ 1 ผืน)</label><input id="price" inputmode="numeric" placeholder="2500"><div id="pchips" class="chips pchips"></div>
           <div class="qtyrow"><span>จำนวน</span><div id="qtySeg" class="seg" role="group" aria-label="จำนวนผืน"><button type="button" data-qty="1" aria-pressed="true">1 ผืน</button><button type="button" data-qty="2" aria-pressed="false">2 ผืน</button></div><input type="hidden" id="qty" value="1"></div></div>
         <div class="f fwide"><span>สีผ้า <small id="colHint" class="colhint"></small></span><input type="hidden" id="color_main"><div id="colSw" class="sw" role="radiogroup" aria-label="สีผ้า"></div></div>
-        <div class="f"><label for="pattern" style="font-size:14px;font-weight:600">ชื่อลาย</label><input id="pattern" list="patList" placeholder="เลือกหรือพิมพ์"><div id="patAi" class="patai" aria-live="polite"></div></div>
+        <div class="f"><label for="pattern" style="font-size:14px;font-weight:600">ชื่อลาย</label><input id="pattern" list="patList" placeholder="เลือกหรือพิมพ์" autocomplete="off"><div id="patFix" class="patfix hide" aria-live="polite"></div><div id="patAi" class="patai" aria-live="polite"></div></div>
         <label class="f"><span>ขนาด (ปกติ 1 × 1.8 ม. แก้เฉพาะผืนที่ไม่ปกติ)</span><input id="size" placeholder="กว้าง 1 ม. ยาว 1.8 ม."></label>
         <label class="f"><span>ชนิดเส้นไหม</span><select id="silk"></select></label>
         <label class="f"><span>เทคนิค</span><select id="tech"></select></label>
@@ -396,6 +401,11 @@ dialog::backdrop{background:#0008}
     <label class="btnlike pri" style="cursor:pointer">เลือกรูปผ้า<input id="ptFile" type="file" accept="image/*" hidden></label>
     <div class="ptwrap"><img id="ptImg" alt="" class="hide"><div id="ptOut"></div></div>
     <p id="ptMeta" class="note"></p>
+  </div>
+  <div class="pattest" id="pmBox">
+    <h3>รวมชื่อลายที่พิมพ์ต่างกัน</h3>
+    <p class="note">ชื่อที่สะกดต่างกันเล็กน้อยแต่เป็นลายเดียวกัน (เช่น แคนแก่นคุณ / แคนแก่นคูน) ระบบจะจับกลุ่มให้ กดรวมแล้วผ้าทุกผืนจะใช้ชื่อเดียวกัน</p>
+    <div id="pmList" class="pmlist"></div>
   </div>
   <div class="pattest" id="pqBox">
     <h3>รูปรอสอน AI <span id="pqCount" class="note"></span></h3>
@@ -1012,7 +1022,28 @@ button:focus:not(:focus-visible){outline:none;box-shadow:none}
   function setMemory(rows) { const tag = 'v' + (meta ? meta.version : 1); mem = (rows || []).filter(r => r && r.emb && r.pattern && (!r.model || r.model === tag)).map(r => ({ pattern: r.pattern, item: r.item_id, v: b64ToEmb(r.emb) })); }
   function remember(pattern, emb, item) { mem = mem.filter(m => !(item && m.item === item)); mem.unshift({ pattern, item, v: emb }); }
 
-  g.SilkPattern = { tensorFrom: (img) => tensorFrom(img), toImage, tag: () => 'v' + (meta ? meta.version : 1), ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
+  /* ชื่อลายที่พิมพ์ต่างกันเล็กน้อย (ลายแคน / แคนแก่นคุณ / แคนแก่นคูน) ให้ถือเป็นลายเดียวกัน */
+  const NMAP = { 'ู': 'ุ', 'ี': 'ิ', 'ื': 'ึ', 'ณ': 'น', 'ญ': 'ย', 'ศ': 'ส', 'ษ': 'ส', 'ฒ': 'ท', 'ธ': 'ท', 'ฑ': 'ท', 'ภ': 'พ', 'ฬ': 'ล', 'ฆ': 'ค', 'ฌ': 'ช', 'ฐ': 'ถ', 'ฎ': 'ด', 'ฏ': 'ต', 'ฤ': 'ร' };
+  function nameKey(t) {
+    let s = String(t || '').normalize('NFC').toLowerCase().replace(/\s+/g, '').replace(/^ผ้า/, '').replace(/^ลาย/, '').replace(/^(หมี่|มัดหมี่)/, m => m);
+    s = s.replace(/.์/g, '').replace(/[่้๊๋็ํะๆ.\-_,()'"]/g, '');
+    return [...s].map(c => NMAP[c] || c).join('');
+  }
+  function dl(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9; const d = []; for (let i = 0; i <= m; i++) { d[i] = [i]; } for (let j = 0; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) { const c = a[i - 1] === b[j - 1] ? 0 : 1; d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); }
+    return d[m][n]; }
+  /* known: รายชื่อลายมาตรฐาน เรียงตามความสำคัญ คืน {name, sure} หรือ null */
+  function matchName(typed, known) {
+    const k = nameKey(typed); if (!k) return null;
+    const list = []; const seen = new Set(); for (const c of known || []) { const kc = nameKey(c); if (kc && !seen.has(kc)) { seen.add(kc); list.push({ c, kc }); } }
+    const ex = list.find(x => x.kc === k); if (ex) return { name: ex.c, sure: true, same: ex.c === String(typed).trim() };
+    if (k.length >= 2) { const pre = list.filter(x => x.kc.startsWith(k)); if (pre.length === 1) return { name: pre[0].c, sure: false, why: 'short' }; if (pre.length > 1 && pre.length <= 4) return { name: null, alts: pre.map(x => x.c), sure: false, why: 'short' }; }
+    let best = null; for (const x of list) { const d = dl(k, x.kc), lim = Math.min(x.kc.length, k.length) >= 6 ? 2 : 1; if (d <= lim && (!best || d < best.d)) best = { name: x.c, d }; }
+    return best ? { name: best.name, sure: false, why: 'typo' } : null;
+  }
+  function knownNames(extra) { return [...((meta && meta.labels) || []), ...(extra || [])]; }
+
+  g.SilkPattern = { nameKey, matchName, knownNames, tensorFrom: (img) => tensorFrom(img), toImage, tag: () => 'v' + (meta ? meta.version : 1), ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
 })(window);
 
 </script>
@@ -1117,7 +1148,7 @@ $('#logout').onclick=()=>{pin='';try{localStorage.removeItem('silkPin')}catch(_)
 
 /* tabs */
 const show=t=>{for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.tab===t);
-  for(const s of ['new','stock','pat','tag'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='stock'&&pin)load();if(t==='pat')pqLoad();if(t==='tag')ppInit()};
+  for(const s of ['new','stock','pat','tag'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='stock'&&pin)load();if(t==='pat'){pqLoad().then(patMergeRender)}if(t==='tag')ppInit()};
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>show(b.dataset.tab);
 
 /* suits */
@@ -1537,6 +1568,7 @@ if(SR){$('#mic').classList.remove('hide');$('#mic').onclick=()=>{const b=$('#mic
 /* save */
 /* บันทึกแบบเบื้องหลัง: กดบันทึกแล้วไปผืนถัดไปทันที รูปค่อยๆ อัปโหลดตามคิว */
 $('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
+  if(patCheck(false)){st.innerHTML='<span class="err">ตรวจชื่อลายก่อน: เลือกชื่อที่ถูก หรือกด "เป็นลายใหม่"</span>';$('#pattern').focus();return}
   const d=getForm();if(!d.code||!d.price){st.innerHTML='<span class="err">ต้องมีรหัสและราคาก่อนบันทึก</span>';($('#code').value?$('#price'):$('#code')).focus();return}
   const t=takenCodes();if(cur.edit)t.delete(cur.edit);
   if(t.has(d.code)){st.innerHTML='<span class="err">รหัส '+esc(d.code)+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง</span>';$('#code').select();return}
@@ -1679,8 +1711,8 @@ function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบ�
   dl.showModal();$('#dlBody').focus({preventScroll:true})}
 
 /* ทายลายผ้า (pattern.js) */
-const SP=window.SilkPattern;let patMemDone=false;
-async function patMemLoad(){if(patMemDone||!SP)return;patMemDone=true;try{await SP.ensure();const r=await api('patembs');SP.setMemory((r.examples||[]).filter(x=>x.approved));patBackfill(r.examples||[])}catch(_){patMemDone=false}}
+const SP=window.SilkPattern;let patMemDone=false,patRows=[];
+async function patMemLoad(){if(patMemDone||!SP)return;patMemDone=true;try{await SP.ensure();const r=await api('patembs');patRows=(r.examples||[]).map(x=>({id:x.id,item_id:x.item_id,pattern:x.pattern,approved:x.approved,model:x.model}));SP.setMemory((r.examples||[]).filter(x=>x.approved));patBackfill(r.examples||[])}catch(_){patMemDone=false}}
 /* ผ้าที่มีชื่อลายแล้วแต่ยังไม่มีความจำของโมเดลเวอร์ชันนี้ ค่อย ๆ เติมเข้าคิว "รอสอน AI" (ยังไม่ใช้จนกว่าร้านจะกดอนุมัติ) */
 async function patBackfill(rows){const tag=SP.tag(),have=new Set(rows.filter(r=>r.model===tag).map(r=>r.item_id));
   const todo=items.filter(it=>it.pattern&&it.img_path&&!have.has(it.id)).slice(0,40);
@@ -1694,19 +1726,61 @@ async function patSuggest(target,src){const box=$('#patAi');if(!SP||!box)return;
     const inp=$('#pattern');if(!inp.value.trim()&&top[0]&&top[0].p>=0.6){inp.value=top[0].pattern;inp.dataset.ai='1'}}
   catch(e){if(cur===target)box.innerHTML='<span class="lbl">ดูลายอัตโนมัติไม่ได้ ('+esc(e.message)+')</span>'}}
 $('#patAi').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;$('#pattern').value=b.dataset.p;$('#pattern').dataset.ai='';$('#pattern').dispatchEvent(new Event('input'))};
-async function patLearn(job,item){if(!SP||!job.d.pattern)return;try{let emb=job.patEmb;
+async function patLearn(job,item){if(!SP)return;
+  const mine=patRows.filter(r=>r.item_id===item.id||(job.edit&&r.item_id===job.edit));
+  try{
+    // ลบชื่อลายออก หรือเปลี่ยนรหัสผ้า: เอาข้อมูลเก่าของผืนนี้ออกจากคิว AI
+    const drop=mine.filter(r=>!job.d.pattern||r.item_id!==item.id).map(r=>r.id);
+    if(drop.length){await api('patemb_del',{ids:drop});patRows=patRows.filter(r=>!drop.includes(r.id))}
+    if(!job.d.pattern)return;
+    // แก้แค่ราคา/สี/ข้อความ ชื่อลายเดิมและรูปเดิม: ไม่ต้องให้อนุมัติใหม่
+    const same=mine.find(r=>r.item_id===item.id&&r.model===SP.tag()&&SP.nameKey(r.pattern)===SP.nameKey(job.d.pattern));
+    if(same&&!job.q)return;
+  }catch(e){console.log('[pattern] tidy',e)}
+  try{let emb=job.patEmb;
   if(!emb){const src=job.q?(job.q.blob||job.q.file):IMG(item.img_path);emb=(await SP.analyse(src)).emb}
-  await api('patemb_add',{item:item.id,pattern:job.d.pattern,emb:SP.embToB64(emb),model:SP.tag()})}catch(e){console.log('[pattern] learn',e)}}
+  await api('patemb_add',{item:item.id,pattern:job.d.pattern,emb:SP.embToB64(emb),model:SP.tag()});patRows=patRows.filter(r=>r.item_id!==item.id);patRows.push({id:-1,item_id:item.id,pattern:job.d.pattern,approved:false,model:SP.tag()})}catch(e){console.log('[pattern] learn',e)}}
 $('#ptFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const img=$('#ptImg');img.src=URL.createObjectURL(f);img.classList.remove('hide');$('#ptOut').innerHTML='<span class="note">กำลังดูลาย… (ครั้งแรกโหลดโมเดลประมาณ 7 MB)</span>';
   try{await patMemLoad();const r=await SP.predict(f);
     $('#ptOut').innerHTML=r.result.slice(0,5).map(x=>`<div class="ptrow"><span>${esc(x.pattern)}</span><i style="width:${Math.max(2,x.p*100)}%"></i><em>${pctTxt(x.p)}</em></div>`).join('');
     $('#ptMeta').textContent=`โมเดลเวอร์ชัน ${r.version} · ความจำจากผ้าของร้าน ${r.memSize} ผืน${r.nearest?` · ผืนที่คล้ายที่สุด ${r.nearest.item||'-'} (${r.nearest.pattern}) ${pctTxt(r.nearest.sim)}`:''}`}
   catch(err){$('#ptOut').innerHTML='<span class="err">'+esc(err.message)+'</span>'}e.target.value=''};
 
+/* ชื่อลายมาตรฐาน: ลายของโมเดล > รายชื่อของร้าน > ชื่อที่ใช้กับผ้าหลายผืนแล้ว */
+function patKnown(){const cnt={};for(const it of items)if(it.pattern)cnt[it.pattern]=(cnt[it.pattern]||0)+1;
+  const used=Object.keys(cnt).filter(k=>cnt[k]>=2).sort((a,b)=>cnt[b]-cnt[a]);return SP?SP.knownNames([...pats(),...used]):[...pats(),...used]}
+function patCheck(final){const inp=$('#pattern'),box=$('#patFix'),v=inp.value.trim();box.innerHTML='';box.classList.add('hide');if(!v||!SP||inp.dataset.newok===v)return null;
+  const m=SP.matchName(v,patKnown());if(!m)return null;
+  if(m.sure){if(!m.same){inp.value=m.name;if(final!==false){box.innerHTML=`ปรับเป็นชื่อมาตรฐาน <b>${esc(m.name)}</b> แล้ว`;box.classList.remove('hide')}}return null}
+  const opts=m.name?[m.name]:m.alts;
+  box.innerHTML=`<span>ใช่ลายนี้ไหม</span>`+opts.map(n=>`<button type="button" data-use="${esc(n)}">${esc(n)}</button>`).join('')+`<button type="button" class="new" data-new="1">ไม่ใช่ เป็นลายใหม่ "${esc(v)}"</button>`;
+  box.classList.remove('hide');return m}
+$('#pattern').addEventListener('change',()=>patCheck());
+$('#pattern').addEventListener('input',()=>{const b=$('#patFix');if(!b.classList.contains('hide')&&!b.querySelector('button'))b.classList.add('hide')});
+$('#patFix').onclick=e=>{const b=e.target.closest('button');if(!b)return;const inp=$('#pattern');
+  if(b.dataset.use){inp.value=b.dataset.use;inp.dataset.newok=''}else{inp.dataset.newok=inp.value.trim()}
+  $('#patFix').innerHTML='';$('#patFix').classList.add('hide')};
+
+/* รวมชื่อลายที่พิมพ์ต่างกันแต่เป็นลายเดียวกัน (ข้อมูลเก่า) */
+function patGroups(){const names={};for(const it of items)if(it.pattern)names[it.pattern]=(names[it.pattern]||0)+1;for(const r of patRows)if(r.pattern&&!(r.pattern in names))names[r.pattern]=0;
+  const known=patKnown(),groups={};
+  for(const n of Object.keys(names)){const m=SP.matchName(n,known);const to=m&&m.sure?m.name:null;if(to&&to!==n)(groups[to]=groups[to]||[]).push({n,c:names[n]})}
+  return Object.entries(groups).map(([to,from])=>({to,from}))}
+function patMergeRender(){const box=$('#pmList');if(!box||!SP)return;const g=patGroups();
+  box.innerHTML=g.length?g.map((x,i)=>`<div class="pm"><div>${x.from.map(f=>`<s>${esc(f.n)}</s> <small>${f.c} ผืน</small>`).join('<br>')}</div><div class="to">→ <b>${esc(x.to)}</b></div><button type="button" data-i="${i}">รวมเป็นชื่อนี้</button></div>`).join('')
+    +(g.length>1?`<button type="button" class="pri" id="pmAll">รวมทั้งหมด ${g.length} กลุ่ม</button>`:''):'<p class="note">ชื่อลายในคลังตรงกันหมดแล้ว ไม่มีชื่อที่ต้องรวม</p>';
+  box._g=g}
+async function patMerge(list){const bad=[];for(const x of list)for(const f of x.from){
+    try{for(const it of items.filter(it=>it.pattern===f.n)){await api('save',{item:{...it,pattern:x.to},oldId:it.id});it.pattern=x.to}
+      const ids=patRows.filter(r=>r.pattern===f.n).map(r=>r.id).filter(id=>id>0);if(ids.length)await api('patemb_rename',{ids,pattern:x.to}).catch(async()=>{await api('patemb_del',{ids})});
+      patRows.forEach(r=>{if(r.pattern===f.n)r.pattern=x.to})}catch(e){bad.push(f.n)}}
+  renderStock();patMergeRender();pqLoad();banner(bad.length?'รวมไม่สำเร็จบางชื่อ: '+bad.join(', '):'รวมชื่อลายแล้ว',4000)}
+$('#pmList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=$('#pmList')._g||[];if(b.id==='pmAll')patMerge(g);else if(b.dataset.i)patMerge([g[+b.dataset.i]])};
+
 /* คิวรูปรอสอน AI: ร้านคัดรูปทดสอบออกก่อน แล้วค่อยกดอัปเดต */
 let pqRows=[],pqSel=new Set(),pqBusy=false;
 async function pqLoad(){if(!pin||pqBusy)return;pqBusy=true;$('#pqMeta').textContent='กำลังโหลด…';
-  try{if(!items.length)await load();if(SP){await SP.ensure();patMemLoad()}const r=await api('patembs');const tag=SP?SP.tag():'';pqRows=(r.examples||[]).filter(x=>!tag||x.model===tag);pqSel=new Set([...pqSel].filter(id=>pqRows.some(x=>x.id===id&&!x.approved)));pqRender();$('#pqMeta').textContent=''}
+  try{if(!items.length)await load();if(SP){await SP.ensure();patMemLoad()}const r=await api('patembs');const tag=SP?SP.tag():'';pqRows=(r.examples||[]).filter(x=>!tag||x.model===tag);patRows=(r.examples||[]).map(x=>({id:x.id,item_id:x.item_id,pattern:x.pattern,approved:x.approved,model:x.model}));pqSel=new Set([...pqSel].filter(id=>pqRows.some(x=>x.id===id&&!x.approved)));pqRender();$('#pqMeta').textContent=''}
   catch(e){$('#pqMeta').textContent='โหลดคิวไม่สำเร็จ: '+e.message}finally{pqBusy=false}}
 function pqRender(){const byId=new Map(items.map(it=>[it.id,it])),wait=pqRows.filter(x=>!x.approved),done=pqRows.filter(x=>x.approved);
   $('#pqCount').textContent=`รอตรวจ ${wait.length} รูป · สอนแล้ว ${done.length} รูป`;
@@ -1741,7 +1815,7 @@ $('#pqZip').onclick=async()=>{const byId=new Map(items.map(it=>[it.id,it])),rows
   finally{b.textContent=t0;b.disabled=false}};
 
 /* patterns */
-function renderPats(){$('#patList').innerHTML=pats().map(p=>`<option value="${esc(p)}">`).join('');
+function renderPats(){$('#patList').innerHTML=[...new Set(patKnown())].map(p=>`<option value="${esc(p)}">`).join('');
   $('#pats').innerHTML=pats().map((p,i)=>`<button type="button" data-i="${i}" aria-label="ลบ ${esc(p)}">${esc(p)} ✕</button>`).join('');
   $('#patSample').classList.toggle('hide',!!patterns)}
 async function savePats(list){try{await api('patterns',{list});$('#patSt').textContent='บันทึกแล้ว'}catch(_){$('#patSt').textContent='บันทึกไม่สำเร็จ'}}
