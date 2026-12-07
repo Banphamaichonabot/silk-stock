@@ -82,6 +82,9 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .camtop b{font-family:Anuphan}
 .viewport{flex:1;display:grid;place-items:center;overflow:hidden;min-height:0;position:relative}
 #camVideo{display:block;object-fit:cover;background:#111;outline:2px solid #ffffff55}
+#tagGuide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);border:1.5px solid rgba(255,255,255,.55);pointer-events:none}
+#tagGuide i{position:absolute;width:28px;height:28px;border:4px solid #fff}#tagGuide i:nth-child(1){left:-4px;top:-4px;border-right:0;border-bottom:0;border-top-left-radius:14px}#tagGuide i:nth-child(2){right:-4px;top:-4px;border-left:0;border-bottom:0;border-top-right-radius:14px}#tagGuide i:nth-child(3){left:-4px;bottom:-4px;border-right:0;border-top:0;border-bottom-left-radius:14px}#tagGuide i:nth-child(4){right:-4px;bottom:-4px;border-left:0;border-top:0;border-bottom-right-radius:14px}
+#tagGuide span{position:absolute;left:0;right:0;top:calc(100% + 12px);text-align:center;font-size:15px;color:#fff;text-shadow:0 1px 3px #000}
 #camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .cambar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:16px 18px max(16px,env(safe-area-inset-bottom))}
 .ratios{display:flex;gap:6px}
@@ -95,7 +98,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 <div id="camv" class="hide" role="dialog" aria-label="กล้องถ่ายรูปผ้า">
   <div class="camtop"><div><b id="camCount">ถ่ายแล้ว 0 รูป</b><div id="camStep" class="camstep"></div></div><div class="cambtns"><button type="button" id="camNext" class="hide">ผืนถัดไป</button><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div></div>
   <div class="camdots hide" id="camDots"><i>1 เต็มผืน</i><i>2 ป้าย</i><i>3</i><i>4</i><i>5</i></div>
-  <div class="viewport"><video id="camVideo" playsinline autoplay muted></video><div id="camFlash"></div></div>
+  <div class="viewport"><video id="camVideo" playsinline autoplay muted></video><div id="tagGuide" class="hide" aria-hidden="true"><i></i><i></i><i></i><i></i><span>วางป้ายรหัสและราคาให้พอดีกรอบ</span></div><div id="camFlash"></div></div>
   <div class="cambar">
     <div class="ratios"><b>สัดส่วน 3:4</b></div>
     <button type="button" id="shutter" aria-label="ถ่ายรูป"></button>
@@ -1199,7 +1202,10 @@ function sq2quad(p){const [x0,y0,x1,y1,x2,y2,x3,y3]=p,dx1=x1-x2,dx2=x3-x2,dx3=x0
   if(Math.abs(dx3)<1e-9&&Math.abs(dy3)<1e-9){a=x1-x0;b=x3-x0;c=x0;d=y1-y0;e=y3-y0;f=y0}
   else{const den=dx1*dy2-dx2*dy1;g=(dx3*dy2-dx2*dy3)/den;h=(dx1*dy3-dx3*dy1)/den;a=x1-x0+g*x1;b=x3-x0+h*x3;c=x0;d=y1-y0+g*y1;e=y3-y0+h*y3;f=y0}
   return (u,v)=>{const z=g*u+h*v+1;return [(a*u+b*v+c)/z,(d*u+e*v+f)/z]}}
-function tagFocus(img,flip){const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,K=Math.min(1,1600/Math.max(W0,H0)),W=Math.round(W0*K),H=Math.round(H0*K);
+/* สติกเกอร์ของร้านติดบนการ์ดสีกรม: รอบๆ ต้องมีสีกรมพอสมควร (กันไปจับของขาวอื่นๆ เช่น ตะกร้า ผ้าขาว) */
+function navyRing(d,w,h,x0,y0,x1,y1){const px=Math.max(2,Math.round((x1-x0)*.25)),py=Math.max(2,Math.round((y1-y0)*.4)),X0=Math.max(0,x0-px),Y0=Math.max(0,y0-py),X1=Math.min(w-1,x1+px),Y1=Math.min(h-1,y1+py);let n=0,k=0;
+  for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){if(x>=x0&&x<=x1&&y>=y0&&y<=y1)continue;const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];n++;if(b>r+12&&b>=g&&Math.max(r,g,b)<170)k++}return n>0&&k/n>.2}
+function tagFocus(img,flip,guided){const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,K=Math.min(1,1600/Math.max(W0,H0)),W=Math.round(W0*K),H=Math.round(H0*K);
   const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(img,0,0,W,H);
   const S=320/Math.max(W,H),w=Math.max(1,Math.round(W*S)),h=Math.max(1,Math.round(H*S)),c=document.createElement('canvas');c.width=w;c.height=h;
   const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
@@ -1210,13 +1216,16 @@ function tagFocus(img,flip){const W0=img.naturalWidth||img.width,H0=img.naturalH
     while(st.length){const k=st.pop(),x=k%w,y=(k/w)|0;px.push(k);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
       for(const q of [k-1,k+1,k-w,k+w]){if(q<0||q>=w*h||lab[q]>=0||!m[q])continue;if((q===k-1&&x===0)||(q===k+1&&x===w-1))continue;lab[q]=comps.length;st.push(q)}}
     const n=px.length,bw=x1-x0+1,bh=y1-y0+1,edge=x0===0||y0===0||x1===w-1||y1===h-1;
-    if(n>w*h*.003&&!edge&&bw<w*.8&&bh<h*.8){let sx=0,sy=0;for(const k of px){sx+=k%w;sy+=(k/w)|0}const cx=sx/n,cy=sy/n;let a=0,b2=0,c2=0;for(const k of px){const dx=k%w-cx,dy=((k/w)|0)-cy;a+=dx*dx;b2+=dy*dy;c2+=dx*dy}
+    if(n>w*h*.003&&n<w*h*.12&&!edge&&bw<w*.8&&bh<h*.8&&navyRing(d,w,h,x0,y0,x1,y1)){let sx=0,sy=0;for(const k of px){sx+=k%w;sy+=(k/w)|0}const cx=sx/n,cy=sy/n;let a=0,b2=0,c2=0;for(const k of px){const dx=k%w-cx,dy=((k/w)|0)-cy;a+=dx*dx;b2+=dy*dy;c2+=dx*dy}
       const th=.5*Math.atan2(2*c2,a-b2),l1=(a+b2)/2+Math.sqrt(((a-b2)/2)**2+c2*c2),l2=(a+b2)/2-Math.sqrt(((a-b2)/2)**2+c2*c2),elong=Math.sqrt(l1/Math.max(1,l2));
       // รูปทรงสี่เหลี่ยม: เติมเต็มกล่องที่หมุนตามแนวของมันได้มาก
       const rectFill=n/(Math.sqrt(12*l1/n)*Math.sqrt(12*l2/n)+1e-9);
       if(rectFill>.55&&elong>1.2&&elong<9)comps.push({px,n,cx,cy,th,elong})}}
   const OW=900,OH=Math.round(OW/TAG_RATIO),out=document.createElement('canvas');out.width=OW;out.height=OH;const og=out.getContext('2d');og.imageSmoothingQuality='high';
-  if(!comps.length){const cw=Math.min(W,H*TAG_RATIO),ch=cw/TAG_RATIO;og.drawImage(src,(W-cw)/2,(H-ch)/2,cw,ch,0,0,OW,OH);out.tagSide=false;return out}
+  if(!comps.length||guided){/* ถ่ายตามกรอบนำ: ใช้รูปในกรอบตามที่ผู้ใช้วาง แก้แค่เอียงเล็กน้อยถ้ามั่นใจ */
+    let t=0;if(guided&&comps.length){comps.sort((p,q)=>q.n-p.n);t=comps[0].th;while(t>Math.PI/2)t-=Math.PI;while(t<=-Math.PI/2)t+=Math.PI;if(Math.abs(t)>.35)t=0}
+    const cw=Math.min(W,H*TAG_RATIO),ch=cw/TAG_RATIO,z=(OW/cw)*(1+Math.abs(Math.sin(t))*1.4);og.fillStyle='#1d2a48';og.fillRect(0,0,OW,OH);
+    og.save();og.translate(OW/2,OH/2);og.scale(z,z);og.rotate(-t);og.drawImage(src,-W/2,-H/2);og.restore();out.tagSide=false;return out}
   // สติกเกอร์ใหญ่สุดเป็นหลัก รวมสติกเกอร์ข้างเคียงที่ขนาดใกล้กัน (รหัส + ราคา) และเอียงไปทางเดียวกัน
   comps.sort((p,q)=>q.n-p.n);const L=comps[0],R=Math.sqrt(L.n)*3.2;
   const dAng=(p,q)=>{let t=Math.abs(p-q)%Math.PI;return Math.min(t,Math.PI-t)};
@@ -1234,10 +1243,11 @@ function tagScore(ws){let s=0;for(const x of ws){const t=(x.t||'').replace(/[,.]
 /* ทำเป็นขาวดำให้ OCR: ตัวหนังสือ (มืด สีจืด) = ดำ ที่เหลือรวมพื้นการ์ดสีกรม = ขาว */
 function tagBin(c){const w=450,h=Math.round(c.height*w/c.width),o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0,w,h);
   const im=g.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),v=(mx<110&&mx-mn<Math.max(18,mx*.25))?0:255;d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0);return o}
-async function tagUpright(img){const a=tagFocus(img);if(!a.tagSide)return a;
+const tagGuided=new WeakSet();
+async function tagUpright(img,guided){if(guided)return tagFocus(img,false,true);const a=tagFocus(img);if(!a.tagSide)return a;
   try{const w=await getOcr(),b=tagFocus(img,true),sa=tagScore(await ocrPass(w,tagBin(a),'6')),sb=tagScore(await ocrPass(w,tagBin(b),'6'));return sb>sa?b:a}catch(_){return a}}
 const tagMemo=new WeakMap();
-function tagCanvas(blob){if(!tagMemo.has(blob))tagMemo.set(blob,(async()=>{const u=URL.createObjectURL(blob);try{return await tagUpright(await loadImg(u))}finally{URL.revokeObjectURL(u)}})());return tagMemo.get(blob)}
+function tagCanvas(blob){if(!tagMemo.has(blob))tagMemo.set(blob,(async()=>{const u=URL.createObjectURL(blob);try{return await tagUpright(await loadImg(u),tagGuided.has(blob))}finally{URL.revokeObjectURL(u)}})());return tagMemo.get(blob)}
 async function tagBlob(b){const c=await tagCanvas(b);return await new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
 async function combinePair(b1,b2){const u1=URL.createObjectURL(b1),u2=URL.createObjectURL(b2);
   try{const c=cropTo(await loadImg(u1),RATIO,1600),t=await tagCanvas(b2),g=c.getContext('2d'),W=c.width,H=c.height;
@@ -1282,11 +1292,13 @@ function ratioVal(){return camMode==='pair'&&camStep===2?TAG_RATIO:RATIO}
 function updStep(){const s=$('#camStep'),dots=$('#camDots'),cl=$('#camClose'),nx=$('#camNext');
   if(camMode!=='pair'){s.textContent='';dots.classList.add('hide');nx.classList.add('hide');cl.textContent='เสร็จ ไปกรอกข้อมูล';cl.classList.remove('go');return}
   dots.classList.remove('hide');[...dots.children].forEach((d,i)=>{d.className=(i+1<camStep?'done':i+1===camStep?'now':'')+(i>=2?' opt':'')});
-  s.textContent=camStep===1?'รูปที่ 1: ถ่ายผ้าเต็มผืน':camStep===2?'รูปที่ 2: ถ่ายป้ายรหัสและราคาใกล้ๆ':`รูปเพิ่มเติม ${camStep-2}/3 (ไม่บังคับ) หรือกดเสร็จได้เลย`;
+  s.textContent=camStep===1?'รูปที่ 1: ถ่ายผ้าเต็มผืน':camStep===2?'รูปที่ 2: วางป้ายให้พอดีกรอบ':`รูปเพิ่มเติม ${camStep-2}/3 (ไม่บังคับ) หรือกดเสร็จได้เลย`;
   const ready=!!pairQ;cl.textContent=ready?'เสร็จ ลงข้อมูลผ้า':(camStep===2?'ข้ามป้าย':'ปิดกล้อง');cl.classList.toggle('go',ready);nx.classList.toggle('hide',!ready);
   $('#camCount').textContent=`ผืนที่ ${pairN+(camStep===1&&!pairQ?1:0)||1}`;layoutCam()}
 function layoutCam(){const vp=$('.viewport');const W=vp.clientWidth,H=vp.clientHeight,r=ratioVal();let w=W,h=W/r;if(h>H){h=H;w=H*r}
-  const v=$('#camVideo');v.style.width=Math.floor(w)+'px';v.style.height=Math.floor(h)+'px'}
+  const v=$('#camVideo');v.style.width=Math.floor(w)+'px';v.style.height=Math.floor(h)+'px';
+  const gd=$('#tagGuide'),on=camMode==='pair'&&camStep===2;gd.classList.toggle('hide',!on);if(on){gd.style.width=Math.floor(w*GUIDE)+'px';gd.style.height=Math.floor(h*GUIDE)+'px'}}
+const GUIDE=.8;
 function renderRatios(){for(const b of document.querySelectorAll('.ratios button'))b.setAttribute('aria-pressed',b.dataset.r===camRatio)}
 async function openCam(mode){camMode=mode==='pair'?'pair':'single';camStep=1;pairFirst=null;pairQ=null;pairN=0;
   if(NATIVE_CAM||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('#cam').click();return}
@@ -1308,7 +1320,9 @@ async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHe
   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));if(!blob)return;
   const thumb=u=>{const im=new Image();im.src=u;im.alt='';$('#camLast').replaceChildren(im)};
   if(camMode==='pair'&&camStep===1){if(pairQ){pairQ=null}pairN++;pairFirst=blob;camStep=2;updStep();thumb(URL.createObjectURL(blob));return}
-  if(camMode==='pair'&&camStep===2){const b2=await tagBlob(blob),comb=await combinePair(pairFirst,blob);pairFirst=null;const q=addBlob(comb,b2);q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
+  if(camMode==='pair'&&camStep===2){const gc=document.createElement('canvas'),gw=Math.round(c.width*GUIDE),gh=Math.round(c.height*GUIDE);gc.width=gw;gc.height=gh;
+    gc.getContext('2d').drawImage(c,(c.width-gw)/2,(c.height-gh)/2,gw,gh,0,0,gw,gh);const gb=await new Promise(res=>gc.toBlob(res,'image/jpeg',.92));tagGuided.add(gb);
+    const b2=await tagBlob(gb),comb=await combinePair(pairFirst,gb);pairFirst=null;const q=addBlob(comb,b2);q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
   if(camMode==='pair'){if(!pairQ)return;const u=URL.createObjectURL(blob);pairQ.ex.push({blob,url:u});thumb(u);if(cur&&cur.q===pairQ)renderExtras();
     if(camStep>=5){closeCam();return}camStep++;updStep();return}
   const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
