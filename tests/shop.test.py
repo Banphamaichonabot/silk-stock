@@ -360,6 +360,40 @@ async def main():
             await pg.close()
     except Exception as e:
         R['fail'].append('พังกลางคัน # 21 แถบตะกร้า: '+str(e).split(chr(10))[0][:150])
+    try:
+        # 22 เมนูบน: มีกรอบที่ส่วนที่กำลังดู + ค้นหา: x = ล้างคำ ไม่ปิด
+        m=Mock(); pg,errs=await page(b,m,1000,800,init=CLEAN)
+        ok(await pg.evaluate("getComputedStyle(document.querySelector('.nav nav')).display!=='none'"),'จอ 1000px เมนูบนยังอยู่')
+        ok(await pg.evaluate("(()=>{const p=document.querySelector('.nav .pill').getBoundingClientRect();return p.right<=innerWidth})()"),'จอ 1000px ปุ่มติดต่อร้านไม่ล้นจอ')
+        await pg.evaluate("document.documentElement.style.scrollBehavior='auto';document.getElementById('faq').scrollIntoView()"); await pg.wait_for_timeout(500)
+        on=await pg.evaluate("(document.querySelector('.nav nav a.on')||{}).getAttribute?document.querySelector('.nav nav a.on').getAttribute('href'):null")
+        ok(on=='#faq','เลื่อนไปคำถาม: เมนู "คำถาม" มีกรอบ',on)
+        await pg.click('#searchBtn'); await pg.wait_for_timeout(500)
+        ok(await pg.evaluate("document.querySelector('#srchX').hidden"),'ช่องค้นหาว่าง: ไม่มีปุ่ม x')
+        await pg.fill('#srchIn','จี่'); await pg.wait_for_timeout(200)
+        await pg.click('#srchX'); await pg.wait_for_timeout(300)
+        ok(await pg.evaluate("document.querySelector('#srchIn').value===''&&!document.querySelector('#srch').hidden"),'กด x ล้างคำค้นหา แต่ยังอยู่หน้าค้นหา')
+        ok(not errs,'ไม่มี error เมนู/ค้นหา',errs); await pg.close()
+        # 23 ภาษาอังกฤษ
+        for w in (1280,390):
+            m=Mock(); pg,errs=await page(b,m,w,844,init=CLEAN+";try{localStorage.setItem('silkLang','en')}catch(e){}")
+            ok(await pg.evaluate("document.documentElement.lang")=='en',f'EN: ตั้งภาษาเป็นอังกฤษ ({w}px)')
+            t=await pg.evaluate("document.querySelector('#how h2,#how .h2,#how')?.innerText||''")
+            ok('How to order' in t,'EN: หัวข้อวิธีสั่งซื้อเป็นภาษาอังกฤษ',t[:60])
+            nm=await pg.evaluate("[...document.querySelectorAll('.item h3, .item .nm, .item b')].map(x=>x.textContent).join('|')")
+            ok('Chi Phet' in nm or 'Kong Sai' in nm,'EN: ชื่อลายผ้าเขียนทับศัพท์',nm[:120])
+            vis=await pg.evaluate("[...document.querySelectorAll('.lang')].some(l=>l.getClientRects().length&&getComputedStyle(l).display!=='none')")
+            ok(vis,f'มีปุ่มเปลี่ยนภาษาให้เห็น ({w}px)')
+            ok(await pg.evaluate("(()=>{const p=document.querySelector('.nav .pill').getBoundingClientRect();return p.right<=innerWidth+1})()"),f'EN: แถบบนไม่ล้นจอ ({w}px)')
+            ok(not errs,f'EN ไม่มี error ({w}px)',errs); await pg.close()
+        m=Mock(); pg,errs=await page(b,m,1280,800,init="try{if(!sessionStorage.t){localStorage.clear();sessionStorage.t=1}}catch(e){}")
+        await pg.click('.nav .lang [data-lang=en]'); await pg.wait_for_timeout(1800)
+        ok(await pg.evaluate("document.documentElement.lang")=='en','กด EN แล้วเปลี่ยนเป็นภาษาอังกฤษ')
+        await pg.click('.nav .lang [data-lang=th]'); await pg.wait_for_timeout(1800)
+        ok(await pg.evaluate("document.documentElement.lang")=='th','กด TH แล้วกลับเป็นภาษาไทย')
+        await pg.close()
+    except Exception as e:
+        R['fail'].append('พังกลางคัน # 22-23: '+str(e).split(chr(10))[0][:150])
     try: await pg.close()
     except Exception: pass
     await b.close()
