@@ -159,9 +159,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .tg-p{display:flex;align-items:baseline;justify-content:center;gap:2mm}.tg-l{font:3mm "Noto Sans Thai",sans-serif;color:#b5b5b5}
 .tg-p b{font:900 9mm/1 Arial,Helvetica,sans-serif;color:#000;letter-spacing:.4mm}.tg-p b.blank{display:inline-block;width:30mm;height:8mm;border-bottom:.4mm solid #c0c0c0}
 .tg-in{width:100%;box-sizing:border-box}
-@media print{body.pr-a4 *{visibility:hidden}body.pr-a4{background:#fff}body.pr-a4 #tagSheet,body.pr-a4 #tagSheet .tg-c,body.pr-a4 #tagSheet .tg-c *{visibility:visible}
-  body.pr-a4 #tagSheet{position:absolute;left:0;top:0;gap:0;margin:0}body.pr-a4 .tg{width:auto;gap:0}body.pr-a4 .tg-in{display:none}body.pr-a4 .tg-c{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body.pr-pp > *:not(#ppSheet){display:none!important}body.pr-pp{background:#fff;margin:0;padding:0}body.pr-pp #ppSheet{display:block}}
+@media print{body.pr-pp > *:not(#ppSheet){display:none!important}body.pr-pp{background:#fff;margin:0;padding:0}body.pr-pp #ppSheet{display:block}}
 #ppSheet{display:none}
 .pp-lab{display:flex;align-items:center;justify-content:center;overflow:hidden;break-after:page;page-break-after:always;background:#fff}
 .pp-lab:last-child{break-after:auto;page-break-after:auto}
@@ -414,10 +412,10 @@ dialog::backdrop{background:#0008}
 </section>
 
 <section id="t-tag" class="sec hide">
-  <h2 style="font-size:24px">พิมพ์ป้ายรหัส</h2>
-  <div class="seg2" role="tablist" aria-label="เครื่องพิมพ์">
-    <button type="button" data-tgmode="pp" aria-selected="true">Paperang P1 (สติกเกอร์ 57 มม.)</button>
-    <button type="button" data-tgmode="a4" aria-selected="false">กระดาษ A4</button>
+  <h2 style="font-size:24px">พิมพ์ป้าย</h2>
+  <div class="seg2" role="tablist" aria-label="แบบป้าย">
+    <button type="button" data-ppkind="code" aria-selected="true">รหัส + ราคา</button>
+    <button type="button" data-ppkind="price" aria-selected="false">ราคาอย่างเดียว</button>
   </div>
 
   <div id="tgPP">
@@ -444,7 +442,7 @@ dialog::backdrop{background:#0008}
     </div>
     <div class="pp-wrap">
       <div class="pp-form">
-        <label class="f"><span>รหัสถัดไป (รันต่อเองอัตโนมัติ ไม่ซ้ำ)</span><input id="ppCode" placeholder="A-001" autocapitalize="characters" spellcheck="false"></label>
+        <label class="f" id="ppCodeF"><span>รหัสถัดไป (รันต่อเองอัตโนมัติ ไม่ซ้ำ)</span><input id="ppCode" placeholder="A-001" autocapitalize="characters" spellcheck="false"></label>
         <label class="f"><span>ราคา (บาท)</span><input id="ppPrice" inputmode="numeric" placeholder="เช่น 3490" autocomplete="off"></label>
         <div class="pp-n">
           <span>จำนวนป้าย</span>
@@ -488,18 +486,6 @@ dialog::backdrop{background:#0008}
     </details>
   </div>
 
-  <div id="tgA4" class="hide">
-  <p class="note">ป้ายแบบนี้ระบบอ่านได้แม่นที่สุด พิมพ์ลง A4 (หน้าละ 18 ป้าย ขนาด 6×4.5 ซม.) ตัดตามเส้นประ ติดบนผ้า แล้วตอนลงผ้าใช้ "ถ่ายคู่" ถ่ายป้ายให้เต็มกรอบ</p>
-  <div class="tgform">
-    <label class="f"><span>รหัสเริ่ม</span><input id="tgStart" placeholder="A0001" autocapitalize="characters"></label>
-    <label class="f"><span>จำนวนป้าย</span><input id="tgN" type="number" min="1" max="60" value="18"></label>
-    <label class="f"><span>ราคา (เว้นว่าง = เขียนเอง)</span><input id="tgPrice" inputmode="numeric" placeholder="เช่น 2500"></label>
-    <div class="row"><button type="button" id="tgMake">สร้างป้าย</button><button type="button" class="pri" id="tgPrint">พิมพ์</button></div>
-  </div>
-  <p id="tgSt" class="note"></p>
-  <p class="note">ใส่ราคาให้แต่ละป้ายได้ในช่องใต้ป้าย ป้ายที่พิมพ์ราคาไว้จะอ่านได้แม่นกว่าเขียนมือมาก ถ้าต้องเขียนเอง ใช้ปากกาเมจิกสีดำ เขียนตัวเลขแยกกันชัดๆ</p>
-  <div id="tagSheet" class="tagsheet"></div>
-  </div>
 </section>
 <div id="ppSheet" aria-hidden="true"></div>
 <style id="ppPage"></style>
@@ -626,7 +612,6 @@ header h1 .t2{font:500 14px/1.3 "Noto Sans Thai",sans-serif;color:var(--mut)}
   #stF button{flex:none}
   dialog{max-width:100%;width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:92vh;max-height:92dvh}
   .dl{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
-  #tagSheet{justify-content:center}
   /* เบลอพื้นหลังทำให้แถบเมนูล่างติดอยู่ในหัวเว็บ จึงใช้พื้นทึบแทนบนโทรศัพท์ */
   header{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.97)}
 }
@@ -1132,7 +1117,7 @@ $('#logout').onclick=()=>{pin='';try{localStorage.removeItem('silkPin')}catch(_)
 
 /* tabs */
 const show=t=>{for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.tab===t);
-  for(const s of ['new','stock','pat','tag'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='stock'&&pin)load();if(t==='pat')pqLoad();if(t==='tag'){tagInit();ppInit()}};
+  for(const s of ['new','stock','pat','tag'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='stock'&&pin)load();if(t==='pat')pqLoad();if(t==='tag')ppInit()};
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>show(b.dataset.tab);
 
 /* suits */
@@ -1765,24 +1750,6 @@ $('#patForm').onsubmit=e=>{e.preventDefault();const v=$('#patIn').value.trim();i
 renderPats();renderStock();applyAI();
 
 /* พิมพ์ป้ายรหัส: ออกแบบให้ตัวอ่านป้ายอ่านง่าย (ตัวดำหนา พื้นขาว ตัวหนังสือประกอบเป็นสีเทา/แดงซึ่งระบบจะมองข้าม) */
-let tagList=[];
-function tagInit(){if(!$('#tgStart').value)$('#tgStart').value=suggestCode()||'A0001';if(!tagList.length)makeTags()}
-function makeTags(){const n=Math.max(1,Math.min(60,parseInt($('#tgN').value)||18));const p=Number(String($('#tgPrice').value).replace(/[^\d]/g,''))||0;
-  const t=takenCodes();let c=$('#tgStart').value.trim().toUpperCase();tagList=[];let guard=0;
-  while(tagList.length<n&&c&&guard++<5000){if(!t.has(c))tagList.push({code:c,price:p});c=nextCode(c)}
-  if(!tagList.length){$('#tgSt').textContent='รหัสเริ่มต้องลงท้ายด้วยตัวเลข เช่น A0001';renderTags();return}
-  const skip=guard-tagList.length;$('#tgSt').textContent=`สร้าง ${tagList.length} ป้าย${skip>0?` (ข้ามรหัสที่มีในคลังแล้ว ${skip} รหัส)`:''}`;renderTags()}
-function tagCard(x){const fs=Math.min(13,50/(x.code.length*.74)).toFixed(1);
-  return `<div class="tg-c"><div class="tg-h"><img src="apple-touch-icon.png" alt="">บ้านผ้าไหมชนบท</div><div class="tg-code" style="font-size:${fs}mm">${esc(x.code)}</div>
-  <div class="tg-p"><span class="tg-l">ราคา</span>${x.price?`<b>${x.price.toLocaleString('en-US')}</b>`:'<b class="blank"></b>'}<span class="tg-l">บาท</span></div></div>`}
-function tagHtml(x,i){return `<div class="tg">${tagCard(x)}<input class="tg-in" data-i="${i}" inputmode="numeric" placeholder="ราคา" value="${x.price||''}" aria-label="ราคาป้าย ${esc(x.code)}"></div>`}
-function renderTags(){$('#tagSheet').innerHTML=tagList.map(tagHtml).join('')}
-$('#tgMake').onclick=makeTags;
-$('#tgPrint').onclick=async()=>{if(!tagList.length)makeTags();if(!tagList.length)return;
-  if(!/^[A-Z]{1,3}-?\d{1,6}$/.test(tagList[0].code)){$('#tgSt').textContent='รหัสต้องเป็นแบบ A-001 หรือ A0001';return}
-  $('#tgSt').textContent='กำลังจองรหัส…';let r;try{r=await api('tagreserve',{start:tagList[0].code,n:tagList.length,price:tagList[0].price||0})}catch(e){$('#tgSt').textContent='จองรหัสไม่สำเร็จ ยังไม่ได้พิมพ์';return}
-  (r.codes||[]).forEach((c,i)=>{if(tagList[i])tagList[i].code=c});renderTags();$('#tgStart').value=r.next;
-  $('#tgSt').textContent=`จองรหัส ${r.codes[0]} ถึง ${r.codes[r.codes.length-1]} แล้ว ไม่ซ้ำอีก`;printAs('a4')};
 function printAs(m){document.body.classList.add('pr-'+m);const done=()=>{document.body.classList.remove('pr-'+m);window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);window.print();setTimeout(done,1500)}
 
 /* ป้ายสติกเกอร์ Paperang P1 (กระดาษ 57 มม. 200dpi พิมพ์ได้กว้างราว 48 มม.) */
@@ -1805,16 +1772,21 @@ function ppLabel(code,price,scale){const W=ppCfg.w,L=ppCfg.len,pad=1.5,iw=W-pad*
 ${hasP?`<text x="${W/2}" y="${py}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="${ph}" textLength="${pw}" lengthAdjust="spacingAndGlyphs" fill="#000">${ppPriceTxt(price)}</text>`:''}</svg>`;
   const st=scale?`width:${W*scale}mm;height:${L*scale}mm`:`width:${W}mm;height:${L}mm`;
   return `<div class="pp-lab" style="${st}">${scale?svg.replace(`width="${W}mm" height="${L}mm"`,`width="100%" height="100%"`):svg}</div>`}
-function ppRender(){const n=ppNum(),{codes}=ppCodes(n),p=ppPrice();
+function ppRender(){if(ppPriceOnly()){const n=ppNum(),p=ppPrice();
+    $('#ppPrint').textContent=(p?`พิมพ์ราคา ${n} ป้าย`:'ใส่ราคาก่อนพิมพ์')+(ppDev?'':' (ผ่านหน้าต่างพิมพ์)');$('#ppWarn').textContent='';$('#ppRange').textContent=n>1?`ป้ายราคา ${ppPriceTxt(p)} จำนวน ${n} ป้าย`:'';
+    if(PG&&p){const cv=ppCanvas(ppPriceTxt(p),0);$('#ppPreview').innerHTML='';cv.className='pp-cv';$('#ppPreview').appendChild(cv)}else $('#ppPreview').innerHTML='';return}
+  const n=ppNum(),{codes}=ppCodes(n),p=ppPrice();
   $('#ppPrint').textContent=(n>1?`พิมพ์ ${codes.length||n} ป้าย`:'พิมพ์ 1 ป้าย')+(ppDev?'':' (ผ่านหน้าต่างพิมพ์)');
   if(codes.length&&PG){const cv=ppCanvas(codes[0],p);$('#ppPreview').innerHTML='';cv.className='pp-cv';$('#ppPreview').appendChild(cv)}else $('#ppPreview').innerHTML=codes.length?ppLabel(codes[0],p,1.6):'';
   $('#ppRange').textContent=codes.length>1?`${codes[0]} ถึง ${codes[codes.length-1]} ราคาเดียวกันทุกป้าย`:'';
   const q=ppParse($('#ppCode').value.trim().toUpperCase());$('#ppWarn').textContent=(q&&ppUsed&&q.p===ppUsed.p&&q.n<=ppUsed.n)?`รหัสนี้ใช้ไปแล้ว จะพิมพ์ต่อจาก ${ppUsed.next}`:'';
   if(!codes.length)$('#ppSt').textContent='รหัสต้องลงท้ายด้วยตัวเลข เช่น A-001'}
-function ppSetMode(m){ppCfg.mode=m;ppSave();document.querySelectorAll('[data-tgmode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tgmode===m));$('#tgPP').classList.toggle('hide',m!=='pp');$('#tgA4').classList.toggle('hide',m!=='a4')}
-function ppInit(){PG.loadLabelFont().then(()=>ppRender());ppSetMode(ppCfg.mode);$('#ppLen').value=ppCfg.len;$('#ppFeed').value=ppCfg.feedMm||21;$('#ppW').value=ppCfg.w;
+const ppPriceOnly=()=>ppCfg.kind==='price';
+function ppSetKind(k){ppCfg.kind=k==='price'?'price':'code';ppSave();document.querySelectorAll('[data-ppkind]').forEach(b=>b.setAttribute('aria-selected',b.dataset.ppkind===ppCfg.kind));
+  $('#ppCodeF').classList.toggle('hide',ppPriceOnly());$('#ppTest').textContent=ppPriceOnly()?'พิมพ์ทดสอบ 1 ป้าย':'พิมพ์ทดสอบ (ป้าย TEST ไม่ใช้รหัส)';$('#ppSt').textContent='';ppRender()}
+function ppInit(){PG.loadLabelFont().then(()=>ppRender());ppSetKind(ppCfg.kind);$('#ppLen').value=ppCfg.len;$('#ppFeed').value=ppCfg.feedMm||21;$('#ppW').value=ppCfg.w;
   if(!$('#ppCode').value)$('#ppCode').value=ppCfg.next||suggestCode()||'A-001';ppRender();ppPeek();ppAuto()}
-document.querySelectorAll('[data-tgmode]').forEach(b=>b.onclick=()=>{ppSetMode(b.dataset.tgmode);if(b.dataset.tgmode==='a4')tagInit()});
+document.querySelectorAll('[data-ppkind]').forEach(b=>b.onclick=()=>ppSetKind(b.dataset.ppkind));
 ['#ppCode','#ppPrice','#ppN'].forEach(s=>$(s).addEventListener('input',ppRender));$('#ppCode').addEventListener('change',ppPeek);
 $('#ppMinus').onclick=()=>{$('#ppN').value=Math.max(1,ppNum()-1);ppRender()};
 $('#ppPlus').onclick=()=>{$('#ppN').value=Math.min(100,ppNum()+1);ppRender()};
@@ -1854,7 +1826,7 @@ async function ppBridge(){const b=await PG.BridgeLink.probe();if(b&&b.device&&!p
 async function ppAuto(){if(ppDev||ppBusy)return;try{const b=await ppBridge();if(b===true)return;
   if(b&&!b.device){ppConnUI('off','ตัวเชื่อมพร้อมแล้ว รอเครื่อง P1','เปิดเครื่อง P1 แล้วเสียบสาย USB ระบบจะเชื่อมต่อเอง')}
   const l=(await PG.UsbLink.known())||(await PG.SerialLink.known());if(l)ppAttach(l)}catch(_){}}
-setInterval(()=>{const t=$('#t-tag');if(t&&!t.classList.contains('hide')&&ppCfg.mode==='pp'&&!ppDev&&!ppBusy)ppBridge().catch(()=>{})},4000);
+setInterval(()=>{const t=$('#t-tag');if(t&&!t.classList.contains('hide')&&!ppDev&&!ppBusy)ppBridge().catch(()=>{})},4000);
 if(PG&&PG.UsbLink.supported()){navigator.usb.addEventListener('connect',e=>{if(e.device.vendorId===PG.VID&&e.device.productId===PG.PID&&!ppDev)ppAttach(new PG.UsbLink(e.device))});
   navigator.usb.addEventListener('disconnect',e=>{if(ppDev&&ppDev.link.dev===e.device){ppDev.dead=true;ppDev=null;ppConnUI('off','ถอดสาย USB แล้ว','เสียบใหม่เพื่อเชื่อมต่ออัตโนมัติ')}})}
 const PP_DPMM=320/45;/* วัดจากเครื่องจริง: 320 จุด = 45 มม. */
@@ -1866,16 +1838,17 @@ async function ppSend(codes,p){await PG.loadLabelFont();
     catch(e){ppDev=null;ppConnUI('off','พิมพ์ไม่สำเร็จ',`หยุดที่ป้าย ${codes[i-1]} (${ppErrText(e)}) ป้ายนี้อาจออกมาแล้วหรือไม่ก็ได้`);return false}
     finally{$('#ppPrint').disabled=false;$('#ppTest').disabled=false}}
   $('#ppPage').textContent=`@media print{@page{size:${ppCfg.w}mm ${ppCfg.len}mm;margin:0}}`;$('#ppSheet').innerHTML=codes.map(c=>ppLabel(c,p)).join('');printAs('pp');return true}
-$('#ppPrint').onclick=async()=>{const n=ppNum(),p=ppPrice(),start=$('#ppCode').value.trim().toUpperCase();if(!ppParse(start)){ppRender();return}
+$('#ppPrint').onclick=async()=>{if(ppPriceOnly()){const n=ppNum(),p=ppPrice();if(!p){$('#ppSt').textContent='ใส่ราคาก่อน';$('#ppPrice').focus();return}
+    $('#ppSt').textContent=`พิมพ์ป้ายราคา ${ppPriceTxt(p)} ${n} ป้าย (ไม่ใช้รหัส)`;$('#ppN').value=1;ppRender();ppSend(Array(n).fill(ppPriceTxt(p)),0);$('#ppPrice').select();return}
+  const n=ppNum(),p=ppPrice(),start=$('#ppCode').value.trim().toUpperCase();if(!ppParse(start)){ppRender();return}
   const b=$('#ppPrint');b.disabled=true;$('#ppSt').textContent='กำลังจองรหัส…';let r;
   try{r=await api('tagreserve',{start,n,price:p})}catch(e){$('#ppSt').textContent='จองรหัสไม่สำเร็จ ยังไม่ได้พิมพ์ ตรวจอินเทอร์เน็ตแล้วลองใหม่';b.disabled=false;return}
   b.disabled=false;const codes=r.codes||[];if(!codes.length){$('#ppSt').textContent='จองรหัสไม่สำเร็จ';return}
   const u=ppParse(r.next);ppUsed={p:u.p,n:u.n-1,next:r.next};$('#ppCode').value=r.next;ppCfg.next=r.next;ppSave();$('#ppN').value=1;
   $('#ppSt').textContent=`พิมพ์ ${codes.length} ป้าย: ${codes[0]}${codes.length>1?' ถึง '+codes[codes.length-1]:''} (รหัสเหล่านี้ใช้แล้ว จะไม่ซ้ำอีก) ถัดไป ${r.next}`;ppRender();
   ppSend(codes,p);$('#ppPrice').select()};
-$('#ppTest').onclick=()=>ppSend(['TEST'],ppPrice()||1234);
-$('#tagSheet').addEventListener('change',e=>{const el=e.target.closest('.tg-in');if(!el)return;const x=tagList[+el.dataset.i];if(!x)return;x.price=Number(el.value.replace(/[^\d]/g,''))||0;
-  el.closest('.tg').querySelector('.tg-c').outerHTML=tagCard(x)});
+$('#ppTest').onclick=()=>ppPriceOnly()?ppSend([ppPriceTxt(ppPrice()||1234)],0):ppSend(['TEST'],ppPrice()||1234);
+
 
 /* boot */
 (async()=>{if(!pin){showLogin();return}
