@@ -2648,7 +2648,8 @@ $('#wSeg').onclick=e=>{const b=e.target.closest('[data-w]');if(b)wShow(b.dataset
 $('#wReload').onclick=()=>wShow(wTab);
 
 async function ordLoad(){$('#w-ord').innerHTML='<p class="note">กำลังโหลด…</p>';try{orders=(await api('orders')).orders||[];ordRender();wBadge()}catch(e){$('#w-ord').innerHTML='<p class="err">โหลดออเดอร์ไม่ได้</p>'}}
-function wBadge(){const n=orders.filter(o=>['review','paid'].includes(o.status)).length;$('#wCount').textContent=n||''}
+let revPending=0;
+function wBadge(){const n=orders.filter(o=>['review','paid'].includes(o.status)).length+revPending;$('#wCount').textContent=n||''}
 function ordText(o){return `${o.name}\n${o.phone}\n${o.addr}\n`+o.items.map(x=>`${x.id} ${x.name} x${x.n} ${x.price}`).join('\n')+`\nค่าส่ง ${o.ship}\nรวม ${o.total}${o.note?'\nหมายเหตุ: '+o.note:''}\n(ออเดอร์เว็บ ${o.id})`}
 function ordRender(){const F={todo:o=>['review','paid','vrich'].includes(o.status),all:()=>true,done:o=>o.status==='shipped',other:o=>['pending','expired','cancelled'].includes(o.status)};
   const list=orders.filter(F[ordF]);
@@ -2681,7 +2682,7 @@ function revRender(){const RS={pending:'รอตรวจ',ok:'ขึ้นเ�
     <p>${esc(r.body)}</p><div class="note">${esc(r.name)} · ${thDT(r.created_at)}${r.item_id?' · '+esc(r.item_id):''}</div>
     <textarea placeholder="ตอบกลับในนามร้าน (ไม่บังคับ)" data-rep>${esc(r.reply||'')}</textarea>
     <div class="acts">${r.status!=='ok'?'<button type="button" class="pri" data-ra="ok">ขึ้นเว็บ</button>':'<button type="button" data-ra="hidden">ซ่อน</button>'}<button type="button" data-ra="reply">บันทึกคำตอบ</button><button type="button" data-ra="del">ลบ</button></div></div>`).join(''):'<p class="note">ยังไม่มีรีวิว</p>'}</div>`;
-  const n=revs.filter(r=>r.status==='pending').length;if(n)$('#wCount').textContent=(+$('#wCount').textContent||0)+n||''}
+  revPending=revs.filter(r=>r.status==='pending').length;wBadge()}
 $('#w-rev').onclick=async e=>{const b=e.target.closest('[data-ra]');if(!b)return;const c=b.closest('[data-r]'),id=+c.dataset.r,a=b.dataset.ra;
   if(a==='del'&&!confirm('ลบรีวิวนี้ถาวร? กู้คืนไม่ได้'))return;b.disabled=true;
   try{if(a==='del')await api('review_del',{id});else if(a==='reply')await api('review_set',{id,reply:c.querySelector('[data-rep]').value});else await api('review_set',{id,status:a,reply:c.querySelector('[data-rep]').value});await revLoad()}catch(_){b.disabled=false;alert('บันทึกไม่สำเร็จ')}};
@@ -2713,7 +2714,7 @@ $('#cfgSave').onclick=async()=>{const e=$('#cfgErr');e.textContent='';const cfg=
   if(cfg.on&&!confirm('เปิดให้ลูกค้าสั่งซื้อและจ่ายเงินในเว็บจริง? ทดสอบสแกนแล้ว "โอนได้จริง" และขึ้นชื่อผู้รับถูกต้องแล้วใช่ไหม'))return;
   try{const r=await api('checkout_save',{cfg});cfgDraw(r.cfg);e.textContent='';$('#cfgSave').textContent='บันทึกแล้ว';setTimeout(()=>$('#cfgSave').textContent='บันทึก',1500)}catch(x){e.textContent=x.code==='promptpay'?'เลขพร้อมเพย์ไม่ถูกต้อง':'บันทึกไม่สำเร็จ'}};
 // ตอนเปิดแอป เช็กออเดอร์ที่ต้องจัดการ (ขึ้นตัวเลขที่แท็บ)
-setTimeout(()=>{if(pin)api('orders').then(r=>{orders=r.orders||[];wBadge()}).catch(()=>{})},4000);
+setTimeout(()=>{if(!pin)return;api('orders').then(r=>{orders=r.orders||[];wBadge()}).catch(()=>{});api('reviews_admin').then(r=>{revPending=(r.reviews||[]).filter(x=>x.status==='pending').length;wBadge()}).catch(()=>{})},4000);
 }
 
 </script>

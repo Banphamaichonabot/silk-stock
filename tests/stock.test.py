@@ -1,0 +1,143 @@
+# ทดสอบหน้าคลังด้วยเบราว์เซอร์อัตโนมัติ + API จำลอง: python3 stock.test.py
+import asyncio, json, re
+from playwright.async_api import async_playwright
+APP='file:///home/claude/silk-stock/index.html'
+R={'pass':0,'fail':[]}
+def ok(c,name,extra=None):
+    if c: R['pass']+=1
+    else: R['fail'].append(name+('' if extra is None else ' → '+str(extra)[:220]))
+def items():
+    return [
+     {"id":"A-001","code":"A-001","price":3000,"qty":1,"status":"reserved","web_virtual":True,"web_hold":{"n":1,"orders":[{"id":"W1","status":"pending","until":"2099-01-01T15:00:00Z"}]},"img_path":"a.jpg","sale_path":"s.jpg","extra_paths":["1.jpg","2.jpg"],"pattern":"ลายจี่เพชร","color_main":"แดง","category":"ผ้าไหม","created_at":"2026-12-01","chat":"ผืนนี้ลายจี่เพชรค่ะ"},
+     {"id":"A-002","code":"A-002","price":2000,"qty":1,"status":"reserved","web_virtual":True,"web_hold":{"n":1,"orders":[{"id":"W2","status":"review","until":"2099-01-01T15:00:00Z"}]},"img_path":"b.jpg","extra_paths":[],"pattern":"ลายกงสาย","category":"ผ้าไหม","created_at":"2026-12-02"},
+     {"id":"A-003","code":"A-003","price":1500,"qty":1,"status":"ready","img_path":"c.jpg","extra_paths":[],"pattern":"ลายนาค","category":"ผ้าไหม","created_at":"2026-12-03"}]
+ORD=[{"id":"W2","items":[{"id":"A-002","n":1,"price":2000,"name":"ลายกงสาย"}],"total":2050,"ship":50,"name":"สมหญิง ใจดี","phone":"0812345678","addr":"12 หมู่ 3 ต.ศรีบุญเรือง อ.ชนบท จ.ขอนแก่น 40180","note":"","status":"review","slip_url":"https://x/slip.jpg","created_at":"2026-12-07T10:00:00Z","test":False},
+     {"id":"W3","items":[{"id":"A-003","n":1,"price":1500,"name":"ลายนาค"}],"total":1550,"ship":50,"name":"ก","phone":"0899999999","addr":"x 40000","status":"paid","created_at":"2026-12-07T09:00:00Z","test":False},
+     {"id":"W4","items":[],"total":100,"ship":0,"name":"ข","phone":"0800000000","addr":"y 40000","status":"expired","created_at":"2026-12-07T08:00:00Z","test":False}]
+class Mock:
+    def __init__(s): s.calls=[]; s.fail={}
+    async def h(s,route):
+        b=json.loads(route.request.post_data or '{}'); a=b.get('action'); s.calls.append(b)
+        if a in s.fail: st,d=s.fail[a]; return await route.fulfill(status=st,content_type='application/json',body=json.dumps(d))
+        d={"login":{"ok":True,"ai":True},"config":{"ai":True,"pinSet":True},"list":{"items":items(),"sales":[],"patterns":["ลายจี่เพชร"]},"orders":{"orders":ORD},"promos":{"promos":[]},
+           "reviews_admin":{"reviews":[{"id":7,"name":"น้อย","body":"ผ้าสวย","rating":5,"status":"pending","created_at":"2026-12-07T10:00:00Z"}]},
+           "stats":{"stats":[{"day":"2026-12-07","kind":"view","key":"a-001","n":12},{"day":"2026-12-07","kind":"view","key":"a-003","n":3},{"day":"2026-12-07","kind":"search0","key":"ลายลูกแก้ว","n":4},{"day":"2026-12-07","kind":"search","key":"แดง","n":2},{"day":"2026-12-07","kind":"cart","key":"a-001","n":3},{"day":"2026-12-07","kind":"chat","key":"cart","n":1}]},
+           "checkout_get":{"cfg":{"on":False,"ship":50,"hold":15,"promptpay":""}},"status":{"ok":True,"cancelled":["W1"]},"patembs":{"examples":[]},"catembs":{"examples":[]}}.get(a,{"ok":True})
+        if a=='checkout_save': d={"ok":True,"cfg":b['cfg']}
+        await route.fulfill(status=200,content_type='application/json',body=json.dumps(d))
+async def page(b,m,w=1100,h=900):
+    ctx=await b.new_context(viewport={'width':w,'height':h}); await ctx.grant_permissions(['clipboard-read','clipboard-write'])
+    pg=await ctx.new_page(); pg.set_default_timeout(6000); errs=[]; dialogs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)))
+    await pg.route(re.compile(r'.*(jsdelivr|googleapis|gstatic|huggingface).*'),lambda r:r.abort())
+    await pg.route('**/functions/v1/silk-api',m.h)
+    await pg.route('**/storage/v1/object/**',lambda r:r.fulfill(path='/home/claude/banphamaichonabot.github.io/apple-touch-icon.png',content_type='image/png'))
+    await pg.route('**/rest/v1/**',lambda r:r.fulfill(status=200,content_type='application/json',body='[]'))
+    await pg.add_init_script("localStorage.setItem('silkPin','0000')")
+    pg.dialog_answer=True
+    async def on_dialog(d):
+        dialogs.append(d.message)
+        if d.type=='alert': await d.accept()
+        elif d.type=='prompt': await d.accept()
+        else: await (d.accept() if pg.dialog_answer else d.dismiss())
+    pg.on('dialog',lambda d:asyncio.ensure_future(on_dialog(d)))
+    await pg.goto(APP); await pg.wait_for_timeout(2500)
+    return pg,errs,dialogs
+async def tab(pg,t): await pg.evaluate(f"document.querySelector('[data-tab={t}]').click()"); await pg.wait_for_timeout(900)
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch()
+    # 1 โหลด + ทุกแท็บ
+    try:
+        m=Mock(); pg,errs,dl=await page(b,m)
+        ok(await pg.evaluate("document.querySelectorAll('.tabs button').length")==6,'มี 6 แท็บ')
+        for t in ['new','stock','pat','promo','web','tag']:
+            await tab(pg,t); ok(await pg.evaluate(f"!document.querySelector('#t-{t}').classList.contains('hide')"),f'เปิดแท็บ {t} ได้')
+        ok(not errs,'เปิดทุกแท็บไม่มี error',errs)
+        await pg.wait_for_timeout(4500)
+        ok(await pg.evaluate("document.querySelector('#wCount').textContent")=='3','ตัวเลขงานค้างที่แท็บหน้าร้าน (2 ออเดอร์ + 1 รีวิว)',await pg.evaluate("document.querySelector('#wCount').textContent"))
+        await pg.close()
+    except Exception as e: R['fail'].append('พัง #1: '+str(e)[:150])
+    # 2 คลัง: ป้ายจองเว็บ
+    try:
+        m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'stock')
+        wh=await pg.evaluate("[...document.querySelectorAll('.c .wh')].map(e=>e.textContent)")
+        ok(len(wh)==2 and any('จองผ่านเว็บ' in x for x in wh) and any('แนบสลิปแล้ว' in x for x in wh),'ป้ายจองเว็บ/แนบสลิปบนการ์ด',wh)
+        f=await pg.evaluate("document.querySelector('#stF').innerText"); ok('จองแล้ว 2' in f,'นับในหมวดจองแล้ว',f)
+        # เปลี่ยนสถานะผืนที่จอง (ยกเลิกในกล่องยืนยัน)
+        pg.dialog_answer=False; n0=len(m.calls)
+        await pg.select_option('select[data-stid="A-001"]','ready'); await pg.wait_for_timeout(500)
+        ok(any('ยกเลิกทันที' in x for x in dl),'เตือนก่อนปล่อยผืนที่จองเว็บ',dl)
+        ok(not any(c.get('action')=='status' for c in m.calls[n0:]),'กดยกเลิกในกล่องเตือน = ไม่เปลี่ยน')
+        ok(await pg.input_value('select[data-stid="A-001"]')=='reserved','สถานะกลับเป็นเดิม')
+        pg.dialog_answer=True
+        await pg.select_option('select[data-stid="A-001"]','ready'); await pg.wait_for_timeout(700)
+        ok(any(c.get('action')=='status' and c.get('id')=='A-001' for c in m.calls),'ยืนยันแล้วเปลี่ยนสถานะ')
+        ban=await pg.evaluate("document.body.innerText"); ok('ยกเลิกการจองเว็บ W1' in ban,'แจ้งว่ายกเลิกออเดอร์เว็บแล้ว')
+        dl.clear(); n0=len(m.calls)
+        await pg.select_option('select[data-stid="A-002"]','sold'); await pg.wait_for_timeout(600)
+        ok(any('แนบสลิป' in x for x in dl) and not any(c.get('action')=='status' for c in m.calls[n0:]),'ลูกค้าแนบสลิปแล้ว: ห้ามเปลี่ยน + แจ้งให้ไปตรวจ',dl)
+        m.fail['status']=(409,{"error":"webpaid"}); await pg.select_option('select[data-stid="A-003"]','sold'); await pg.wait_for_timeout(800)
+        ok('แนบสลิปแล้ว' in await pg.evaluate("document.body.innerText"),'เซิร์ฟเวอร์ปฏิเสธ webpaid → แจ้งเตือน')
+        ok(not errs,'ไม่มี error ในคลัง',errs); await pg.close()
+    except Exception as e: R['fail'].append('พัง #2: '+str(e)[:150])
+    # 3 ปุ่มคัดลอกรูปทั้งหมด
+    try:
+        m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'stock')
+        await pg.click('[data-card="A-001"] [data-open]'); await pg.wait_for_timeout(600)
+        lab=await pg.inner_text('[data-shareall]'); ok('3 รูป' in lab,'ปุ่มบอกจำนวนรูป',lab)
+        for i in range(3): await pg.click('[data-shareall]'); await pg.wait_for_timeout(900)
+        ok('ครบ' in await pg.inner_text('[data-shareall]'),'คัดลอกครบทุกรูป',await pg.inner_text('[data-shareall]'))
+        ok(not errs,'ไม่มี error ตอนคัดลอกรูป',errs); await pg.close()
+    except Exception as e: R['fail'].append('พัง #3: '+str(e)[:150])
+    # 4 ออเดอร์
+    try:
+        m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'web')
+        t=await pg.evaluate("document.querySelector('.ordf').innerText"); ok('ต้องจัดการ 2' in t and 'รอโอน/ยกเลิก 1' in t,'หมวดออเดอร์นับถูก',t)
+        ok(await pg.evaluate("!!document.querySelector('[data-o=W2] img[data-zoom]')"),'แสดงสลิปให้ตรวจ')
+        await pg.click('[data-o=W2] [data-oa=copy]'); await pg.wait_for_timeout(400)
+        clip=await pg.evaluate("navigator.clipboard.readText()"); ok('สมหญิง ใจดี' in clip and '0812345678' in clip and '40180' in clip and 'A-002' in clip and '2050' in clip,'คัดลอกไป VRich ครบ ชื่อ เบอร์ ที่อยู่ รายการ ยอด',clip)
+        pg.dialog_answer=False; n0=len(m.calls); await pg.click('[data-o=W2] [data-oa=paid]'); await pg.wait_for_timeout(400)
+        ok(not any(c.get('action')=='order_set' for c in m.calls[n0:]),'ยืนยันรับเงินต้องถามก่อน')
+        pg.dialog_answer=True; await pg.click('[data-o=W2] [data-oa=paid]'); await pg.wait_for_timeout(600)
+        ok(any(c.get('action')=='order_set' and c.get('status')=='paid' and c.get('id')=='W2' for c in m.calls),'ยืนยันรับเงินส่งคำสั่ง')
+        await pg.fill('[data-o=W3] [data-trk]','TH555'); await pg.click('[data-o=W3] [data-oa=trk]'); await pg.wait_for_timeout(500)
+        ok(any(c.get('tracking')=='TH555' for c in m.calls),'บันทึกเลขพัสดุ')
+        await pg.click('[data-o=W3] [data-oa=vrich]'); await pg.wait_for_timeout(500); ok(any(c.get('status')=='vrich' for c in m.calls),'กดลง VRich แล้ว')
+        await pg.click('[data-of=other]'); await pg.wait_for_timeout(300); ok(await pg.evaluate("!!document.querySelector('[data-o=W4]')"),'หมวดรอโอน/ยกเลิก')
+        ok(not errs,'ไม่มี error หน้าออเดอร์',errs); await pg.close()
+    except Exception as e: R['fail'].append('พัง #4: '+str(e)[:150])
+    # 5 รีวิว + สถิติ + ตั้งค่า
+    try:
+        m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'web')
+        await pg.click('[data-w=rev]'); await pg.wait_for_timeout(500)
+        await pg.fill('[data-r="7"] [data-rep]','ขอบคุณค่ะ'); await pg.click('[data-r="7"] [data-ra=ok]'); await pg.wait_for_timeout(500)
+        ok(any(c.get('action')=='review_set' and c.get('status')=='ok' and c.get('reply')=='ขอบคุณค่ะ' for c in m.calls),'อนุมัติรีวิวพร้อมคำตอบ')
+        pg.dialog_answer=False; n0=len(m.calls); await pg.click('[data-r="7"] [data-ra=del]'); await pg.wait_for_timeout(400)
+        ok(not any(c.get('action')=='review_del' for c in m.calls[n0:]),'ลบรีวิวต้องยืนยัน'); pg.dialog_answer=True
+        await pg.click('[data-w=st]'); await pg.wait_for_timeout(600)
+        st=await pg.evaluate("document.querySelector('#w-st').innerText")
+        ok('15' in st and 'ลายจี่เพชร' in st and 'ลายลูกแก้ว' in st and 'A-001' in st,'สถิติ: ยอดดู ลายยอดนิยม คำค้นไม่เจอ (ตรงรหัสแม้ตัวเล็ก)',st[:200])
+        await pg.click('[data-sd="7"]'); await pg.wait_for_timeout(400); ok(any(c.get('action')=='stats' and c.get('days')==7 for c in m.calls),'เปลี่ยนช่วงวันได้')
+        await pg.click('[data-w=cfg]'); await pg.wait_for_timeout(500)
+        await pg.fill('#cfgPP','0883539044'); await pg.dispatch_event('#cfgPP','input')
+        ok('เลขบัญชีธนาคาร' in await pg.inner_text('#cfgPrev'),'ใส่เลข 10 หลัก เตือนเรื่องเลขบัญชี')
+        await pg.check('#cfgOn'); pg.dialog_answer=False; dl.clear(); n0=len(m.calls); await pg.click('#cfgSave'); await pg.wait_for_timeout(400)
+        ok(any('เบอร์มือถือ' in x for x in dl) and not any(c.get('action')=='checkout_save' for c in m.calls[n0:]),'เปิดระบบด้วยเลข 10 หลัก ต้องถามยืนยันก่อน',dl)
+        pg.dialog_answer=True; await pg.fill('#cfgPP','004999058413351'); await pg.dispatch_event('#cfgPP','input')
+        ok('รหัสร้านค้า' in await pg.inner_text('#cfgPrev'),'ใส่เลข 15 หลัก ขึ้นว่ารูปแบบถูก')
+        m.fail['checkout_save']=(400,{"error":"promptpay"}); await pg.click('#cfgSave'); await pg.wait_for_timeout(500)
+        ok('ไม่ถูกต้อง' in await pg.inner_text('#cfgErr'),'เซิร์ฟเวอร์ปฏิเสธเลข → แจ้ง')
+        ok(not errs,'ไม่มี error รีวิว/สถิติ/ตั้งค่า',errs); await pg.close()
+    except Exception as e: R['fail'].append('พัง #5: '+str(e)[:150])
+    # 6 มือถือ: แถบแท็บไม่ล้น
+    try:
+        m=Mock(); pg,errs,dl=await page(b,m,390,844)
+        ov=await pg.evaluate("(()=>{const t=document.querySelector('.tabs');return t.scrollWidth-t.clientWidth})()"); ok(ov<=1,'มือถือ: แถบ 6 แท็บไม่ล้นจอ',ov)
+        lbl=await pg.evaluate("[...document.querySelectorAll('.tabs button span')].map(s=>s.scrollWidth<=s.clientWidth+1)"); ok(all(lbl),'มือถือ: ชื่อแท็บไม่ถูกตัด',lbl)
+        await tab(pg,'web'); ok(not errs,'มือถือ: แท็บหน้าร้านไม่มี error',errs); await pg.close()
+    except Exception as e: R['fail'].append('พัง #6: '+str(e)[:150])
+    await b.close()
+asyncio.run(main())
+print(f"\nหน้าคลัง: ผ่าน {R['pass']} / ไม่ผ่าน {len(R['fail'])}")
+for f in R['fail']: print('  ✗',f)
