@@ -97,7 +97,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 </style>
 <div id="camv" class="hide" role="dialog" aria-label="กล้องถ่ายรูปผ้า">
   <div class="camtop"><div><b id="camCount">ถ่ายแล้ว 0 รูป</b><div id="camStep" class="camstep"></div></div><div class="cambtns"><button type="button" id="camNext" class="hide">ผืนถัดไป</button><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div></div>
-  <div class="camdots hide" id="camDots"><i>1 เต็มผืน</i><i>2 ป้าย</i><i>3</i><i>4</i><i>5</i></div>
+  <div class="camdots hide" id="camDots"><i>1 เต็มผืน</i><i>2 ป้าย</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i></div>
   <div class="viewport"><video id="camVideo" playsinline autoplay muted></video><div id="tagGuide" class="hide" aria-hidden="true"><i></i><i></i><i></i><i></i><span>วางป้ายรหัสและราคาให้พอดีกรอบ</span></div><div id="camFlash"></div></div>
   <div class="cambar">
     <div class="ratios"><b>สัดส่วน 3:4</b></div>
@@ -137,7 +137,11 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .th.bad{border-color:var(--warn)}
 .th img{width:100%;height:84px;object-fit:cover;display:block}
 .th span{display:block;font-size:12px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.extras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.extras{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ex.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px dashed var(--line);background:transparent;cursor:pointer;text-align:center;padding:4px;color:var(--mut)}
+.ex.empty b{font-size:18px;color:var(--ink)}.ex.empty span{font-size:11.5px;line-height:1.25}
+.ex .exl{position:absolute;left:4px;top:4px;background:#000000aa;color:#fff;font-size:11px;min-width:18px;text-align:center;border-radius:999px;padding:0 5px}
+.extips{margin:8px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--mut);display:grid;gap:2px}.extips b{color:var(--ink);font-weight:600;margin-right:4px}.extips li.done{opacity:.5}
 .ex{position:relative;aspect-ratio:3/4;border-radius:8px;background:var(--card);border:1px solid var(--line)}
 .ex img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
 .exadd{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px dashed var(--gold);border-radius:10px;cursor:pointer;margin-top:8px;font-weight:600}
@@ -298,8 +302,9 @@ header .wrap{position:relative}header h1{padding-right:120px}
       </div>
       <div id="tagread" class="tagread"></div>
       <div id="exWrap">
-        <div class="lab">รูปเพิ่มเติมของผืนนี้ <b id="exCount">0/4</b></div>
+        <div class="lab">รูปเพิ่มเติมของผืนนี้ <b id="exCount">0/5</b></div>
         <div id="extras" class="extras"></div>
+        <ol id="exTips" class="extips"></ol>
         <label class="exadd" for="exFiles" id="exAdd"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> เพิ่มรูป</label><input id="exFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hide">
         <p class="note" style="margin:6px 0 0">หรือกด "รวม" ที่รูปในคิวด้านบน เพื่อย้ายมาเป็นรูปเพิ่มเติมของผืนนี้</p>
       </div>
@@ -389,6 +394,20 @@ dialog::backdrop{background:#0008}
 .dl pre{white-space:pre-wrap;font:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0}
 .dl dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 10px;margin:12px 0}
 .dl dt{color:var(--mut)}.dl dd{margin:0}
+.cards .c{cursor:pointer}.cards .c select{cursor:auto}
+.crange{margin-top:12px;background:var(--card);border-radius:14px;padding:0 14px;box-shadow:var(--sh)}
+.crange summary{cursor:pointer;padding:12px 0;font-size:15px;list-style:none;display:flex;justify-content:space-between;gap:10px}.crange summary::-webkit-details-marker{display:none}
+.crange summary::after{content:'ดูเพิ่ม';color:var(--red2);flex:0 0 auto}.crange[open] summary::after{content:'ซ่อน'}
+.crange .crb{padding:0 0 12px;font-size:14px;color:var(--mut)}.crange .crb b{color:var(--ink)}.crange .crb p{margin:6px 0}
+.sell .note{margin:4px 0 12px}.sellf{display:flex;gap:8px}.sellf input{flex:1;min-height:48px;font-size:18px}.sellf button{min-height:48px;padding:0 18px}
+.sellcam{margin-top:10px;gap:8px}.sellcam button{flex:1 1 0;min-height:46px}
+.selll{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.selll .si{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:var(--bg)}
+.selll .si img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:var(--line)}
+.selll .si div{flex:1;min-width:0;font-size:14px;color:var(--mut)}.selll .si b{display:block;color:var(--ink);font-size:16px}
+.selll .si button{width:40px;min-height:40px;padding:0;flex:0 0 auto}
+.selll .ch{padding:10px;border-radius:12px;background:var(--bg);font-size:14px}.selll .ch .row{gap:6px;margin-top:6px;flex-wrap:wrap}
+.sellgo{width:100%;min-height:50px;margin-top:14px;font-size:17px}
 </style>
 <section id="t-stock" class="sec hide">
   <div class="tools">
@@ -396,7 +415,9 @@ dialog::backdrop{background:#0008}
     <div id="stF" class="chips"></div>
     <div class="views" role="group" aria-label="มุมมอง"><button type="button" data-v="lg" aria-label="รูปใหญ่" title="รูปใหญ่"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg></button><button type="button" data-v="sm" aria-label="ไอคอนเล็ก" title="ไอคอนเล็ก"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2" width="4.4" height="4.4" rx="1"/><rect x="7.8" y="2" width="4.4" height="4.4" rx="1"/><rect x="13.6" y="2" width="4.4" height="4.4" rx="1"/><rect x="2" y="7.8" width="4.4" height="4.4" rx="1"/><rect x="7.8" y="7.8" width="4.4" height="4.4" rx="1"/><rect x="13.6" y="7.8" width="4.4" height="4.4" rx="1"/><rect x="2" y="13.6" width="4.4" height="4.4" rx="1"/><rect x="7.8" y="13.6" width="4.4" height="4.4" rx="1"/><rect x="13.6" y="13.6" width="4.4" height="4.4" rx="1"/></svg></button></div>
     <button type="button" id="selBtn" class="selbtn" aria-pressed="false" title="เลือกหลายรายการเพื่อดาวน์โหลดรูป"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> เลือก</button>
+    <button type="button" id="sellBtn" class="selbtn sellbtn" title="ถ่ายป้ายหรือพิมพ์รหัส เพื่อเปลี่ยนเป็นขายแล้ว"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg> ปิดการขาย</button>
   </div>
+  <details id="codeRange" class="crange hide"><summary></summary><div class="crb"></div></details>
   <div id="cards" class="cards"></div>
   <div id="stEmpty" class="empty hide">ยังไม่มีผ้าในคลัง</div>
   <div id="selBar" class="selbar hide" role="toolbar" aria-label="เลือกหลายรายการ">
@@ -405,6 +426,16 @@ dialog::backdrop{background:#0008}
     <div class="srow" id="dlRow"><span class="slab">รูป</span><label class="selx"><input type="checkbox" id="selEx"> รวมรูปเพิ่มเติม</label><button type="button" id="selCopy" class="sb"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg> คัดลอก</button><button type="button" class="pri sb" id="selImg"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg> <span>บันทึกเป็นรูป</span></button><button type="button" id="selZip" class="sb"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M11 4v2M11 8v2M11 12v2"/><rect x="9.5" y="15" width="3" height="3" rx=".8"/></svg> ZIP</button></div>
     <span id="selSt" class="note"></span>
   </div>
+  <dialog id="sellDlg" aria-labelledby="sellH"><div class="dl sell">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 id="sellH" class="dlh">ปิดการขาย</h2><button type="button" class="dlx" id="sellX" aria-label="ปิด" title="ปิด"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="note">พิมพ์รหัสแล้วกด Enter พิมพ์แค่เลขท้ายก็ได้ เช่น 20 หรือ A-020 หรือถ่ายรูปป้าย ถ่ายหลายป้ายในรูปเดียวได้</p>
+    <form id="sellF" class="sellf" autocomplete="off"><input id="sellIn" type="text" inputmode="text" enterkeyhint="done" placeholder="รหัส เช่น 20 หรือ A-020" aria-label="รหัสผ้าที่ขายแล้ว"><button type="submit">เพิ่ม</button></form>
+    <div class="row sellcam"><button type="button" id="sellShot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> ถ่ายป้าย</button><button type="button" id="sellPick">เลือกรูปจากเครื่อง</button></div>
+    <input id="sellCam" type="file" accept="image/*" capture="environment" class="hide"><input id="sellFiles" type="file" accept="image/*" multiple class="hide">
+    <div id="sellMsg" class="status" role="status" aria-live="polite"></div>
+    <div id="sellList" class="selll"></div>
+    <button type="button" id="sellGo" class="pri sellgo" disabled>ยืนยัน เปลี่ยนเป็นขายแล้ว</button>
+  </div></dialog>
   <dialog id="dlg"><div class="dl" id="dlBody" tabindex="-1"></div></dialog>
 </section>
 
@@ -1105,7 +1136,7 @@ const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IP[n]}</svg
 const opts=(el,arr)=>{el.innerHTML=arr.map(v=>`<option>${esc(v)}</option>`).join('')};
 const CATS=['ผ้าไหม','เสื้อผ้า','กระเป๋า','ของที่ระลึก'];opts($('#category'),CATS);
 function catDraw(){const v=$('#category').value;$('#catSeg').innerHTML=CATS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===v}">${c}</button>`).join('');const fab=v==='ผ้าไหม';document.querySelectorAll('.fabonly').forEach(e=>e.classList.toggle('hide',!fab))}
-catDraw();$('#catSeg').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;$('#category').value=b.dataset.c;catDraw()};
+catDraw();$('#catSeg').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;$('#category').value=b.dataset.c;catDraw();renderExtras()};
 const isFabric=c=>!c||c==='ผ้าไหม'||c==='ผ้ามัดหมี่'||c==='ผ้าผืน';
 opts($('#silk'),SILK);opts($('#tech'),TECH);opts($('#dye'),DYE);
 const fmt=n=>Number(n)>0?'฿'+Number(n).toLocaleString('th-TH'):'—';
@@ -1205,9 +1236,9 @@ function sq2quad(p){const [x0,y0,x1,y1,x2,y2,x3,y3]=p,dx1=x1-x2,dx2=x3-x2,dx3=x0
 /* สติกเกอร์ของร้านติดบนการ์ดสีกรม: รอบๆ ต้องมีสีกรมพอสมควร (กันไปจับของขาวอื่นๆ เช่น ตะกร้า ผ้าขาว) */
 function navyRing(d,w,h,x0,y0,x1,y1){const px=Math.max(2,Math.round((x1-x0)*.25)),py=Math.max(2,Math.round((y1-y0)*.4)),X0=Math.max(0,x0-px),Y0=Math.max(0,y0-py),X1=Math.min(w-1,x1+px),Y1=Math.min(h-1,y1+py);let n=0,k=0;
   for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){if(x>=x0&&x<=x1&&y>=y0&&y<=y1)continue;const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];n++;if(b>r+12&&b>=g&&Math.max(r,g,b)<170)k++}return n>0&&k/n>.2}
-function tagFocus(img,flip,guided){const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,K=Math.min(1,1600/Math.max(W0,H0)),W=Math.round(W0*K),H=Math.round(H0*K);
-  const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(img,0,0,W,H);
-  const S=320/Math.max(W,H),w=Math.max(1,Math.round(W*S)),h=Math.max(1,Math.round(H*S)),c=document.createElement('canvas');c.width=w;c.height=h;
+/* หาสติกเกอร์ขาวบนการ์ดสีกรมในรูป (ใช้ทั้งครอบรูปป้าย และอ่านป้ายหลายใบตอนปิดการขาย) */
+function stickerComps(src,W,H,size){
+  const S=size/Math.max(W,H),w=Math.max(1,Math.round(W*S)),h=Math.max(1,Math.round(H*S)),c=document.createElement('canvas');c.width=w;c.height=h;
   const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
   // สติกเกอร์รหัส/ราคา = กระดาษสีขาว (สว่าง สีจืด)
   const m=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);m[i]=(mx>160&&(mx-mn)/mx<.22)?1:0}
@@ -1220,7 +1251,11 @@ function tagFocus(img,flip,guided){const W0=img.naturalWidth||img.width,H0=img.n
       const th=.5*Math.atan2(2*c2,a-b2),l1=(a+b2)/2+Math.sqrt(((a-b2)/2)**2+c2*c2),l2=(a+b2)/2-Math.sqrt(((a-b2)/2)**2+c2*c2),elong=Math.sqrt(l1/Math.max(1,l2));
       // รูปทรงสี่เหลี่ยม: เติมเต็มกล่องที่หมุนตามแนวของมันได้มาก
       const rectFill=n/(Math.sqrt(12*l1/n)*Math.sqrt(12*l2/n)+1e-9);
-      if(rectFill>.55&&elong>1.2&&elong<9)comps.push({px,n,cx,cy,th,elong})}}
+      if(rectFill>.55&&elong>1.2&&elong<9)comps.push({px,n,cx,cy,th,elong,l1,l2})}}
+  return {comps,S,w,h}}
+function tagFocus(img,flip,guided){const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,K=Math.min(1,1600/Math.max(W0,H0)),W=Math.round(W0*K),H=Math.round(H0*K);
+  const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(img,0,0,W,H);
+  const {comps,S,w,h}=stickerComps(src,W,H,320);
   const OW=900,OH=Math.round(OW/TAG_RATIO),out=document.createElement('canvas');out.width=OW;out.height=OH;const og=out.getContext('2d');og.imageSmoothingQuality='high';
   if(!comps.length||guided){/* ถ่ายตามกรอบนำ: ใช้รูปในกรอบตามที่ผู้ใช้วาง แก้แค่เอียงเล็กน้อยถ้ามั่นใจ */
     let t=0;if(guided&&comps.length){comps.sort((p,q)=>q.n-p.n);t=comps[0].th;while(t>Math.PI/2)t-=Math.PI;while(t<=-Math.PI/2)t+=Math.PI;if(Math.abs(t)>.35)t=0}
@@ -1292,7 +1327,7 @@ function ratioVal(){return camMode==='pair'&&camStep===2?TAG_RATIO:RATIO}
 function updStep(){const s=$('#camStep'),dots=$('#camDots'),cl=$('#camClose'),nx=$('#camNext');
   if(camMode!=='pair'){s.textContent='';dots.classList.add('hide');nx.classList.add('hide');cl.textContent='เสร็จ ไปกรอกข้อมูล';cl.classList.remove('go');return}
   dots.classList.remove('hide');[...dots.children].forEach((d,i)=>{d.className=(i+1<camStep?'done':i+1===camStep?'now':'')+(i>=2?' opt':'')});
-  s.textContent=camStep===1?'รูปที่ 1: ถ่ายผ้าเต็มผืน':camStep===2?'รูปที่ 2: วางป้ายให้พอดีกรอบ':`รูปเพิ่มเติม ${camStep-2}/3 (ไม่บังคับ) หรือกดเสร็จได้เลย`;
+  s.textContent=camStep===1?'รูปที่ 1: ถ่ายผ้าเต็มผืน':camStep===2?'รูปที่ 2: วางป้ายให้พอดีกรอบ':`รูปเพิ่มเติม ${camStep-2}/5: ${exTips()[camStep-3][1]} (ไม่บังคับ)`;
   const ready=!!pairQ;cl.textContent=ready?'เสร็จ ลงข้อมูลผ้า':(camStep===2?'ข้ามป้าย':'ปิดกล้อง');cl.classList.toggle('go',ready);nx.classList.toggle('hide',!ready);
   $('#camCount').textContent=`ผืนที่ ${pairN+(camStep===1&&!pairQ?1:0)||1}`;layoutCam()}
 function layoutCam(){const vp=$('.viewport');const W=vp.clientWidth,H=vp.clientHeight,r=ratioVal();let w=W,h=W/r;if(h>H){h=H;w=H*r}
@@ -1324,7 +1359,7 @@ async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHe
     gc.getContext('2d').drawImage(c,(c.width-gw)/2,(c.height-gh)/2,gw,gh,0,0,gw,gh);const gb=await new Promise(res=>gc.toBlob(res,'image/jpeg',.92));tagGuided.add(gb);
     const b2=await tagBlob(gb),comb=await combinePair(pairFirst,gb);pairFirst=null;const q=addBlob(comb,b2);q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
   if(camMode==='pair'){if(!pairQ)return;const u=URL.createObjectURL(blob);pairQ.ex.push({blob,url:u});thumb(u);if(cur&&cur.q===pairQ)renderExtras();
-    if(camStep>=5){closeCam();return}camStep++;updStep();return}
+    if(camStep>=7){closeCam();return}camStep++;updStep();return}
   const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
   const im=new Image();im.src=q.url;im.alt='';$('#camLast').replaceChildren(im)}
 $('#camBtn').onclick=()=>openCam('single');$('#pairBtn').onclick=()=>openCam('pair');
@@ -1623,11 +1658,16 @@ function closeCur(){cur=null;$('#ed').classList.add('hide');const n=queue[0];if(
 $('#skip').onclick=()=>{if(cur&&cur.edit){closeCur();show('stock');return}if(cur&&cur.q){queue=queue.filter(q=>q!==cur.q);queue.push(cur.q)}closeCur()};
 
 /* รูปเพิ่มเติม: ผืนละไม่เกิน 4 รูป (รวมรูปหลักเป็น 5) */
-const exLeft=()=>cur?4-cur.keep.length-cur.ex.length:0;
-function renderExtras(){if(!cur)return;
-  $('#extras').innerHTML=[...cur.keep.map((p,i)=>`<div class="ex"><img src="${esc(IMG(p))}" alt=""><button class="thx" type="button" data-rk="${i}" aria-label="ลบรูปนี้">✕</button></div>`),
-    ...cur.ex.map((e,i)=>`<div class="ex"><img src="${e.url}" alt=""><button class="thx" type="button" data-re="${i}" aria-label="ลบรูปนี้">✕</button></div>`)].join('');
-  $('#exCount').textContent=(cur.keep.length+cur.ex.length)+'/4';$('#exAdd').classList.toggle('hide',exLeft()<=0)}
+const EXMAX=5;const exLeft=()=>cur?EXMAX-cur.keep.length-cur.ex.length:0;
+/* คำแนะนำรูปเพิ่มเติมแต่ละช่อง [ชื่อสั้น, วิธีถ่าย] */
+const EXTIPS_FAB=[['ลายใกล้ๆ','ถ่ายใกล้ให้เห็นลายทอชัด'],['เชิงผ้า','ถ่ายเชิงผ้าให้เห็นทั้งแถบ'],['ประกายไหม','เอียงผ้ารับแสงให้เห็นเงาไหม'],['ด้านหลัง','พลิกให้เห็นด้านหลังผ้า'],['พับ/ทาบตัว','ให้เห็นขนาดและการทิ้งตัว']];
+const EXTIPS_ETC=[['ด้านหน้า','ถ่ายตรงเต็มชิ้น'],['ด้านหลัง','พลิกให้เห็นอีกด้าน'],['รายละเอียด','ถ่ายใกล้ ลาย งานเย็บ ซิป'],['ข้างใน/ป้าย','ด้านในหรือป้ายขนาด'],['ตอนใช้งาน','ใส่/ถือจริง ให้เห็นขนาด']];
+const exTips=()=>isFabric($('#category').value)?EXTIPS_FAB:EXTIPS_ETC;
+function renderExtras(){if(!cur)return;const T=exTips(),imgs=[...cur.keep.map((p,i)=>[IMG(p),`data-rk="${i}"`]),...cur.ex.map((e,i)=>[e.url,`data-re="${i}"`])];
+  $('#extras').innerHTML=T.map((t,i)=>{const m=imgs[i];return m?`<div class="ex"><img src="${esc(m[0])}" alt=""><button class="thx" type="button" ${m[1]} aria-label="ลบรูปนี้">✕</button><span class="exl">${i+1}</span></div>`
+    :`<label class="ex empty" for="exFiles"><b>${i+1}</b><span>${esc(t[0])}</span></label>`}).join('');
+  $('#exTips').innerHTML=T.map((t,i)=>`<li${imgs[i]?' class="done"':''}><b>${i+1} ${esc(t[0])}</b> ${esc(t[1])}</li>`).join('');
+  $('#exCount').textContent=imgs.length+'/'+EXMAX;$('#exAdd').classList.toggle('hide',exLeft()<=0)}
 $('#extras').onclick=e=>{const k=e.target.closest('[data-rk]'),x=e.target.closest('[data-re]');
   if(k)cur.keep.splice(+k.dataset.rk,1);else if(x){const [r]=cur.ex.splice(+x.dataset.re,1);if(r)URL.revokeObjectURL(r.url)}else return;renderExtras();renderStrip()};
 $('#exFiles').onchange=async e=>{const fs=[...e.target.files].slice(0,exLeft());e.target.value='';
@@ -1736,7 +1776,7 @@ async function load(){if(loading||!pin)return;loading=true;
 function renderStock(){const q=$('#q').value.trim().toLowerCase();
   const cnt={all:items.length,ready:0,reserved:0,sold:0};for(const it of items)cnt[it.status]=(cnt[it.status]||0)+1;
   $('#stF').innerHTML=[['all','ทั้งหมด'],...Object.entries(ST)].map(([k,v])=>`<button aria-pressed="${stF===k}" data-f="${k}">${v} ${cnt[k]||0}</button>`).join('');
-  $('#sCount').textContent=cnt.ready||'';
+  $('#sCount').textContent=cnt.ready||'';renderRange();
   const list=lastList=items.filter(it=>(stF==='all'||it.status===stF)&&(!q||[it.code,it.pattern,it.color_main,it.color_sub].join(' ').toLowerCase().includes(q)));
   $('#stEmpty').classList.toggle('hide',list.length>0);$('#stEmpty').textContent=items.length?'ไม่พบผ้าที่ค้นหา':'ยังไม่มีผ้าในคลัง ไปที่แท็บ "ลงผ้าใหม่" เพื่อเริ่ม';
   $('#cards').innerHTML=list.map(it=>`<article class="c${sel.has(it.id)?' sel':''}" data-st="${esc(it.status)}" data-card="${esc(it.id)}">
@@ -1745,14 +1785,81 @@ function renderStock(){const q=$('#q').value.trim().toLowerCase();
     <div class="d">${esc(it.pattern||'ยังไม่ได้ใส่ลาย')}${it.color_main||it.color_sub?`<br><span class="cl">${esc([it.color_main,it.color_sub].filter(Boolean).join(' กับ '))}</span>`:''}</div>
     <div class="pr"><span>${fmt(it.price)}${(it.qty||1)>1?`<small class="qt">/ผืน</small><em class="set">ชุด ${it.qty}</em>`:''}</span><button class="go" data-open="${esc(it.id)}" aria-label="รายละเอียด ${esc(it.code)}" title="รายละเอียด">${ic('chev')}</button></div>
     <select data-stid="${esc(it.id)}" aria-label="สถานะ ${esc(it.code)}">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${it.status===k?' selected':''}>${v}</option>`).join('')}</select></div></article>`).join('')}
+/* ช่วงรหัสในคลัง: ต่ำสุด สูงสุด รหัสถัดไป และเลขที่ข้าม */
+const codeParse=c=>{const x=/^([A-Z]*)(-?)(\d+)$/.exec(String(c||'').trim().toUpperCase());return x?{p:x[1],hy:x[2],n:+x[3],d:x[3].length}:null};
+function renderRange(){const el=$('#codeRange');const g={};
+  for(const it of items){const x=codeParse(it.code);if(!x)continue;const k=x.p+x.hy;(g[k]=g[k]||{p:x.p,hy:x.hy,d:x.d,all:[],ready:[]}).all.push(x.n);if(it.status!=='sold')g[k].ready.push(x.n);if(x.d>g[k].d)g[k].d=x.d}
+  const gs=Object.values(g).sort((a,b)=>b.all.length-a.all.length);if(!gs.length){el.classList.add('hide');return}el.classList.remove('hide');
+  const cd=(G,n)=>G.p+G.hy+String(n).padStart(G.d,'0');
+  const G0=gs[0],sum=`${cd(G0,Math.min(...G0.all))} ถึง ${cd(G0,Math.max(...G0.all))}, ถัดไป <b>${cd(G0,Math.max(...G0.all)+1)}</b>`+(gs.length>1?` และอีก ${gs.length-1} กลุ่ม`:'');
+  const body=gs.map(G=>{const all=new Set(G.all),mn=Math.min(...G.all),mx=Math.max(...G.all),miss=[];for(let n=mn;n<=mx;n++)if(!all.has(n))miss.push(n);
+    const r=G.ready.length?`${cd(G,Math.min(...G.ready))} ถึง ${cd(G,Math.max(...G.ready))} (${G.ready.length} ผืน)`:'ไม่มี';
+    return `<p><b>กลุ่ม ${esc(G.p||'ไม่มีตัวอักษร')}</b>: ใช้ไปแล้ว ${esc(cd(G,mn))} ถึง ${esc(cd(G,mx))} รวม ${G.all.length} รหัส</p><p>ยังไม่ขาย: ${esc(r)}</p><p>${miss.length?`เลขที่ข้ามไป ${miss.length} เลข: ${esc(miss.slice(0,40).map(n=>cd(G,n)).join(', '))}${miss.length>40?' และอื่นๆ':''}`:'ไม่มีเลขข้าม'}</p>`}).join('');
+  const key=sum+body;if(el.dataset.k===key)return;el.dataset.k=key;el.querySelector('summary').innerHTML=`<span>รหัสในคลัง ${sum}</span>`;el.querySelector('.crb').innerHTML=body}
+
+/* ปิดการขาย: พิมพ์รหัส (เลขท้ายก็ได้) หรือถ่ายป้าย แล้วเปลี่ยนเป็นขายแล้วทีเดียว */
+let sellQ=[],sellBusy=false;
+const sellSay=t=>{$('#sellMsg').textContent=t};
+function codeFind(raw){let t=String(raw||'').trim().toUpperCase().replace(/\s+/g,'').replace(/[–—]/g,'-');if(!t)return {err:'พิมพ์รหัสก่อน'};
+  const ex=items.filter(it=>String(it.code||'').toUpperCase().replace(/-/g,'')===t.replace(/-/g,''));if(ex.length)return {list:ex};
+  const m=/^([A-Z]*)-?(\d+)$/.exec(t);if(!m)return {err:`ไม่เข้าใจรหัส "${raw}"`};const n=+m[2];
+  const list=items.filter(it=>{const x=codeParse(it.code);return x&&x.n===n&&(!m[1]||x.p===m[1])});
+  return list.length?{list}:{err:`ไม่พบรหัสที่ลงท้ายด้วย ${m[2]} ในคลัง`}}
+function sellAdd(it,quiet){if(sellQ.some(x=>x.id===it.id)){if(!quiet)sellSay(`${it.code} อยู่ในรายการแล้ว`);return false}
+  if(it.status==='sold'){if(!quiet)sellSay(`${it.code} เป็นขายแล้วอยู่แล้ว`);return false}sellQ.push(it);if(!quiet)sellSay(`เพิ่ม ${it.code} แล้ว`);sellRender();return true}
+function sellPick(raw){const r=codeFind(raw);if(r.err){sellSay(r.err);return}
+  const open=r.list.filter(it=>it.status!=='sold');
+  if(!open.length){sellSay(r.list.map(x=>x.code).join(', ')+' ขายไปแล้ว');return}
+  if(open.length===1){sellAdd(open[0]);return}
+  sellChoices=open;sellSay(`มี ${open.length} ผืนที่ตรงกับ "${raw}" เลือกผืนที่ขาย`);sellRender()}
+let sellChoices=[];
+function sellRender(){const row=(it,act)=>`<div class="si"><img src="${esc(IMG(it.sale_path||it.img_path))}" alt="" loading="lazy"><div><b>${esc(it.code)} ${fmt(it.price)}</b>${esc(it.pattern||'')}${it.status==='reserved'?' (จองไว้)':''}</div>${act}</div>`;
+  $('#sellList').innerHTML=(sellChoices.length?`<div class="ch">ตรงกันหลายผืน แตะผืนที่ขาย<div class="row">${sellChoices.map(it=>`<button type="button" data-sc="${esc(it.id)}">${esc(it.code)} ${fmt(it.price)}</button>`).join('')}</div></div>`:'')
+    +sellQ.map(it=>row(it,`<button type="button" data-sx="${esc(it.id)}" aria-label="เอา ${esc(it.code)} ออก" title="เอาออก">${ic('close')}</button>`)).join('');
+  const b=$('#sellGo');b.disabled=!sellQ.length||sellBusy;b.textContent=sellQ.length?`ยืนยัน เปลี่ยนเป็นขายแล้ว ${sellQ.length} ผืน`:'ยืนยัน เปลี่ยนเป็นขายแล้ว'}
+$('#sellBtn').onclick=()=>{sellQ=[];sellChoices=[];sellSay('');sellRender();$('#sellDlg').showModal();if(!isMobile())$('#sellIn').focus()};
+$('#sellX').onclick=()=>$('#sellDlg').close();
+$('#sellF').onsubmit=e=>{e.preventDefault();const v=$('#sellIn').value;sellChoices=[];sellPick(v);if(!sellChoices.length)$('#sellIn').value='';$('#sellIn').focus()};
+$('#sellList').onclick=e=>{const c=e.target.closest('[data-sc]'),x=e.target.closest('[data-sx]');
+  if(c){const it=items.find(i=>i.id===c.dataset.sc);sellChoices=[];$('#sellIn').value='';if(it)sellAdd(it);else sellRender()}
+  if(x){sellQ=sellQ.filter(i=>i.id!==x.dataset.sx);sellRender()}};
+$('#sellShot').onclick=()=>$('#sellCam').click();$('#sellPick').onclick=()=>$('#sellFiles').click();
+$('#sellCam').onchange=$('#sellFiles').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  let found=0,miss=0;for(let i=0;i<fs.length;i++){sellSay(`กำลังอ่านป้าย รูป ${i+1}/${fs.length}`);
+    try{const codes=await tagCodesInPhoto(fs[i]);if(!codes.length)miss++;for(const c of codes)if(sellAdd(c,true))found++}catch(_){miss++}}
+  sellRender();sellSay(`อ่านได้ ${found} ผืน`+(miss?`, มี ${miss} รูปที่อ่านป้ายไม่ออก ลองถ่ายใกล้ขึ้น หรือพิมพ์รหัสเอง`:'')+(found?' ตรวจรายการก่อนกดยืนยัน':''))};
+$('#sellGo').onclick=async()=>{if(!sellQ.length||sellBusy)return;sellBusy=true;sellRender();let ok=0;const fail=[];
+  for(const it of sellQ){sellSay(`กำลังบันทึก ${ok+fail.length+1}/${sellQ.length}`);try{await api('status',{id:it.id,status:'sold'});it.status='sold';ok++}catch(_){fail.push(it)}}
+  sellBusy=false;sellQ=fail;renderStock();sellRender();sellSay(fail.length?`บันทึกแล้ว ${ok} ผืน ไม่สำเร็จ ${fail.length} ผืน (ค้างไว้ในรายการ กดยืนยันอีกครั้ง)`:`เปลี่ยนเป็นขายแล้ว ${ok} ผืน`)};
+/* อ่านรหัสจากรูปที่มีป้ายหนึ่งใบหรือหลายใบ: หาสติกเกอร์ขาวบนการ์ดกรม ตัดทีละใบ หมุนให้ตรง แล้วอ่านด้วย OCR ในเครื่อง */
+function binCanvas(c,targetH){const k=targetH/c.height,w=Math.max(1,Math.round(c.width*k)),o=document.createElement('canvas');o.width=w+40;o.height=targetH+40;const g=o.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(c,20,20,w,targetH);const im=g.getImageData(0,0,o.width,o.height),d=im.data;
+  for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),v=(mx<120&&mx-mn<Math.max(22,mx*.3))?0:255;d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0);return o}
+function codesFromText(words){const out=new Set(),fix=t=>t.replace(/[O]/g,'0').replace(/[IL|]/g,'1').replace(/S/g,'5').replace(/B/g,'8');
+  for(const w of words){const t=String(w.t||w).toUpperCase().replace(/[^A-Z0-9-]/g,'');const m=/^([A-Z0-9]{0,3}?)-?([0-9OILSB]{2,4})$/.exec(t);if(!m||!(/[A-Z]/.test(m[1])||t.includes('-')))continue;
+    let p=m[1].replace(/4/g,'A').replace(/8/g,'B').replace(/0/g,'O').replace(/[^A-Z]/g,'');const n=+fix(m[2]);if(!n&&n!==0)continue;
+    let hit=items.filter(it=>{const x=codeParse(it.code);return x&&x.n===n&&x.p===p});
+    if(!hit.length)hit=items.filter(it=>{const x=codeParse(it.code);return x&&x.n===n&&x.d===m[2].length});
+    if(hit.length===1)out.add(hit[0])}
+  return [...out]}
+async function tagCodesInPhoto(file){const u=URL.createObjectURL(file);try{const img=await loadImg(u),W0=img.naturalWidth,H0=img.naturalHeight,K=Math.min(1,2400/Math.max(W0,H0)),W=Math.round(W0*K),H=Math.round(H0*K);
+  const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(img,0,0,W,H);
+  const {comps,S}=stickerComps(src,W,H,700),w=await getOcr(),found=new Set();
+  for(const q of comps.sort((a,b)=>b.n-a.n).slice(0,16)){let th=q.th;while(th>Math.PI/2)th-=Math.PI;while(th<=-Math.PI/2)th+=Math.PI;
+    const L=Math.sqrt(12*q.l1/q.n)/S*1.15,Sh=Math.sqrt(12*q.l2/q.n)/S*1.25,cx=q.cx/S,cy=q.cy/S;
+    for(const flip of (Math.abs(th)>Math.PI/4?[0,Math.PI]:[0])){const c=document.createElement('canvas');c.width=Math.round(L);c.height=Math.round(Sh);const g=c.getContext('2d');
+      g.translate(c.width/2,c.height/2);g.rotate(-(th+flip));g.drawImage(src,-cx,-cy);
+      const hits=codesFromText(await ocrPass(w,binCanvas(c,90),'7'));hits.forEach(x=>found.add(x));if(hits.length)break}}
+  if(!found.size){const words=await ocrPass(w,binCanvas(src,Math.min(H,1800)),'11');codesFromText(words).forEach(x=>found.add(x))}
+  return [...found]}finally{URL.revokeObjectURL(u)}}
 $('#q').oninput=renderStock;
 $('#stF').onclick=e=>{const b=e.target.closest('button');if(b){stF=b.dataset.f;renderStock()}};
 $('#cards').onchange=async e=>{const s=e.target.closest('select');if(!s)return;s.disabled=true;
   try{await api('status',{id:s.dataset.stid,status:s.value});const it=items.find(x=>x.id===s.dataset.stid);if(it)it.status=s.value;renderStock()}
   catch(err){banner('เปลี่ยนสถานะไม่สำเร็จ',3000);renderStock()}};
 $('#cards').onclick=e=>{if(selMode){const c=e.target.closest('[data-card]');if(c){toggleSel(c.dataset.card)}return}
-  const b=e.target.closest('[data-open]');if(b)return openDlg(items.find(x=>x.id===b.dataset.open));
-  if(view==='sm'){const c=e.target.closest('[data-card]');if(c)openDlg(items.find(x=>x.id===c.dataset.card))}};
+  if(e.target.closest('select'))return;
+  const c=e.target.closest('[data-card]');if(c)openDlg(items.find(x=>x.id===c.dataset.card))};
 /* เลือกหลายรายการเพื่อดาวน์โหลดรูป */
 let selMode=false,lastList=[],prepared=null;const sel=new Set();
 function updSel(){$('#selN').textContent=`เลือก ${sel.size} ผืน`;for(const b of ['#selCopy','#selImg','#selZip','.bs[data-bs=ready]','.bs[data-bs=reserved]','.bs[data-bs=sold]'])$(b).disabled=!sel.size;
