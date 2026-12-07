@@ -837,6 +837,7 @@ dialog{border-radius:var(--r-modal)}
 .str{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #f0f0f2;font-size:14px}.str:first-of-type{border-top:0}.str img{width:44px;height:55px;object-fit:cover;border-radius:8px;background:#eee}
 .str.nt{grid-template-columns:1fr auto}.str i{display:block;height:6px;border-radius:6px;background:var(--red2);opacity:.8;margin-top:4px}
 .shareall{gap:8px;flex-wrap:wrap}.shareall button{min-height:46px}.shareall .pri{flex:1 1 220px}
+.c .wh{display:inline-block;margin:2px 0 4px;font-size:12px;font-weight:700;color:#1d5bd6;background:#e7f0ff;border-radius:980px;padding:2px 9px}
 </style>
 <script>
 /* ไดรเวอร์ Paperang P1 บนเว็บ (ไม่ต้องลงโปรแกรม)
@@ -2060,7 +2061,7 @@ function renderStock(){const q=$('#q').value.trim().toLowerCase();
   $('#stEmpty').classList.toggle('hide',list.length>0);$('#stEmpty').textContent=items.length?'ไม่พบผ้าที่ค้นหา':'ยังไม่มีผ้าในคลัง ไปที่แท็บ "ลงผ้าใหม่" เพื่อเริ่ม';
   $('#cards').innerHTML=list.map(it=>`<article class="c${sel.has(it.id)?' sel':''}" data-st="${esc(it.status)}" data-card="${esc(it.id)}">
     <div class="ph"${bgOf[it.id]?` style="background-color:${bgOf[it.id]}"`:''}><span class="ck">${ic('ok')}</span>${(it.extra_paths||[]).length?`<span class="badge">${(it.extra_paths||[]).length+1} รูป</span>`:''}<img loading="lazy" crossorigin="anonymous" data-bg="${esc(it.id)}" src="${esc(IMG(it.sale_path||it.img_path))}" alt="ผ้า ${esc(it.code)}"></div>
-    <div class="b"><span class="st">${esc(ST[it.status]||'')}</span><b class="nm">${esc(it.code)}</b>
+    <div class="b"><span class="st">${esc(ST[it.status]||'')}</span>${it.web_hold?`<span class="wh">${webHoldTxt(it)}</span>`:''}<b class="nm">${esc(it.code)}</b>
     <div class="d">${esc(it.pattern||'ยังไม่ได้ใส่ลาย')}${it.color_main||it.color_sub?`<br><span class="cl">${esc([it.color_main,it.color_sub].filter(Boolean).join(' กับ '))}</span>`:''}</div>
     <div class="pr"><span>${(()=>{const sp=promoPrice(it);return sp?`<s>${fmt(it.price)}</s>${fmt(sp)}<em class="poff">-${Math.round((1-sp/it.price)*100)}%</em>`:fmt(it.price)})()}${(it.qty||1)>1?`<small class="qt">/ผืน</small><em class="set">ชุด ${it.qty}</em>`:''}</span><button class="go" data-open="${esc(it.id)}" aria-label="รายละเอียด ${esc(it.code)}" title="รายละเอียด">${ic('chev')}</button></div>
     ${it.status==='sold'&&sales.some(sl=>sl.item_id===it.id)?`<button type="button" class="unsell" data-unsell="${sales.find(sl=>sl.item_id===it.id).id}">คืนสินค้า</button>`:''}
@@ -2215,7 +2216,8 @@ $('#sellCam').onchange=$('#sellFiles').onchange=async e=>{const fs=[...e.target.
   sellRender();sellSay(`อ่านได้ ${found} ผืน`+(miss?`, มี ${miss} รูปที่อ่านป้ายไม่ออก ลองถ่ายใกล้ขึ้น หรือพิมพ์รหัสเอง`:'')+(found?' ตรวจรายการก่อนกดยืนยัน':''))};
 $('#sellGo').onclick=async()=>{if(!sellQ.length||sellBusy)return;sellBusy=true;sellRender();let ok=0;const fail=[];
   for(const it of sellQ){sellSay(`กำลังบันทึก ${ok+fail.length+1}/${sellQ.length}`);const n=sellN[it.id]||1;
-    try{const r=await api('sell',{id:it.id,n,price:promoPrice(it)||it.price});if(r.left>0)it.qty=r.left;else it.status='sold';if(r.sale)sales.unshift(r.sale);ok+=n}catch(_){fail.push(it)}}
+    if(it.web_hold&&!webHoldOk(it,'sold')){fail.push(it);continue}
+    try{const r=await api('sell',{id:it.id,n,price:promoPrice(it)||it.price});delete it.web_hold;if(r.left>0)it.qty=r.left;else it.status='sold';if(r.sale)sales.unshift(r.sale);ok+=n}catch(_){fail.push(it)}}
   sellBusy=false;sellQ=fail;renderStock();sellRender();sellSay(fail.length?`บันทึกแล้ว ${ok} ผืน ไม่สำเร็จ ${fail.length} รายการ (ค้างไว้ในรายการ กดยืนยันอีกครั้ง)`:`บันทึกขายแล้ว ${ok} ผืน`)};
 /* อ่านรหัสจากรูปที่มีป้ายหนึ่งใบหรือหลายใบ: หาสติกเกอร์ขาวบนการ์ดกรม ตัดทีละใบ หมุนให้ตรง แล้วอ่านด้วย OCR ในเครื่อง */
 function binCanvas(c,targetH){const k=targetH/c.height,w=Math.max(1,Math.round(c.width*k)),o=document.createElement('canvas');o.width=w+40;o.height=targetH+40;const g=o.getContext('2d',{willReadFrequently:true});
@@ -2240,10 +2242,16 @@ async function tagCodesInPhoto(file){const u=URL.createObjectURL(file);try{const
   return [...found]}finally{URL.revokeObjectURL(u)}}
 $('#q').oninput=renderStock;
 $('#stF').onclick=e=>{const b=e.target.closest('button');if(b){stF=b.dataset.f;renderStock()}};
+function webHoldTxt(it){const h=it.web_hold;if(!h)return'';const r=h.orders.find(o=>o.status==='review');if(r)return`ลูกค้าเว็บแนบสลิปแล้ว (${esc(r.id)})`;
+  const u=h.orders.map(o=>new Date(o.until)).sort((a,b)=>b-a)[0];return`จองผ่านเว็บ${(it.qty||1)>1?` ${h.n} ผืน`:''} ถึง ${u.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}`}
+function webHoldOk(it,to){const h=it&&it.web_hold;if(!h||to==='reserved')return true;
+  if(h.orders.some(o=>o.status==='review')){alert(`ลูกค้าเว็บแนบสลิปโอนเงินสำหรับ ${it.code} แล้ว\nไปตรวจที่แท็บ "หน้าร้าน" ก่อน (ยืนยันขาย หรือยกเลิกแล้วคืนเงิน)`);return false}
+  return confirm(`${it.code} ลูกค้าจองผ่านเว็บอยู่ (ออเดอร์ ${h.orders.map(o=>o.id).join(', ')})\n\nถ้าเปลี่ยนสถานะ ออเดอร์นั้นจะถูกยกเลิกทันที ลูกค้าจะเห็นว่าร้านยกเลิกการจอง\nถ้าลูกค้าโอนไปแล้วแต่ยังไม่แนบสลิป เขายังแนบสลิปได้ ร้านต้องคืนเงินหรือขายให้เอง\n\nยืนยันไหม?`)}
 $('#cards').onchange=async e=>{const s=e.target.closest('select');if(!s)return;const it0=items.find(x=>x.id===s.dataset.stid);
+  if(!webHoldOk(it0,s.value)){s.value=it0.status;return}
   if(s.value==='sold'&&it0&&qtyOf(it0)>1){s.value=it0.status;sellOpen(it0);return}s.disabled=true;
-  try{await api('status',{id:s.dataset.stid,status:s.value});const it=items.find(x=>x.id===s.dataset.stid);if(it)it.status=s.value;renderStock()}
-  catch(err){banner('เปลี่ยนสถานะไม่สำเร็จ',3000);renderStock()}};
+  try{const r=await api('status',{id:s.dataset.stid,status:s.value});const it=items.find(x=>x.id===s.dataset.stid);if(it){it.status=s.value;if(r.cancelled&&r.cancelled.length){delete it.web_hold;delete it.web_virtual;banner('ยกเลิกการจองเว็บ '+r.cancelled.join(', ')+' แล้ว',3500)}}renderStock()}
+  catch(err){banner(err.code==='webpaid'?'ลูกค้าเว็บแนบสลิปแล้ว ไปตรวจที่แท็บหน้าร้านก่อน':'เปลี่ยนสถานะไม่สำเร็จ',3500);load()}};
 $('#cards').onclick=e=>{if(selMode){const c=e.target.closest('[data-card]');if(c){toggleSel(c.dataset.card)}return}
   if(e.target.closest('select'))return;
   const u=e.target.closest('[data-unsell]');if(u){unsell(+u.dataset.unsell,u);return}
