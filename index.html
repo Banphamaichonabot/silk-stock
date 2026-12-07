@@ -1748,7 +1748,10 @@ $('#ptFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const img
 
 /* ชื่อลายมาตรฐาน: ลายของโมเดล > รายชื่อของร้าน > ชื่อที่ใช้กับผ้าหลายผืนแล้ว */
 function patKnown(){const cnt={};for(const it of items)if(it.pattern)cnt[it.pattern]=(cnt[it.pattern]||0)+1;
-  const used=Object.keys(cnt).filter(k=>cnt[k]>=2).sort((a,b)=>cnt[b]-cnt[a]);return SP?SP.knownNames([...pats(),...used]):[...pats(),...used]}
+  const used=Object.keys(cnt).filter(k=>cnt[k]>=2).sort((a,b)=>cnt[b]-cnt[a]);if(!SP)return [...pats(),...used];
+  // ชื่อในรายการที่เป็นชื่อย่อ/สะกดผิดของลายในโมเดล (เช่น "ลายแคน") ไม่นับเป็นลายแยก
+  const labels=SP.knownNames([]),extra=[...pats(),...used].filter(n=>{const m=SP.matchName(n,labels);return !(m&&m.name&&n!==m.name&&!labels.includes(n))});
+  return [...labels,...extra]}
 function patCheck(final){const inp=$('#pattern'),box=$('#patFix'),v=inp.value.trim();box.innerHTML='';box.classList.add('hide');if(!v||!SP||inp.dataset.newok===v)return null;
   const m=SP.matchName(v,patKnown());if(!m)return null;
   if(m.sure){if(!m.same){inp.value=m.name;if(final!==false){box.innerHTML=`ปรับเป็นชื่อมาตรฐาน <b>${esc(m.name)}</b> แล้ว`;box.classList.remove('hide')}}return null}
@@ -1764,7 +1767,7 @@ $('#patFix').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i
 /* รวมชื่อลายที่พิมพ์ต่างกันแต่เป็นลายเดียวกัน (ข้อมูลเก่า) */
 function patGroups(){const names={};for(const it of items)if(it.pattern)names[it.pattern]=(names[it.pattern]||0)+1;for(const r of patRows)if(r.pattern&&!(r.pattern in names))names[r.pattern]=0;
   const known=patKnown(),groups={};
-  for(const n of Object.keys(names)){const m=SP.matchName(n,known);const to=m&&m.sure?m.name:null;if(to&&to!==n)(groups[to]=groups[to]||[]).push({n,c:names[n]})}
+  for(const n of Object.keys(names)){const m=SP.matchName(n,known);const to=m&&m.name?m.name:null;if(to&&to!==n)(groups[to]=groups[to]||[]).push({n,c:names[n]})}
   return Object.entries(groups).map(([to,from])=>({to,from}))}
 function patMergeRender(){const box=$('#pmList');if(!box||!SP)return;const g=patGroups();
   box.innerHTML=g.length?g.map((x,i)=>`<div class="pm"><div>${x.from.map(f=>`<s>${esc(f.n)}</s> <small>${f.c} ผืน</small>`).join('<br>')}</div><div class="to">→ <b>${esc(x.to)}</b></div><button type="button" data-i="${i}">รวมเป็นชื่อนี้</button></div>`).join('')
@@ -1774,6 +1777,7 @@ async function patMerge(list){const bad=[];for(const x of list)for(const f of x.
     try{for(const it of items.filter(it=>it.pattern===f.n)){await api('save',{item:{...it,pattern:x.to},oldId:it.id});it.pattern=x.to}
       const ids=patRows.filter(r=>r.pattern===f.n).map(r=>r.id).filter(id=>id>0);if(ids.length)await api('patemb_rename',{ids,pattern:x.to}).catch(async()=>{await api('patemb_del',{ids})});
       patRows.forEach(r=>{if(r.pattern===f.n)r.pattern=x.to})}catch(e){bad.push(f.n)}}
+  const gone=new Set(list.flatMap(x=>x.from.map(f=>f.n)).filter(n=>!bad.includes(n)));if(patterns&&patterns.some(n=>gone.has(n))){patterns=patterns.filter(n=>!gone.has(n));list.forEach(x=>{if(!patterns.includes(x.to)&&!SP.knownNames([]).includes(x.to))patterns.push(x.to)});renderPats();savePats(patterns)}
   renderStock();patMergeRender();pqLoad();banner(bad.length?'รวมไม่สำเร็จบางชื่อ: '+bad.join(', '):'รวมชื่อลายแล้ว',4000)}
 $('#pmList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=$('#pmList')._g||[];if(b.id==='pmAll')patMerge(g);else if(b.dataset.i)patMerge([g[+b.dataset.i]])};
 
