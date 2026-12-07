@@ -1193,24 +1193,39 @@ function cropTo(i,ratio,max){const w=i.naturalWidth||i.width,h=i.naturalHeight||
 /* ถ่ายคู่: รูปผ้าเต็มผืนเป็นภาพหลัก + รูปป้ายรหัส/ราคาเป็นกรอบมุมขวาล่าง */
 const TAG_RATIO=4/3;
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-/* รูปป้าย: หาป้ายกระดาษสีขาวในรูป (ถ่ายใกล้หรือไกลก็ได้) แล้วครอบให้ป้ายอยู่กลางกรอบ ขนาดเท่ากันทุกรูป */
-function tagFocus(img){const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,S=200/Math.max(W,H),w=Math.max(1,Math.round(W*S)),h=Math.max(1,Math.round(H*S));
-  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
-  const m=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);m[i]=(mx>170&&(mx-mn)/mx<.28)?1:0}
-  // กลุ่มพิกเซลสีขาวที่ใหญ่ที่สุดและไม่ติดขอบรูปทั้งด้าน = ป้าย
+/* รูปป้าย: หาป้ายกระดาษสีขาวในรูป (ถ่ายใกล้/ไกล เอียง เชิด หรือถ่ายเฉียงข้างก็ได้)
+   แล้วดัดมุมให้ป้ายตรงเป็นสี่เหลี่ยม อยู่กลางกรอบ ขนาดเท่ากันทุกรูป */
+function sq2quad(p){const [x0,y0,x1,y1,x2,y2,x3,y3]=p,dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3;let a,b,c,d,e,f,g=0,h=0;
+  if(Math.abs(dx3)<1e-9&&Math.abs(dy3)<1e-9){a=x1-x0;b=x3-x0;c=x0;d=y1-y0;e=y3-y0;f=y0}
+  else{const den=dx1*dy2-dx2*dy1;g=(dx3*dy2-dx2*dy3)/den;h=(dx1*dy3-dx3*dy1)/den;a=x1-x0+g*x1;b=x3-x0+h*x3;c=x0;d=y1-y0+g*y1;e=y3-y0+h*y3;f=y0}
+  return (u,v)=>{const z=g*u+h*v+1;return [(a*u+b*v+c)/z,(d*u+e*v+f)/z]}}
+function tagFocus(img){const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,K=Math.min(1,1600/Math.max(W0,H0)),W=Math.round(W0*K),H=Math.round(H0*K);
+  const src=document.createElement('canvas');src.width=W;src.height=H;const sg=src.getContext('2d',{willReadFrequently:true});sg.drawImage(img,0,0,W,H);
+  const S=320/Math.max(W,H),w=Math.max(1,Math.round(W*S)),h=Math.max(1,Math.round(H*S)),c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
+  const m=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);m[i]=(mx>165&&(mx-mn)/mx<.3)?1:0}
   const lab=new Int32Array(w*h).fill(-1);let best=null;const st=[];
-  for(let i=0;i<w*h;i++){if(!m[i]||lab[i]>=0)continue;let n=0,x0=w,y0=h,x1=0,y1=0;st.push(i);lab[i]=i;
+  for(let i=0;i<w*h;i++){if(!m[i]||lab[i]>=0)continue;let n=0,x0=w,y0=h,x1=0,y1=0,s1=[1e9,0],s2=[-1e9,0],d1=[1e9,0],d2=[-1e9,0];st.push(i);lab[i]=i;
     while(st.length){const k=st.pop(),x=k%w,y=(k/w)|0;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x+y<s1[0])s1=[x+y,k];if(x+y>s2[0])s2=[x+y,k];if(x-y<d1[0])d1=[x-y,k];if(x-y>d2[0])d2=[x-y,k];
       for(const q of [k-1,k+1,k-w,k+w]){if(q<0||q>=w*h||lab[q]>=0||!m[q])continue;if((q===k-1&&x===0)||(q===k+1&&x===w-1))continue;lab[q]=i;st.push(q)}}
-    const bw=x1-x0+1,bh=y1-y0+1,fill=n/(bw*bh),edge=(x0===0&&x1===w-1)||(y0===0&&y1===h-1);
-    if(n>w*h*.004&&fill>.35&&!edge&&bw<w*.95&&bh<h*.95&&(!best||n>best.n))best={n,x0,y0,x1,y1}}
-  let cx=W/2,cy=H/2,cw,ch;
-  if(best){const bx=best.x0/S,by=best.y0/S,bw=(best.x1-best.x0+1)/S,bh=(best.y1-best.y0+1)/S;cx=bx+bw/2;cy=by+bh/2;
-    cw=Math.max(bw*1.35,bh*1.35*TAG_RATIO);ch=cw/TAG_RATIO}
-  else{cw=Math.min(W,H*TAG_RATIO);ch=cw/TAG_RATIO}
-  if(cw>W){cw=W;ch=cw/TAG_RATIO}if(ch>H){ch=H;cw=ch*TAG_RATIO}
-  const sx=Math.min(W-cw,Math.max(0,cx-cw/2)),sy=Math.min(H-ch,Math.max(0,cy-ch/2)),k=Math.min(1,900/cw),o=document.createElement('canvas');o.width=Math.round(cw*k);o.height=Math.round(ch*k);
-  o.getContext('2d').drawImage(img,sx,sy,cw,ch,0,0,o.width,o.height);return o}
+    const bw=x1-x0+1,bh=y1-y0+1,edge=(x0===0&&x1===w-1)||(y0===0&&y1===h-1);
+    if(n>w*h*.004&&n/(bw*bh)>.3&&!edge&&bw<w*.95&&bh<h*.95&&(!best||n>best.n))best={n,x0,y0,x1,y1,tl:s1[1],br:s2[1],bl:d1[1],tr:d2[1]}}
+  const OW=900,OH=Math.round(OW/TAG_RATIO),out=document.createElement('canvas');out.width=OW;out.height=OH;const og=out.getContext('2d');
+  const box=()=>{let cx=W/2,cy=H/2,cw,ch;if(best){const bx=best.x0/S,by=best.y0/S,bw=(best.x1-best.x0+1)/S,bh=(best.y1-best.y0+1)/S;cx=bx+bw/2;cy=by+bh/2;cw=Math.max(bw*1.35,bh*1.35*TAG_RATIO);ch=cw/TAG_RATIO}else{cw=Math.min(W,H*TAG_RATIO);ch=cw/TAG_RATIO}
+    if(cw>W){cw=W;ch=cw/TAG_RATIO}if(ch>H){ch=H;cw=ch*TAG_RATIO}og.drawImage(src,Math.min(W-cw,Math.max(0,cx-cw/2)),Math.min(H-ch,Math.max(0,cy-ch/2)),cw,ch,0,0,OW,OH);return out};
+  if(!best)return box();
+  const P=k=>[(k%w+.5)/S,(((k/w)|0)+.5)/S],q=[...P(best.tl),...P(best.tr),...P(best.br),...P(best.bl)];
+  const len=(ax,ay,bx,by)=>Math.hypot(bx-ax,by-ay),wT=len(q[0],q[1],q[2],q[3]),wB=len(q[6],q[7],q[4],q[5]),hL=len(q[0],q[1],q[6],q[7]),hR=len(q[2],q[3],q[4],q[5]);
+  const lw=(wT+wB)/2,lh=(hL+hR)/2,quadA=Math.abs((q[0]*q[3]-q[2]*q[1])+(q[2]*q[5]-q[4]*q[3])+(q[4]*q[7]-q[6]*q[5])+(q[6]*q[1]-q[0]*q[7]))/2;
+  // ตรวจว่ามุมทั้งสี่สมเหตุสมผล ไม่งั้นใช้การครอบแบบธรรมดา
+  if(lw<8||lh<8||Math.min(wT,wB)/Math.max(wT,wB)<.45||Math.min(hL,hR)/Math.max(hL,hR)<.45||quadA<best.n/(S*S)*.6)return box();
+  const map=sq2quad(q),Wt=Math.max(lw*1.4,lh*1.4*TAG_RATIO),Ht=Wt/TAG_RATIO,fx=Wt/lw,fy=Ht/lh;
+  const sd=sg.getImageData(0,0,W,H).data,od=og.createImageData(OW,OH),o=od.data;
+  for(let Y=0;Y<OH;Y++){const v=.5+(Y/(OH-1)-.5)*fy;for(let X=0;X<OW;X++){const u=.5+(X/(OW-1)-.5)*fx;let [sx,sy]=map(u,v);
+      sx=Math.min(W-1.001,Math.max(0,sx));sy=Math.min(H-1.001,Math.max(0,sy));const ix=sx|0,iy=sy|0,ax=sx-ix,ay=sy-iy,i0=(iy*W+ix)*4,i1=i0+4,i2=i0+W*4,i3=i2+4,t=(Y*OW+X)*4;
+      for(let ch=0;ch<3;ch++)o[t+ch]=(sd[i0+ch]*(1-ax)+sd[i1+ch]*ax)*(1-ay)+(sd[i2+ch]*(1-ax)+sd[i3+ch]*ax)*ay;o[t+3]=255}}
+  og.putImageData(od,0,0);return out}
 async function tagBlob(b){const u=URL.createObjectURL(b);try{const c=tagFocus(await loadImg(u));return await new Promise(r=>c.toBlob(r,'image/jpeg',.92))}finally{URL.revokeObjectURL(u)}}
 async function combinePair(b1,b2){const u1=URL.createObjectURL(b1),u2=URL.createObjectURL(b2);
   try{const c=cropTo(await loadImg(u1),RATIO,1600),t=tagFocus(await loadImg(u2)),g=c.getContext('2d'),W=c.width,H=c.height;
