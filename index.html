@@ -76,6 +76,15 @@ header p{margin:4px 0 12px;color:#f3d9dc;font-size:15px}
 header .wrap{position:relative}header h1{padding-right:120px}
 </style>
 <style>
+#scv{position:fixed;inset:0;z-index:61;background:#000;display:flex;flex-direction:column;color:#fff}
+#scv .camtop>div{flex:1;min-width:0}#scv .camtop button.go{flex:0 0 auto;width:auto;background:#fff;color:#111;border-color:#fff;font-weight:700;white-space:nowrap;min-height:46px;padding:0 18px;border-radius:999px}
+#scVideo{width:100%;height:100%;object-fit:cover;display:block;background:#111}
+#scFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.scchips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px 0;min-height:44px}
+.scchips span{flex:0 0 auto;font-size:14px;padding:6px 12px;border-radius:999px;background:#ffffff22;white-space:nowrap}
+.scchips span.ok{background:#1d8a4e}.scchips span.bad{background:#a1192f}
+.scbar{display:flex;justify-content:center;padding:14px 18px max(18px,env(safe-area-inset-bottom))}
+#scShutter{width:78px;height:78px;min-height:78px;border-radius:50%;border:5px solid #fff;background:var(--gold);padding:0}#scShutter:active{transform:scale(.92)}
 #camv{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;color:#fff}
 .camtop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 10px}
 .camtop button{background:transparent;color:#fff;border-color:#ffffff66}
@@ -95,6 +104,12 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .camlast{justify-self:end;width:56px;height:56px;border-radius:10px;overflow:hidden;background:#222;border:2px solid #ffffff55}
 .camlast img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
+<div id="scv" class="hide" role="dialog" aria-label="ถ่ายป้ายปิดการขาย">
+  <div class="camtop"><div><b>ถ่ายป้ายผ้าที่ขายแล้ว</b><div class="camstep" id="scInfo">ถ่ายไปเรื่อยๆ ได้หลายป้ายต่อรูป</div></div><button type="button" id="scDone" class="go">เสร็จ ตรวจรายการ</button></div>
+  <div class="viewport"><video id="scVideo" playsinline autoplay muted></video><div id="scFlash"></div></div>
+  <div id="scChips" class="scchips" aria-live="polite"></div>
+  <div class="scbar"><button type="button" id="scShutter" aria-label="ถ่ายป้าย"></button></div>
+</div>
 <div id="camv" class="hide" role="dialog" aria-label="กล้องถ่ายรูปผ้า">
   <div class="camtop"><div><b id="camCount">ถ่ายแล้ว 0 รูป</b><div id="camStep" class="camstep"></div></div><div class="cambtns"><button type="button" id="camNext" class="hide">ผืนถัดไป</button><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div></div>
   <div class="camdots hide" id="camDots"><i>1 เต็มผืน</i><i>2 ป้าย</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i></div>
@@ -405,7 +420,7 @@ dialog::backdrop{background:#0008}
 .selll .si{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:var(--bg)}
 .selll .si img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:var(--line)}
 .selll .si div{flex:1;min-width:0;font-size:14px;color:var(--mut)}.selll .si b{display:block;color:var(--ink);font-size:16px}
-.selll .si button{width:40px;min-height:40px;padding:0;flex:0 0 auto}
+.selll .si button{width:40px;min-height:40px;padding:0;flex:0 0 auto}.selll .si button.alt{width:auto;padding:0 10px;font-size:13px}
 .selll .ch{padding:10px;border-radius:12px;background:var(--bg);font-size:14px}.selll .ch .row{gap:6px;margin-top:6px;flex-wrap:wrap}
 .sellgo{width:100%;min-height:50px;margin-top:14px;font-size:17px}
 </style>
@@ -428,7 +443,7 @@ dialog::backdrop{background:#0008}
   </div>
   <dialog id="sellDlg" aria-labelledby="sellH"><div class="dl sell">
     <div class="row" style="justify-content:space-between;align-items:center"><h2 id="sellH" class="dlh">ปิดการขาย</h2><button type="button" class="dlx" id="sellX" aria-label="ปิด" title="ปิด"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p class="note">พิมพ์รหัสแล้วกด Enter พิมพ์แค่เลขท้ายก็ได้ เช่น 20 หรือ A-020 หรือถ่ายรูปป้าย ถ่ายหลายป้ายในรูปเดียวได้</p>
+    <p class="note">กด "ถ่ายป้าย" แล้วถ่ายไปเรื่อยๆ จนครบ หรือพิมพ์แค่เลขท้ายแล้วกด Enter ระบบหารหัสให้เอง ตรวจรายการแล้วกดยืนยันครั้งเดียว</p>
     <form id="sellF" class="sellf" autocomplete="off"><input id="sellIn" type="text" inputmode="text" enterkeyhint="done" placeholder="รหัส เช่น 20 หรือ A-020" aria-label="รหัสผ้าที่ขายแล้ว"><button type="submit">เพิ่ม</button></form>
     <div class="row sellcam"><button type="button" id="sellShot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> ถ่ายป้าย</button><button type="button" id="sellPick">เลือกรูปจากเครื่อง</button></div>
     <input id="sellCam" type="file" accept="image/*" capture="environment" class="hide"><input id="sellFiles" type="file" accept="image/*" multiple class="hide">
@@ -1813,19 +1828,44 @@ function sellPick(raw){const r=codeFind(raw);if(r.err){sellSay(r.err);return}
   const open=r.list.filter(it=>it.status!=='sold');
   if(!open.length){sellSay(r.list.map(x=>x.code).join(', ')+' ขายไปแล้ว');return}
   if(open.length===1){sellAdd(open[0]);return}
-  sellChoices=open;sellSay(`มี ${open.length} ผืนที่ตรงกับ "${raw}" เลือกผืนที่ขาย`);sellRender()}
+  /* ตรงหลายผืน: เดาให้เลย เลือกกลุ่มรหัสที่ใช้อยู่มากที่สุด (ผืนอื่นกดสลับได้ในรายการ) */
+  const cnt={};for(const it of items){const x=codeParse(it.code);if(x&&it.status!=='sold')cnt[x.p]=(cnt[x.p]||0)+1}
+  open.sort((a,b)=>(cnt[codeParse(b.code).p]||0)-(cnt[codeParse(a.code).p]||0)||String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  const it=open[0];if(sellAdd(it,true)){sellAlt[it.id]=open.slice(1);sellSay(`เพิ่ม ${it.code} แล้ว (มีรหัสอื่นที่ลงท้ายเหมือนกัน กดสลับได้)`);sellRender()}}
+const sellAlt={};
 let sellChoices=[];
 function sellRender(){const row=(it,act)=>`<div class="si"><img src="${esc(IMG(it.sale_path||it.img_path))}" alt="" loading="lazy"><div><b>${esc(it.code)} ${fmt(it.price)}</b>${esc(it.pattern||'')}${it.status==='reserved'?' (จองไว้)':''}</div>${act}</div>`;
   $('#sellList').innerHTML=(sellChoices.length?`<div class="ch">ตรงกันหลายผืน แตะผืนที่ขาย<div class="row">${sellChoices.map(it=>`<button type="button" data-sc="${esc(it.id)}">${esc(it.code)} ${fmt(it.price)}</button>`).join('')}</div></div>`:'')
-    +sellQ.map(it=>row(it,`<button type="button" data-sx="${esc(it.id)}" aria-label="เอา ${esc(it.code)} ออก" title="เอาออก">${ic('close')}</button>`)).join('');
+    +sellQ.map(it=>row(it,`${(sellAlt[it.id]||[]).filter(a=>!sellQ.includes(a)).map(a=>`<button type="button" class="alt" data-sw="${esc(it.id)}|${esc(a.id)}" title="สลับเป็น ${esc(a.code)}">เป็น ${esc(a.code)}</button>`).join('')}<button type="button" data-sx="${esc(it.id)}" aria-label="เอา ${esc(it.code)} ออก" title="เอาออก">${ic('close')}</button>`)).join('');
   const b=$('#sellGo');b.disabled=!sellQ.length||sellBusy;b.textContent=sellQ.length?`ยืนยัน เปลี่ยนเป็นขายแล้ว ${sellQ.length} ผืน`:'ยืนยัน เปลี่ยนเป็นขายแล้ว'}
-$('#sellBtn').onclick=()=>{sellQ=[];sellChoices=[];sellSay('');sellRender();$('#sellDlg').showModal();if(!isMobile())$('#sellIn').focus()};
+$('#sellBtn').onclick=()=>{sellQ=[];sellChoices=[];for(const k in sellAlt)delete sellAlt[k];sellSay('');sellRender();$('#sellDlg').showModal();if(!isMobile())$('#sellIn').focus()};
 $('#sellX').onclick=()=>$('#sellDlg').close();
 $('#sellF').onsubmit=e=>{e.preventDefault();const v=$('#sellIn').value;sellChoices=[];sellPick(v);if(!sellChoices.length)$('#sellIn').value='';$('#sellIn').focus()};
 $('#sellList').onclick=e=>{const c=e.target.closest('[data-sc]'),x=e.target.closest('[data-sx]');
   if(c){const it=items.find(i=>i.id===c.dataset.sc);sellChoices=[];$('#sellIn').value='';if(it)sellAdd(it);else sellRender()}
-  if(x){sellQ=sellQ.filter(i=>i.id!==x.dataset.sx);sellRender()}};
-$('#sellShot').onclick=()=>$('#sellCam').click();$('#sellPick').onclick=()=>$('#sellFiles').click();
+  if(x){sellQ=sellQ.filter(i=>i.id!==x.dataset.sx);sellRender()}
+  const w=e.target.closest('[data-sw]');if(w){const [a,b]=w.dataset.sw.split('|'),A=items.find(i=>i.id===a),B=items.find(i=>i.id===b),k=sellQ.indexOf(A);
+    if(A&&B&&k>=0){sellQ[k]=B;sellAlt[B.id]=[A,...(sellAlt[A.id]||[]).filter(z=>z!==B)];delete sellAlt[A.id];sellSay(`สลับเป็น ${B.code} แล้ว`);sellRender()}}};
+$('#sellShot').onclick=()=>scOpen();
+/* กล้องถ่ายป้ายต่อเนื่อง: กดถ่ายไปเรื่อยๆ ระบบอ่านป้ายเบื้องหลังทีละรูป เสร็จแล้วกลับไปตรวจรายการ */
+let scStream=null,scJobs=[],scRun=false,scN=0;
+async function scOpen(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('#sellCam').click();return}
+  try{scStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false})}
+  catch(e){banner('เปิดกล้องในหน้าเว็บไม่ได้ ใช้กล้องของมือถือแทน',4000);$('#sellCam').click();return}
+  $('#sellDlg').close();$('#scVideo').srcObject=scStream;$('#scChips').innerHTML='';scN=0;scInfo();$('#scv').classList.remove('hide')}
+function scInfo(){const wait=scJobs.length+(scRun?1:0);$('#scInfo').textContent=scN?`ถ่ายแล้ว ${scN} รูป ได้ ${sellQ.length} ผืน${wait?`, กำลังอ่าน ${wait} รูป`:''}`:'ถ่ายไปเรื่อยๆ ได้หลายป้ายต่อรูป'}
+function scChip(t,cls){const c=document.createElement('span');c.textContent=t;if(cls)c.className=cls;$('#scChips').prepend(c)}
+async function scWork(){if(scRun)return;scRun=true;
+  while(scJobs.length){const b=scJobs.shift();scInfo();let codes=[];try{codes=await tagCodesInPhoto(b)}catch(_){}
+    let add=0;for(const it of codes)if(sellAdd(it,true)){add++;scChip(it.code,'ok')}
+    if(!codes.length)scChip('รูปนี้อ่านไม่ออก','bad');else if(!add)scChip('ซ้ำ/ขายแล้ว');}
+  scRun=false;scInfo();sellRender();if($('#sellDlg').open)sellSay(`อ่านครบแล้ว ได้ ${sellQ.length} ผืน ตรวจรายการแล้วกดยืนยัน`)}
+$('#scShutter').onclick=async()=>{const v=$('#scVideo');if(!v.videoWidth)return;const c=document.createElement('canvas'),k=Math.min(1,2400/Math.max(v.videoWidth,v.videoHeight));
+  c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const f=$('#scFlash');f.style.transition='none';f.style.opacity='.7';requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity='0'});
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!b)return;scN++;scJobs.push(b);scInfo();scWork()};
+$('#scDone').onclick=()=>{if(scStream)scStream.getTracks().forEach(t=>t.stop());scStream=null;$('#scv').classList.add('hide');sellRender();$('#sellDlg').showModal();
+  const wait=scJobs.length+(scRun?1:0);sellSay(wait?`กำลังอ่านป้ายที่เหลืออีก ${wait} รูป รายการจะเพิ่มเอง`:`อ่านได้ ${sellQ.length} ผืน ตรวจรายการแล้วกดยืนยัน`)};$('#sellPick').onclick=()=>$('#sellFiles').click();
 $('#sellCam').onchange=$('#sellFiles').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
   let found=0,miss=0;for(let i=0;i<fs.length;i++){sellSay(`กำลังอ่านป้าย รูป ${i+1}/${fs.length}`);
     try{const codes=await tagCodesInPhoto(fs[i]);if(!codes.length)miss++;for(const c of codes)if(sellAdd(c,true))found++}catch(_){miss++}}
