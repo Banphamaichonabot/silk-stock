@@ -1100,7 +1100,7 @@ const IP={chev:'<path d="M9 6l6 6-6 6"/>',close:'<path d="M6 6l12 12M18 6L6 18"/
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',ok:'<path d="M6 12.5l4 4 8-9"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IP[n]}</svg>`;
 const opts=(el,arr)=>{el.innerHTML=arr.map(v=>`<option>${esc(v)}</option>`).join('')};
-const CATS=['ผ้าไหม','เสื้อผ้า','แอคเซสซอรี่'];opts($('#category'),CATS);
+const CATS=['ผ้าไหม','เสื้อผ้า','กระเป๋า','ของที่ระลึก'];opts($('#category'),CATS);
 function catDraw(){const v=$('#category').value;$('#catSeg').innerHTML=CATS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===v}">${c}</button>`).join('');const fab=v==='ผ้าไหม';document.querySelectorAll('.fabonly').forEach(e=>e.classList.toggle('hide',!fab))}
 catDraw();$('#catSeg').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;$('#category').value=b.dataset.c;catDraw()};
 const isFabric=c=>!c||c==='ผ้าไหม'||c==='ผ้ามัดหมี่'||c==='ผ้าผืน';
@@ -1519,7 +1519,7 @@ $('#strip').onclick=e=>{const m=e.target.closest('[data-m]');if(m){mergeQ(queue.
 
 /* editor */
 function setQty(n){n=Math.max(1,Number(n)||1);$('#qty').value=n;for(const b of document.querySelectorAll('#qtySeg [data-qty]'))b.setAttribute('aria-pressed',String(+b.dataset.qty===n))}
-function setForm(d){{const m={'':'ผ้าไหม','ผ้าผืน':'ผ้าไหม','ผ้ามัดหมี่':'ผ้าไหม','ของที่ระลึก':'แอคเซสซอรี่','กระเป๋า':'แอคเซสซอรี่'};if((d.code||d.tech||d.category)&&(d.category||'') in m)d={...d,category:m[d.category||'']}}setQty(d.qty||1);setTimeout(()=>{renderSw();catDraw()},0);for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
+function setForm(d){{const m={'':'ผ้าไหม','ผ้าผืน':'ผ้าไหม','ผ้ามัดหมี่':'ผ้าไหม','แอคเซสซอรี่':'ของที่ระลึก'};if((d.code||d.tech||d.category)&&(d.category||'') in m)d={...d,category:m[d.category||'']}}setQty(d.qty||1);setTimeout(()=>{renderSw();catDraw()},0);for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
   suitSel=new Set(d.suits||[]);renderSuits()}
 function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.code=d.code.toUpperCase();d.qty=Math.max(1,Number($('#qty').value)||1);d.color_sub=cur&&cur.it&&cur.it.color_sub||'';d.suits=[...suitSel];return d}
 function openEditor(){markField('code',0);markField('price',0);$('#codeWarn').classList.add('hide');const ed=!!(cur&&cur.edit);$('#save').textContent=ed?'เสร็จสิ้น':'บันทึก แล้วไปผืนถัดไป';$('#skip').textContent=ed?'ยกเลิก':'ข้ามผืนนี้';$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
