@@ -331,6 +331,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
       <label class="keep"><input type="checkbox" id="keep" checked> จำลาย ชนิดไหม เทคนิค สีย้อม ขนาด ที่มา และเหมาะกับ จากผืนก่อน</label>
       <div class="grid2">
         <label class="f"><span>รหัส</span><input id="code" placeholder="A0123" autocapitalize="characters" autocomplete="off"><small id="codeWarn" class="fwarn hide"></small></label>
+        <div id="dupBox" class="dupbox fwide hide" role="alert"></div>
         <div class="f"><label for="price" id="priceLbl" style="font-size:14px;font-weight:600">ราคา (บาท ต่อ 1 ผืน)</label><input id="price" inputmode="numeric" placeholder="2500"><div id="pchips" class="chips pchips"></div>
           <div class="qtyrow"><span>จำนวน</span><div id="qtySeg" class="seg" role="group" aria-label="จำนวนผืน"><button type="button" data-qty="1" aria-pressed="true">1 ผืน</button><button type="button" data-qty="2" aria-pressed="false">2 ผืน</button></div><input type="hidden" id="qty" value="1"></div></div>
         <div class="f"><label for="category" style="font-size:14px;font-weight:600">หมวดสินค้า</label><div class="catseg" id="catSeg" role="group" aria-label="หมวดสินค้า"></div><select id="category" class="hide"></select><div id="catAi" class="patai catai"></div></div>
@@ -411,6 +412,9 @@ dialog::backdrop{background:#0008}
 .dl pre{white-space:pre-wrap;font:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0}
 .dl dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 10px;margin:12px 0}
 .dl dt{color:var(--mut)}.dl dd{margin:0}
+.dupbox{grid-column:1/-1;display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--note-bg,#fff6e8);border:1px solid #f0c98a;flex-wrap:wrap}
+.dupbox img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee}.dupbox .dt{flex:1 1 200px;min-width:0;font-size:14px;color:var(--mut)}.dupbox .dt b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+.dupbox .db{display:flex;gap:8px;flex-wrap:wrap;width:100%}.dupbox .db button{flex:1 1 0;min-height:46px;white-space:nowrap}.dupbox .db button.pri{flex:1 1 100%}
 .catai{margin-top:6px}.catai .lbl{font-size:13px}
 .cards .c{cursor:pointer}.cards .c select{cursor:auto}
 .crange{margin-top:12px;background:var(--card);border-radius:14px;padding:0 14px;box-shadow:var(--sh)}
@@ -1532,7 +1536,20 @@ function readIssues(q){const r=q.read||{};const c=codeIssues(r.code,q),p=priceIs
   if(r.code&&r.code_sure===false)c.unshift('อ่านได้ไม่ชัด');if(r.price&&r.price_sure===false)p.unshift('อ่านได้ไม่ชัด');return {c,p}}
 function markField(id,on){$('#'+id).classList.toggle('chk',!!on)}
 function liveCheck(){if(!cur)return;const code=$('#code').value.trim().toUpperCase();const w=code?codeIssues(code,cur.q).filter(x=>x!=='รูปแบบรหัสไม่เหมือนผืนอื่นในร้าน'||code.length>=3):[];
-  const el=$('#codeWarn');el.textContent=w.join(' และ');el.classList.toggle('hide',!w.length);markField('code',w.length)}
+  const el=$('#codeWarn');el.textContent=w.join(' และ');el.classList.toggle('hide',!w.length);markField('code',w.length);dupShow(code)}
+/* รหัสซ้ำกับของในคลัง: ถามว่าจะลงรูปใหม่แทนรูปเดิม ข้าม หรือแก้รหัส */
+function dupShow(code){const box=$('#dupBox'),it=code&&cur&&!cur.edit&&cur.q?items.find(x=>x.id===code):null;
+  if(!it){box.classList.add('hide');box.innerHTML='';return}$('#codeWarn').classList.add('hide');
+  const un=isFabric(it.category)?'ผืน':{'เสื้อผ้า':'ตัว','กระเป๋า':'ใบ'}[it.category]||'ชิ้น';
+  box.innerHTML=`<img src="${esc(IMG(it.sale_path||it.img_path))}" alt="รูปเดิมของ ${esc(it.code)}"><div class="dt"><b>รหัส ${esc(it.code)} มีในคลังแล้ว</b>${esc([it.subtype||it.category||'ผ้าไหม',it.pattern,it.price?fmt(it.price):''].filter(Boolean).join(' '))}${it.status==='sold'?' (ขายแล้ว)':''} ต้องการทำอะไรกับรูปนี้</div>
+    <div class="db"><button type="button" class="pri" data-dup="replace">ใช้รูปนี้แทนรูปเดิมของ${un}นี้</button><button type="button" data-dup="skip">ข้ามรูปนี้</button><button type="button" data-dup="code">แก้รหัส</button></div>`;box.classList.remove('hide')}
+$('#dupBox').onclick=e=>{const b=e.target.closest('[data-dup]');if(!b||!cur)return;const code=$('#code').value.trim().toUpperCase(),it=items.find(x=>x.id===code);
+  if(b.dataset.dup==='code'){$('#code').focus();$('#code').select();return}
+  if(b.dataset.dup==='skip'){if(cur.q)queue=queue.filter(q=>q!==cur.q);closeCur();banner('ข้ามรูปรหัส '+code+' แล้ว',2500);return}
+  if(!it)return;/* ใช้ข้อมูลเดิมทั้งหมด เปลี่ยนแค่รูป */
+  const q=cur.q,ex=cur.ex||[],emb=cur.patEmb;cur={q,edit:it.id,it,ex,keep:[...(it.extra_paths||[])],replace:true,patEmb:emb,catTouched:true};
+  setForm(it);openEditor();renderExtras();$('#dupBox').classList.add('hide');$('#save').textContent='บันทึกรูปใหม่ของ '+it.code;
+  $('#saveSt').innerHTML='ใช้ข้อมูลเดิมของ '+esc(it.code)+' แล้ว เปลี่ยนแค่รูป แก้ข้อมูลอื่นได้ก่อนบันทึก'};
 $('#code').addEventListener('input',liveCheck);$('#price').addEventListener('input',()=>markField('price',false));
 $('#tagread').addEventListener('click',e=>{const b=e.target.closest('[data-alt]');if(!b)return;$('#code').value=b.dataset.alt;liveCheck();$('#price').focus()});
 /* ===== ตัวอ่านป้ายของร้าน (โมเดลจำแนกตัวอักษรของร้านเอง ทำงานในเครื่อง ไม่ใช้ AI ไม่ใช้เน็ต) =====
@@ -1749,7 +1766,7 @@ function setQty(n){n=Math.max(1,Number(n)||1);$('#qty').value=n;for(const b of d
 function setForm(d){{const m={'':'ผ้าไหม','ผ้าผืน':'ผ้าไหม','ผ้ามัดหมี่':'ผ้าไหม','แอคเซสซอรี่':'ของที่ระลึก'};if((d.code||d.tech||d.category)&&(d.category||'') in m)d={...d,category:m[d.category||'']}}setQty(d.qty||1);setTimeout(()=>{renderSw();catDraw()},0);for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
   suitSel=new Set(d.suits||[]);renderSuits()}
 function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.code=d.code.toUpperCase();d.qty=Math.max(1,Number($('#qty').value)||1);d.color_sub=cur&&cur.it&&cur.it.color_sub||'';d.suits=[...suitSel];return d}
-function openEditor(){markField('code',0);markField('price',0);$('#codeWarn').classList.add('hide');const ed=!!(cur&&cur.edit);$('#save').textContent=ed?'เสร็จสิ้น':'บันทึก แล้วไปผืนถัดไป';$('#skip').textContent=ed?'ยกเลิก':'ข้ามผืนนี้';$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
+function openEditor(){$('#dupBox').classList.add('hide');markField('code',0);markField('price',0);$('#codeWarn').classList.add('hide');const ed=!!(cur&&cur.edit);$('#save').textContent=ed?'เสร็จสิ้น':'บันทึก แล้วไปผืนถัดไป';$('#skip').textContent=ed?'ยกเลิก':'ข้ามผืนนี้';$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
 const STICKY=['category','pattern','silk','tech','dye','size','origin'];
 let last=null,doneCount=0,saving=[],keep=true;
 try{keep=localStorage.getItem('silkKeep')!=='0'}catch(e){}
@@ -1782,7 +1799,7 @@ function applyRead(q){const t=$('#tagread');t.className='tagread';markField('cod
   const ok=!c.length&&!p.length;t.classList.add(ok?'ok':'bad');
   t.innerHTML=(ok?`<b>อ่านป้ายได้</b> ${esc(r.code)} ราคา ${esc(fmt(r.price))} <span class="mut">ดูให้ตรงกับป้ายอีกที</span>`:`<b>ตรวจช่องสีส้มก่อนบันทึก</b> อ่านได้ ${esc(r.code||'?')} ราคา ${esc(r.price?fmt(r.price):'?')}`)+
     (notes.length?`<ul class="rw">${notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+
-    (r.code_alt?`<button type="button" class="altb" data-alt="${esc(r.code_alt)}">ใช้ ${esc(r.code_alt)} แทน</button>`:'')}
+    (r.code_alt?`<button type="button" class="altb" data-alt="${esc(r.code_alt)}">ใช้ ${esc(r.code_alt)} แทน</button>`:'');dupShow(String(r.code||'').toUpperCase())}
 function openItem(it){smClear();cur={edit:it.id,it,ex:[],keep:[...(it.extra_paths||[])]};setForm(it);$('#patAi').innerHTML='';patSuggest(cur,IMG(it.img_path));$('#voice').value='';$('#pOrig').src=IMG(it.img_path);
   const s=$('#pSale');if(it.sale_path){s.src=IMG(it.sale_path);s.classList.remove('hide');$('#pSaleNote').classList.add('hide')}
   const t=$('#tagread');t.className='tagread';t.textContent='กำลังแก้ข้อมูลผ้าที่อยู่ในคลัง';openEditor();renderStrip();renderExtras();show('new')}
@@ -1875,12 +1892,12 @@ $('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
   if(patCheck(false)){st.innerHTML='<span class="err">ตรวจชื่อลายก่อน: เลือกชื่อที่ถูก หรือกด "เป็นลายใหม่"</span>';$('#pattern').focus();return}
   const d=getForm();if(!d.code||!d.price){st.innerHTML='<span class="err">ต้องมีรหัสและราคาก่อนบันทึก</span>';($('#code').value?$('#price'):$('#code')).focus();return}
   const t=takenCodes();if(cur.edit)t.delete(cur.edit);
-  if(t.has(d.code)){st.innerHTML='<span class="err">รหัส '+esc(d.code)+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง</span>';$('#code').select();return}
-  const job={d,q:cur.q||null,edit:cur.edit||null,it:cur.it||null,ex:cur.ex.slice(),keep:cur.keep.slice(),patEmb:cur.patEmb||null,smooth:cur.smooth||null};
+  if(t.has(d.code)){if(items.some(x=>x.id===d.code)&&cur.q){dupShow(d.code);$('#dupBox').scrollIntoView({block:'center',behavior:'smooth'});st.textContent='';return}st.innerHTML='<span class="err">รหัส '+esc(d.code)+' ซ้ำกับผืนที่กำลังบันทึก ตรวจป้ายอีกครั้ง</span>';$('#code').select();return}
+  const job={d,q:cur.q||null,edit:cur.edit||null,replace:!!cur.replace,it:cur.it||null,ex:cur.ex.slice(),keep:cur.keep.slice(),patEmb:cur.patEmb||null,smooth:cur.smooth||null};
   if(job.q&&job.q.color&&d.color_main)learnColor(job.q.color.lab,d.color_main);
   if(job.q&&job.q.read&&job.q.read.glyphs){learnGlyphs(job.q.read.glyphs.code,d.code);learnGlyphs(job.q.read.glyphs.price,String(d.price))}
   if(job.q){job.q.err=null;job.q.data=null;queue=queue.filter(q=>q!==job.q)}
-  if(!job.edit)last=d;saving.push(job);closeCur();if(job.edit)show('stock');runSave()};
+  if(!job.edit)last=d;saving.push(job);closeCur();if(job.edit&&!job.replace)show('stock');runSave()};
 let savingNow=false;
 async function runSave(){if(savingNow)return;const job=saving[0];if(!job){renderProg();return}savingNow=true;renderProg();
   const {d,q}=job;
