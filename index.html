@@ -1518,9 +1518,15 @@ function sq2quad(p){const [x0,y0,x1,y1,x2,y2,x3,y3]=p,dx1=x1-x2,dx2=x3-x2,dx3=x0
   else{const den=dx1*dy2-dx2*dy1;g=(dx3*dy2-dx2*dy3)/den;h=(dx1*dy3-dx3*dy1)/den;a=x1-x0+g*x1;b=x3-x0+h*x3;c=x0;d=y1-y0+g*y1;e=y3-y0+h*y3;f=y0}
   return (u,v)=>{const z=g*u+h*v+1;return [(a*u+b*v+c)/z,(d*u+e*v+f)/z]}}
 /* สติกเกอร์ของร้านติดบนการ์ดสีกรม: รอบๆ ต้องมีสีกรมพอสมควร (กันไปจับของขาวอื่นๆ เช่น ตะกร้า ผ้าขาว) */
-function navyRing(d,w,h,x0,y0,x1,y1){const px=Math.max(2,Math.round((x1-x0)*.25)),py=Math.max(2,Math.round((y1-y0)*.4)),X0=Math.max(0,x0-px),Y0=Math.max(0,y0-py),X1=Math.min(w-1,x1+px),Y1=Math.min(h-1,y1+py);let n=0,k=0;
+function navyRing(d,w,h,x0,y0,x1,y1){/* ขอบรอบสติกเกอร์ วัดจากด้านสั้น ใช้ได้ทั้งป้ายนอน ป้ายตั้ง และป้ายเอียง */const px=Math.max(2,Math.round(Math.min(x1-x0,y1-y0)*.4)),py=px,X0=Math.max(0,x0-px),Y0=Math.max(0,y0-py),X1=Math.min(w-1,x1+px),Y1=Math.min(h-1,y1+py);let n=0,k=0;
   for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){if(x>=x0&&x<=x1&&y>=y0&&y<=y1)continue;const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];n++;if(b>r+12&&b>=g&&Math.max(r,g,b)<170)k++}return n>0&&k/n>.2}
 /* หาสติกเกอร์ขาวบนการ์ดสีกรมในรูป (ใช้ทั้งครอบรูปป้าย และอ่านป้ายหลายใบตอนปิดการขาย) */
+/* ขอบสีกรมรอบสติกเกอร์ แบบหมุนตามแนวสติกเกอร์ (ป้ายเอียง/ป้ายตั้ง กล่องแนวตรงจะกินพื้นหลังเยอะจนไม่ผ่าน) */
+function navyRingRot(d,w,h,cx,cy,th,L,S){const ux=Math.cos(th),uy=Math.sin(th),vx=-uy,vy=ux,off=S/2+Math.max(1.5,S*.22),offL=L/2+Math.max(1.5,S*.22);let n=0,k=0;
+  const test=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=w||y>=h)return;const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];n++;if(b>r+12&&b>=g&&Math.max(r,g,b)<170)k++};
+  for(let i=0;i<=30;i++){const t=(i/30-.5)*L*.9;for(const sg of [-1,1])test(cx+ux*t+vx*off*sg,cy+uy*t+vy*off*sg)}
+  for(let i=0;i<=8;i++){const t=(i/8-.5)*S*.9;for(const sg of [-1,1])test(cx+ux*offL*sg+vx*t,cy+uy*offL*sg+vy*t)}
+  return n>20&&k/n>.3}
 function stickerComps(src,W,H,size){
   const S=size/Math.max(W,H),w=Math.max(1,Math.round(W*S)),h=Math.max(1,Math.round(H*S)),c=document.createElement('canvas');c.width=w;c.height=h;
   const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
@@ -1531,18 +1537,19 @@ function stickerComps(src,W,H,size){
     while(st.length){const k=st.pop(),x=k%w,y=(k/w)|0;px.push(k);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
       for(const q of [k-1,k+1,k-w,k+w]){if(q<0||q>=w*h||lab[q]>=0||!m[q])continue;if((q===k-1&&x===0)||(q===k+1&&x===w-1))continue;lab[q]=comps.length;st.push(q)}}
     const n=px.length,bw=x1-x0+1,bh=y1-y0+1,edge=x0===0||y0===0||x1===w-1||y1===h-1;
-    if(n>w*h*.003&&n<w*h*.12&&!edge&&bw<w*.8&&bh<h*.8&&navyRing(d,w,h,x0,y0,x1,y1)){let sx=0,sy=0;for(const k of px){sx+=k%w;sy+=(k/w)|0}const cx=sx/n,cy=sy/n;let a=0,b2=0,c2=0;for(const k of px){const dx=k%w-cx,dy=((k/w)|0)-cy;a+=dx*dx;b2+=dy*dy;c2+=dx*dy}
+    if(n>w*h*.003&&n<w*h*.12&&!edge&&bw<w*.8&&bh<h*.8){let sx=0,sy=0;for(const k of px){sx+=k%w;sy+=(k/w)|0}const cx=sx/n,cy=sy/n;let a=0,b2=0,c2=0;for(const k of px){const dx=k%w-cx,dy=((k/w)|0)-cy;a+=dx*dx;b2+=dy*dy;c2+=dx*dy}
       const th=.5*Math.atan2(2*c2,a-b2),l1=(a+b2)/2+Math.sqrt(((a-b2)/2)**2+c2*c2),l2=(a+b2)/2-Math.sqrt(((a-b2)/2)**2+c2*c2),elong=Math.sqrt(l1/Math.max(1,l2));
       // รูปทรงสี่เหลี่ยม: เติมเต็มกล่องที่หมุนตามแนวของมันได้มาก
       const rectFill=n/(Math.sqrt(12*l1/n)*Math.sqrt(12*l2/n)+1e-9);
-      if(rectFill>.55&&elong>1.2&&elong<9)comps.push({px,n,cx,cy,th,elong,l1,l2})}}
+      if(rectFill>.55&&elong>1.2&&elong<9&&(navyRing(d,w,h,x0,y0,x1,y1)||navyRingRot(d,w,h,cx,cy,th,Math.sqrt(12*l1/n),Math.sqrt(12*l2/n))))comps.push({px,n,cx,cy,th,elong,l1,l2})}}
   return {comps,S,w,h}}
 function tagFocus(img,flip,guided){const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,K=Math.min(1,1600/Math.max(W0,H0)),W=Math.round(W0*K),H=Math.round(H0*K);
   const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(img,0,0,W,H);
   const {comps,S,w,h}=stickerComps(src,W,H,320);
   const OW=900,OH=Math.round(OW/TAG_RATIO),out=document.createElement('canvas');out.width=OW;out.height=OH;const og=out.getContext('2d');og.imageSmoothingQuality='high';
   /* ถ่ายตามกรอบนำ: ถ้าเจอสติกเกอร์และเอียงไม่มาก ครอบแน่นแค่รหัสกับราคา ไม่เจอค่อยใช้ทั้งกรอบ */
-  let gOk=false;if(guided&&comps.length){comps.sort((p,q)=>q.n-p.n);let t=comps[0].th;while(t>Math.PI/2)t-=Math.PI;while(t<=-Math.PI/2)t+=Math.PI;gOk=Math.abs(t)<=.35}
+  /* ป้ายแขวนบนเสื้อมักเป็นแนวตั้ง: ยอมรับทั้งแนวนอนและแนวตั้ง (ห่างจากมุมฉากไม่เกิน ~20°) */
+  let gOk=false;if(guided&&comps.length){comps.sort((p,q)=>q.n-p.n);let t=comps[0].th;while(t>Math.PI/4)t-=Math.PI/2;while(t<=-Math.PI/4)t+=Math.PI/2;gOk=Math.abs(t)<=.35}
   if(!comps.length||(guided&&!gOk)){/* ถ่ายตามกรอบนำ: ใช้รูปในกรอบตามที่ผู้ใช้วาง แก้แค่เอียงเล็กน้อยถ้ามั่นใจ */
     let t=0;if(guided&&comps.length){comps.sort((p,q)=>q.n-p.n);t=comps[0].th;while(t>Math.PI/2)t-=Math.PI;while(t<=-Math.PI/2)t+=Math.PI;if(Math.abs(t)>.35)t=0}
     const cw=Math.min(W,H*TAG_RATIO),ch=cw/TAG_RATIO,z=(OW/cw)*(1+Math.abs(Math.sin(t))*1.4);og.fillStyle='#1d2a48';og.fillRect(0,0,OW,OH);
@@ -1553,15 +1560,16 @@ function tagFocus(img,flip,guided){const W0=img.naturalWidth||img.width,H0=img.n
   const grp=comps.filter(q=>q===L||(q.n>L.n*.08&&Math.hypot(q.cx-L.cx,q.cy-L.cy)<R*1.5&&dAng(q.th,L.th)<.35));
   /* แกนยาวของสติกเกอร์ = แนวตัวหนังสือ หมุนให้แกนยาวเป็นแนวนอนเสมอ
      ป้ายตั้ง (ถ่ายตะแคง) หมุนได้ 2 ทาง: ค่าเริ่มต้นหมุนตามเข็ม (หัวตัวหนังสือหันซ้าย) แล้วให้ OCR ตัดสินอีกที */
-  let th=L.th;while(th>Math.PI/2)th-=Math.PI;while(th<=-Math.PI/2)th+=Math.PI;const side=!guided&&Math.abs(th)>Math.PI/4;if(side&&th>0)th-=Math.PI;if(flip)th+=Math.PI;out.tagSide=side;
+  let th=L.th;while(th>Math.PI/2)th-=Math.PI;while(th<=-Math.PI/2)th+=Math.PI;const side=Math.abs(th)>Math.PI/4;if(side&&th>0)th-=Math.PI;if(flip)th+=Math.PI;out.tagSide=side;
   const co=Math.cos(-th),si=Math.sin(-th);let u0=1e9,v0=1e9,u1=-1e9,v1=-1e9;
   for(const q of grp)for(const k of q.px){const x=k%w+.5,y=((k/w)|0)+.5,u=x*co-y*si,v=x*si+y*co;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
   const bw=(u1-u0)/S,bh=(v1-v0)/S,cu=(u0+u1)/2/S,cv=(v0+v1)/2/S;let cw=Math.max(bw*1.3,bh*1.4*TAG_RATIO),cu2=cu,cv2=cv;
   /* ถ่ายตามกรอบนำ: ผู้ใช้จัดป้ายในกรอบมาแล้ว อย่าซูมแน่นเกิน (สติกเกอร์ที่ชิดขอบ/มีเงาจะถูกตัดหาย) อย่างน้อย 80% ของกรอบ และไม่ล้นกรอบ */
-  if(guided){const fw=Math.min(W,H*TAG_RATIO);cw=Math.min(fw,Math.max(cw,fw*.8));const hw=cw/2,hh=cw/TAG_RATIO/2,cx0=W/2,cy0=H/2;
-    const ox=cu*co+cv*si-cx0,oy=-cu*si+cv*co-cy0;/* จุดกลางกรอบในพิกัดรูป */
-    const lx=Math.max(0,W/2-hw),ly=Math.max(0,H/2-hh),nx=Math.max(-lx,Math.min(lx,ox)),ny=Math.max(-ly,Math.min(ly,oy));
-    const X=nx+cx0,Y=ny+cy0;cu2=X*co-Y*si;cv2=X*si+Y*co}
+  if(guided){/* กรอบผลลัพธ์ในแนวที่หมุนแล้ว: ป้ายตั้งจะใช้ความสูงของรูปเป็นความกว้าง */
+    const RW=side?H:W,RH=side?W:H,fw=Math.min(RW,RH*TAG_RATIO);cw=Math.min(fw,Math.max(cw,fw*.55));
+    const hw=cw/2,hh=cw/TAG_RATIO/2,ac=Math.abs(Math.cos(th)),as=Math.abs(Math.sin(th)),ex=hw*ac+hh*as,ey=hw*as+hh*ac;
+    const X0=cu*co+cv*si,Y0=-cu*si+cv*co;/* จุดกลางกรอบในพิกัดรูป แล้วดันไม่ให้ล้นขอบรูป */
+    const X=ex*2>=W?W/2:Math.max(ex,Math.min(W-ex,X0)),Y=ey*2>=H?H/2:Math.max(ey,Math.min(H-ey,Y0));cu2=X*co-Y*si;cv2=X*si+Y*co}
   // วาดแบบหมุนกลับให้ตรง: จุดกลางกรอบ (ในแกนที่หมุนแล้ว) อยู่กลางรูปผลลัพธ์
   const z=OW/cw;og.fillStyle='#1d2a48';og.fillRect(0,0,OW,OH);og.save();og.translate(OW/2,OH/2);og.scale(z,z);og.translate(-cu2,-cv2);og.rotate(-th);og.drawImage(src,0,0);og.restore();return out}
 /* เลือกทางหมุน: ลองอ่านทั้งสองทางด้วย OCR ในเครื่อง ทางไหนอ่านรหัส/ราคาได้ดีกว่าใช้ทางนั้น */
@@ -1570,8 +1578,8 @@ function tagScore(ws){let s=0;for(const x of ws){const t=(x.t||'').replace(/[,.]
 function tagBin(c){const w=450,h=Math.round(c.height*w/c.width),o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0,w,h);
   const im=g.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),v=(mx<110&&mx-mn<Math.max(18,mx*.25))?0:255;d[i]=d[i+1]=d[i+2]=v}g.putImageData(im,0,0);return o}
 const tagGuided=new WeakSet();
-async function tagUpright(img,guided){if(guided)return tagFocus(img,false,true);const a=tagFocus(img);if(!a.tagSide)return a;
-  try{const w=await getOcr(),b=tagFocus(img,true),sa=tagScore(await ocrPass(w,tagBin(a),'6')),sb=tagScore(await ocrPass(w,tagBin(b),'6'));return sb>sa?b:a}catch(_){return a}}
+async function tagUpright(img,guided){const a=tagFocus(img,false,guided);if(!a.tagSide)return a;
+  try{const w=await getOcr(),b=tagFocus(img,true,guided),sa=tagScore(await ocrPass(w,tagBin(a),'6')),sb=tagScore(await ocrPass(w,tagBin(b),'6'));return sb>sa?b:a}catch(_){return a}}
 const tagMemo=new WeakMap();
 function tagCanvas(blob){if(!tagMemo.has(blob))tagMemo.set(blob,(async()=>{const u=URL.createObjectURL(blob);try{return await tagUpright(await loadImg(u),tagGuided.has(blob))}finally{URL.revokeObjectURL(u)}})());return tagMemo.get(blob)}
 async function tagBlob(b){const c=await tagCanvas(b);return await new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
