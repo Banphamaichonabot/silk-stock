@@ -1233,7 +1233,7 @@ dialog{border-radius:var(--r-modal)}
 
   /* ลายหมี่ประยุกต์: ผ้าที่คิดลายใหม่หรือผสม 2–3 ลาย โมเดลไม่เคยเห็นจึงทายผิดได้
    * ถ้าไม่มั่นใจพอ ให้เรียกว่า "ลายหมี่ประยุกต์" ไว้ก่อน แล้วบอกว่ามีส่วนคล้ายลายไหน */
-  const APPLIED = 'ลายหมี่ประยุกต์';
+  const APPLIED = 'ลายหมี่ประยุกต์', APPLIED_TH = 0.3;
   const APPLIED_OLD = ['ลายประยุกต์', 'หมี่ประยุกต์', 'ประยุกต์']; // ชื่อเก่า/ชื่อย่อ นับเป็นลายหมี่ประยุกต์
   function isApplied(name) { const k = nameKey(name || ''); return k === nameKey(APPLIED) || APPLIED_OLD.some(x => nameKey(x) === k); }
   function judge(r, reg) {
@@ -1241,13 +1241,11 @@ dialog{border-radius:var(--r-modal)}
     const parts = reg && reg.parts ? reg.parts : res.filter(x => x.p >= 0.1).slice(0, 3).map(x => ({ pattern: x.pattern, p: x.p }));
     // ร้านเคยลงผืนนี้หรือผืนที่เหมือนกันมาก: เชื่อชื่อที่ร้านตั้งไว้
     if (nb && nb.sim >= 0.9) return { pattern: nb.pattern, applied: isApplied(nb.pattern), why: 'mem', p: nb.sim, parts };
-    // ในผืนเดียวเห็นลายชัดๆ ตั้งแต่ 2 ลายขึ้นไป = ผสมลาย
-    // ทั้งผืนมั่นใจมากและส่วนใหญ่ของผืนเป็นลายเดียวกัน: ช่องที่ต่างไปถือเป็นแค่สิ่งรบกวน (ขอบผ้า เงา รอยพับ)
-    const domSame = reg && reg.parts[0] && nameKey(reg.parts[0].pattern) === nameKey(top.pattern) && (!reg.parts[1] || reg.parts[0].n > reg.parts[1].n);
-    if (reg && reg.mixed && !(top.p >= 0.85 && domSame)) return { pattern: APPLIED, applied: true, why: 'mixed', p: top.p, parts };
-    if (top.p >= 0.6 && top.p - second.p >= 0.2 && !isApplied(top.pattern)) return { pattern: top.pattern, applied: false, why: 'sure', p: top.p, parts };
-    if (isApplied(top.pattern) && top.p >= 0.5) return { pattern: APPLIED, applied: true, why: 'mem', p: top.p, parts };
-    return { pattern: APPLIED, applied: true, why: top.p < 0.5 ? 'new' : 'close', p: top.p, parts };
+    // ผ้าทอมือไม่มีทางเหมือนต้นแบบเป๊ะ (มัดหมี่ห่าง/ชิด รายละเอียดไม่ครบ) แต่ก็ยังเป็นลายนั้น
+    // ผืนเดียวมีทั้งตัวซิ่นกับเชิงที่หน้าตาต่างกันเป็นปกติ จึงไม่ใช้ผลรายช่องตัดสิน
+    // เป็นลายหมี่ประยุกต์เฉพาะเมื่อไม่ใกล้ลายไหนเลย (ลายที่ใกล้สุดต่ำกว่า APPLIED_TH)
+    if (top.p >= APPLIED_TH) return { pattern: top.pattern, applied: isApplied(top.pattern), why: isApplied(top.pattern) ? 'mem' : 'sure', p: top.p, parts };
+    return { pattern: APPLIED, applied: true, why: 'new', p: top.p, parts };
   }
   // แบ่งรูปเป็นช่องสี่เหลี่ยม (ด้านสั้น 2 ช่อง) ให้โมเดลดูทีละช่อง
   // ทดสอบกับผ้าจริง 39 ผืน: แบ่ง 3 ช่องแต่ละช่องเล็กไปจนเห็นลายไม่ครบ ทายถูกแค่ 46% แบ่ง 2 ช่องทายถูก 71%
@@ -1273,7 +1271,7 @@ dialog{border-radius:var(--r-modal)}
     return { cells, cols, rows, cw, ch, W, H, parts, mixed: big.length >= 2, TH };
   }
 
-  g.SilkPattern = { APPLIED, isApplied, judge, regions, nameKey, matchName, knownNames, tensorFrom: (img, o) => tensorFrom(img, o), toImage, tag: () => 'v' + (meta ? meta.version : 1) + 's', shopBox, ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
+  g.SilkPattern = { APPLIED, APPLIED_TH, isApplied, judge, regions, nameKey, matchName, knownNames, tensorFrom: (img, o) => tensorFrom(img, o), toImage, tag: () => 'v' + (meta ? meta.version : 1) + 's', shopBox, ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
 })(window);
 
 </script>
@@ -2454,19 +2452,19 @@ async function patBackfill(rows){const tag=SP.tag(),have=new Set(rows.filter(r=>
 const pctTxt=p=>Math.round(p*100)+'%';
 async function patSuggest(target,src){const box=$('#patAi');if(!SP||!box)return;box.innerHTML='<span class="lbl">กำลังดูลายผ้า…</span>';
   try{const r=await SP.predict(src,{shop:true});if(cur!==target)return;target.patEmb=r.emb;target.patVer=r.version;catSuggest(target,r.emb,src);
-    patShow(target,r,SP.judge(r),null);
+    const j0=SP.judge(r);patShow(target,r,j0,j0.applied?null:false);if(!j0.applied)return;
     /* ดูทีละช่องต่อ: ถ้าในผืนเดียวมีหลายลาย = ลายหมี่ประยุกต์ และบอกได้ว่าส่วนไหนคล้ายลายอะไร */
     try{const reg=await SP.regions(src,{onStep:(k,n)=>{if(cur===target){const e=box.querySelector('.patstep');if(e)e.textContent=`กำลังดูทีละส่วน ${k}/${n}…`}}});if(cur!==target)return;patShow(target,r,SP.judge(r,reg),reg)}
     catch(e){const e2=box.querySelector('.patstep');if(e2)e2.remove()}}
   catch(e){if(cur===target)box.innerHTML='<span class="lbl">ดูลายอัตโนมัติไม่ได้ ('+esc(e.message)+')</span>'}}
 function patShow(target,r,j,reg){const box=$('#patAi');if(!box)return;
   const near=r.nearest&&r.nearest.sim>0.85?` · คล้ายผืน ${esc(r.nearest.item||'')}`:'';
-  const why={mem:'',sure:'',mixed:'มีหลายลายในผืนเดียว',new:'ไม่ตรงกับลายที่ระบบรู้จัก',close:'ก้ำกึ่งหลายลาย'}[j.why]||'';
+  const why={new:'ไม่ใกล้ลายไหนเกิน 30%'}[j.why]||'';
   const opts=[{pattern:j.pattern,p:j.applied?null:j.p}];
   for(const x of r.result.slice(0,3))if(x.p>=0.08&&!opts.some(o=>SP.nameKey(o.pattern)===SP.nameKey(x.pattern)))opts.push(x);
   if(!j.applied&&!opts.some(o=>SP.isApplied(o.pattern)))opts.push({pattern:SP.APPLIED,p:null});
   const parts=reg&&reg.parts.length?`<div class="patparts">ส่วนที่คล้าย: `+reg.parts.slice(0,3).map(q=>`<b>${esc(q.pattern)}</b> ${Math.round(q.share*100)}%`).join(' · ')+(reg.parts.length?'':'')+`<small> (แบ่งผืนเป็น ${reg.cells.length} ส่วน)</small></div>`
-    :(!reg?'<div class="patparts patstep">กำลังดูทีละส่วน…</div>':'<div class="patparts">ดูทีละส่วนแล้วยังไม่เห็นลายที่ระบบรู้จักชัดๆ</div>');
+    :reg===false?'':(!reg?'<div class="patparts patstep">กำลังดูทีละส่วน…</div>':'<div class="patparts">ดูทีละส่วนแล้วยังไม่เห็นลายที่ระบบรู้จักชัดๆ</div>');
   box.innerHTML=`<span class="lbl">ระบบคิดว่า${near}${why?' · '+why:''}</span>`+opts.map((x,i)=>`<button type="button" class="${i?'':'top'}" data-p="${esc(x.pattern)}"><b>${esc(x.pattern)}</b>${x.p!=null?' '+pctTxt(x.p):''}</button>`).join('')+parts;
   const inp=$('#pattern'),v=inp.value.trim();if(cur===target&&(!v||(target.patAuto&&v===target.patAuto))){inp.value=j.pattern;target.patAuto=j.pattern;inp.dataset.ai='1'}}
 $('#patAi').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;$('#pattern').value=b.dataset.p;$('#pattern').dataset.ai='';$('#pattern').dispatchEvent(new Event('input'))};
@@ -2517,9 +2515,9 @@ async function patLearn(job,item){if(!SP)return;
 $('#ptFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const img=$('#ptImg');img.src=URL.createObjectURL(f);img.classList.remove('hide');$('#ptOut').innerHTML='<span class="note">กำลังดูลาย… (ครั้งแรกโหลดโมเดลประมาณ 7 MB)</span>';
   try{await patMemLoad();const r=await SP.predict(f);
     const rows=r.result.slice(0,5).map(x=>`<div class="ptrow"><span>${esc(x.pattern)}</span><i style="width:${Math.max(2,x.p*100)}%"></i><em>${pctTxt(x.p)}</em></div>`).join('');
-    const head=j=>`<p class="note" style="margin:0 0 6px"><b>สรุป: ${esc(j.pattern)}</b>${j.applied?' (ยังไม่มีในระบบ หรือผสมหลายลาย)':''}</p>`;
-    $('#ptOut').innerHTML=head(SP.judge(r))+rows+'<p class="note">กำลังดูทีละส่วน…</p>';
-    try{const reg=await SP.regions(f);$('#ptOut').innerHTML=head(SP.judge(r,reg))+rows+(reg.parts.length?'<p class="note">ส่วนที่คล้าย: '+reg.parts.slice(0,4).map(q=>`${esc(q.pattern)} ${Math.round(q.share*100)}%`).join(' · ')+` (แบ่ง ${reg.cells.length} ส่วน)</p>`:'<p class="note">ดูทีละส่วนแล้วไม่เห็นลายที่ระบบรู้จักชัดๆ</p>')}catch(_){}
+    const head=j=>`<p class="note" style="margin:0 0 6px"><b>สรุป: ${esc(j.pattern)}</b>${j.applied?' (ไม่ใกล้ลายไหนเกิน 30%)':''}</p>`;
+    $('#ptOut').innerHTML=head(SP.judge(r))+rows+(SP.judge(r).applied?'<p class="note">กำลังดูทีละส่วน…</p>':'');
+    if(SP.judge(r).applied)try{const reg=await SP.regions(f);$('#ptOut').innerHTML=head(SP.judge(r,reg))+rows+(reg.parts.length?'<p class="note">ส่วนที่คล้าย: '+reg.parts.slice(0,4).map(q=>`${esc(q.pattern)} ${Math.round(q.share*100)}%`).join(' · ')+` (แบ่ง ${reg.cells.length} ส่วน)</p>`:'<p class="note">ดูทีละส่วนแล้วไม่เห็นลายที่ระบบรู้จักชัดๆ</p>')}catch(_){}
     $('#ptMeta').textContent=`โมเดลเวอร์ชัน ${r.version} · ความจำจากผ้าของร้าน ${r.memSize} ผืน${r.nearest?` · ผืนที่คล้ายที่สุด ${r.nearest.item||'-'} (${r.nearest.pattern}) ${pctTxt(r.nearest.sim)}`:''}`}
   catch(err){$('#ptOut').innerHTML='<span class="err">'+esc(err.message)+'</span>'}e.target.value=''};
 

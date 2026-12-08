@@ -118,7 +118,7 @@
 
   /* ลายหมี่ประยุกต์: ผ้าที่คิดลายใหม่หรือผสม 2–3 ลาย โมเดลไม่เคยเห็นจึงทายผิดได้
    * ถ้าไม่มั่นใจพอ ให้เรียกว่า "ลายหมี่ประยุกต์" ไว้ก่อน แล้วบอกว่ามีส่วนคล้ายลายไหน */
-  const APPLIED = 'ลายหมี่ประยุกต์';
+  const APPLIED = 'ลายหมี่ประยุกต์', APPLIED_TH = 0.3;
   const APPLIED_OLD = ['ลายประยุกต์', 'หมี่ประยุกต์', 'ประยุกต์']; // ชื่อเก่า/ชื่อย่อ นับเป็นลายหมี่ประยุกต์
   function isApplied(name) { const k = nameKey(name || ''); return k === nameKey(APPLIED) || APPLIED_OLD.some(x => nameKey(x) === k); }
   function judge(r, reg) {
@@ -126,13 +126,11 @@
     const parts = reg && reg.parts ? reg.parts : res.filter(x => x.p >= 0.1).slice(0, 3).map(x => ({ pattern: x.pattern, p: x.p }));
     // ร้านเคยลงผืนนี้หรือผืนที่เหมือนกันมาก: เชื่อชื่อที่ร้านตั้งไว้
     if (nb && nb.sim >= 0.9) return { pattern: nb.pattern, applied: isApplied(nb.pattern), why: 'mem', p: nb.sim, parts };
-    // ในผืนเดียวเห็นลายชัดๆ ตั้งแต่ 2 ลายขึ้นไป = ผสมลาย
-    // ทั้งผืนมั่นใจมากและส่วนใหญ่ของผืนเป็นลายเดียวกัน: ช่องที่ต่างไปถือเป็นแค่สิ่งรบกวน (ขอบผ้า เงา รอยพับ)
-    const domSame = reg && reg.parts[0] && nameKey(reg.parts[0].pattern) === nameKey(top.pattern) && (!reg.parts[1] || reg.parts[0].n > reg.parts[1].n);
-    if (reg && reg.mixed && !(top.p >= 0.85 && domSame)) return { pattern: APPLIED, applied: true, why: 'mixed', p: top.p, parts };
-    if (top.p >= 0.6 && top.p - second.p >= 0.2 && !isApplied(top.pattern)) return { pattern: top.pattern, applied: false, why: 'sure', p: top.p, parts };
-    if (isApplied(top.pattern) && top.p >= 0.5) return { pattern: APPLIED, applied: true, why: 'mem', p: top.p, parts };
-    return { pattern: APPLIED, applied: true, why: top.p < 0.5 ? 'new' : 'close', p: top.p, parts };
+    // ผ้าทอมือไม่มีทางเหมือนต้นแบบเป๊ะ (มัดหมี่ห่าง/ชิด รายละเอียดไม่ครบ) แต่ก็ยังเป็นลายนั้น
+    // ผืนเดียวมีทั้งตัวซิ่นกับเชิงที่หน้าตาต่างกันเป็นปกติ จึงไม่ใช้ผลรายช่องตัดสิน
+    // เป็นลายหมี่ประยุกต์เฉพาะเมื่อไม่ใกล้ลายไหนเลย (ลายที่ใกล้สุดต่ำกว่า APPLIED_TH)
+    if (top.p >= APPLIED_TH) return { pattern: top.pattern, applied: isApplied(top.pattern), why: isApplied(top.pattern) ? 'mem' : 'sure', p: top.p, parts };
+    return { pattern: APPLIED, applied: true, why: 'new', p: top.p, parts };
   }
   // แบ่งรูปเป็นช่องสี่เหลี่ยม (ด้านสั้น 2 ช่อง) ให้โมเดลดูทีละช่อง
   // ทดสอบกับผ้าจริง 39 ผืน: แบ่ง 3 ช่องแต่ละช่องเล็กไปจนเห็นลายไม่ครบ ทายถูกแค่ 46% แบ่ง 2 ช่องทายถูก 71%
@@ -158,5 +156,5 @@
     return { cells, cols, rows, cw, ch, W, H, parts, mixed: big.length >= 2, TH };
   }
 
-  g.SilkPattern = { APPLIED, isApplied, judge, regions, nameKey, matchName, knownNames, tensorFrom: (img, o) => tensorFrom(img, o), toImage, tag: () => 'v' + (meta ? meta.version : 1) + 's', shopBox, ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
+  g.SilkPattern = { APPLIED, APPLIED_TH, isApplied, judge, regions, nameKey, matchName, knownNames, tensorFrom: (img, o) => tensorFrom(img, o), toImage, tag: () => 'v' + (meta ? meta.version : 1) + 's', shopBox, ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
 })(window);
