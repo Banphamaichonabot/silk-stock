@@ -116,5 +116,46 @@
   }
   function knownNames(extra) { return [...((meta && meta.labels) || []), ...(extra || [])]; }
 
-  g.SilkPattern = { nameKey, matchName, knownNames, tensorFrom: (img, o) => tensorFrom(img, o), toImage, tag: () => 'v' + (meta ? meta.version : 1) + 's', shopBox, ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
+  /* ลายประยุกต์: ผ้าที่คิดลายใหม่หรือผสม 2–3 ลาย โมเดลไม่เคยเห็นจึงทายผิดได้
+   * ถ้าไม่มั่นใจพอ ให้เรียกว่า "ลายประยุกต์" ไว้ก่อน แล้วบอกว่ามีส่วนคล้ายลายไหน */
+  const APPLIED = 'ลายประยุกต์';
+  function isApplied(name) { return nameKey(name || '') === nameKey(APPLIED); }
+  function judge(r, reg) {
+    const res = r.result || r.model || [], top = res[0] || { pattern: APPLIED, p: 0 }, second = res[1] || { p: 0 }, nb = r.nearest;
+    const parts = reg && reg.parts ? reg.parts : res.filter(x => x.p >= 0.1).slice(0, 3).map(x => ({ pattern: x.pattern, p: x.p }));
+    // ร้านเคยลงผืนนี้หรือผืนที่เหมือนกันมาก: เชื่อชื่อที่ร้านตั้งไว้
+    if (nb && nb.sim >= 0.9) return { pattern: nb.pattern, applied: isApplied(nb.pattern), why: 'mem', p: nb.sim, parts };
+    // ในผืนเดียวเห็นลายชัดๆ ตั้งแต่ 2 ลายขึ้นไป = ผสมลาย
+    // ทั้งผืนมั่นใจมากและส่วนใหญ่ของผืนเป็นลายเดียวกัน: ช่องที่ต่างไปถือเป็นแค่สิ่งรบกวน (ขอบผ้า เงา รอยพับ)
+    const domSame = reg && reg.parts[0] && nameKey(reg.parts[0].pattern) === nameKey(top.pattern) && (!reg.parts[1] || reg.parts[0].n > reg.parts[1].n);
+    if (reg && reg.mixed && !(top.p >= 0.85 && domSame)) return { pattern: APPLIED, applied: true, why: 'mixed', p: top.p, parts };
+    if (top.p >= 0.6 && top.p - second.p >= 0.2 && !isApplied(top.pattern)) return { pattern: top.pattern, applied: false, why: 'sure', p: top.p, parts };
+    if (isApplied(top.pattern) && top.p >= 0.5) return { pattern: APPLIED, applied: true, why: 'mem', p: top.p, parts };
+    return { pattern: APPLIED, applied: true, why: top.p < 0.5 ? 'new' : 'close', p: top.p, parts };
+  }
+  // แบ่งรูปเป็นช่องสี่เหลี่ยม (ด้านสั้น 2 ช่อง) ให้โมเดลดูทีละช่อง
+  // ทดสอบกับผ้าจริง 39 ผืน: แบ่ง 3 ช่องแต่ละช่องเล็กไปจนเห็นลายไม่ครบ ทายถูกแค่ 46% แบ่ง 2 ช่องทายถูก 71%
+  async function regions(src, opt) {
+    await ensure(); opt = opt || {};
+    const img = await toImage(src), W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+    const n = opt.grid || 2, cell = Math.min(W, H) / n, cols = Math.max(1, Math.round(W / cell)), rows = Math.max(1, Math.round(H / cell)), cw = W / cols, ch = H / rows;
+    const c = document.createElement('canvas'), S = 256; c.width = S; c.height = Math.max(1, Math.round(S * ch / cw)); const x = c.getContext('2d');
+    const cells = [];
+    for (let y = 0; y < rows; y++) for (let i = 0; i < cols; i++) {
+      x.drawImage(img, i * cw, y * ch, cw, ch, 0, 0, c.width, c.height);
+      const a = await analyse(c); let bi = 0; a.probs.forEach((v, k) => { if (v > a.probs[bi]) bi = k; });
+      cells.push({ x: i, y, pattern: meta.labels[bi], p: a.probs[bi] });
+      if (opt.onStep) opt.onStep(cells.length, rows * cols);
+    }
+    const TH = 0.6, cnt = {}, ps = {};
+    const mx = {};
+    for (const k of cells) if (k.p >= TH) { cnt[k.pattern] = (cnt[k.pattern] || 0) + 1; ps[k.pattern] = (ps[k.pattern] || 0) + k.p; mx[k.pattern] = Math.max(mx[k.pattern] || 0, k.p); }
+    const parts = Object.keys(cnt).map(k => ({ pattern: k, n: cnt[k], share: cnt[k] / cells.length, p: ps[k] / cnt[k], max: mx[k] })).sort((a, b) => b.n - a.n);
+    // ผสมลาย: มีอย่างน้อย 2 ลาย แต่ละลายครอบ ≥ 2 ช่อง (≥ 20% ของผืน) หรือมีช่องที่มั่นใจมาก ≥ 80% (นับเฉพาะช่องที่มั่นใจ ≥ 60%)
+    // ทดสอบ: ผ้าลายเดียว 39 ผืน ไม่ถูกเรียกว่าผสมเลย / ภาพผสม 2 ลาย 20 ภาพ จับได้ 15
+    const big = parts.filter(q => (q.n >= 2 && q.share >= 0.2) || q.max >= 0.8);
+    return { cells, cols, rows, cw, ch, W, H, parts, mixed: big.length >= 2, TH };
+  }
+
+  g.SilkPattern = { APPLIED, isApplied, judge, regions, nameKey, matchName, knownNames, tensorFrom: (img, o) => tensorFrom(img, o), toImage, tag: () => 'v' + (meta ? meta.version : 1) + 's', shopBox, ensure, predict, analyse, embToB64, b64ToEmb, setMemory, remember, get meta() { return meta; }, get memSize() { return mem.length; } };
 })(window);
