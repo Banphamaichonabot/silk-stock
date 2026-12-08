@@ -1231,10 +1231,11 @@ dialog{border-radius:var(--r-modal)}
   }
   function knownNames(extra) { return [...((meta && meta.labels) || []), ...(extra || [])]; }
 
-  /* ลายประยุกต์: ผ้าที่คิดลายใหม่หรือผสม 2–3 ลาย โมเดลไม่เคยเห็นจึงทายผิดได้
-   * ถ้าไม่มั่นใจพอ ให้เรียกว่า "ลายประยุกต์" ไว้ก่อน แล้วบอกว่ามีส่วนคล้ายลายไหน */
-  const APPLIED = 'ลายประยุกต์';
-  function isApplied(name) { return nameKey(name || '') === nameKey(APPLIED); }
+  /* ลายหมี่ประยุกต์: ผ้าที่คิดลายใหม่หรือผสม 2–3 ลาย โมเดลไม่เคยเห็นจึงทายผิดได้
+   * ถ้าไม่มั่นใจพอ ให้เรียกว่า "ลายหมี่ประยุกต์" ไว้ก่อน แล้วบอกว่ามีส่วนคล้ายลายไหน */
+  const APPLIED = 'ลายหมี่ประยุกต์';
+  const APPLIED_OLD = ['ลายประยุกต์', 'หมี่ประยุกต์', 'ประยุกต์']; // ชื่อเก่า/ชื่อย่อ นับเป็นลายหมี่ประยุกต์
+  function isApplied(name) { const k = nameKey(name || ''); return k === nameKey(APPLIED) || APPLIED_OLD.some(x => nameKey(x) === k); }
   function judge(r, reg) {
     const res = r.result || r.model || [], top = res[0] || { pattern: APPLIED, p: 0 }, second = res[1] || { p: 0 }, nb = r.nearest;
     const parts = reg && reg.parts ? reg.parts : res.filter(x => x.p >= 0.1).slice(0, 3).map(x => ({ pattern: x.pattern, p: x.p }));
@@ -1381,7 +1382,7 @@ const PUBKEY='sb_publishable_QpJ4XNEF2CZii9cbcTShdg_ZQiMosLl';window.SILK_PUBKEY
 const IMG=p=>p?BASE+'/storage/v1/object/public/silk/'+p.split('/').map(encodeURIComponent).join('/'):'';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DEF_PAT=['หมี่ขอ','หมี่คั่น','หมี่โคม','ลายโบราณ','ลายประยุกต์'];
+const DEF_PAT=['หมี่ขอ','หมี่คั่น','หมี่โคม','ลายโบราณ','ลายหมี่ประยุกต์'];
 const SILK=['ไหมจุล','ไหมบ้าน','ไหมผสม','ไม่ระบุ'];
 const TECH=['ไม่ระบุ','มัดหมี่ 2 ตะกอ','มัดหมี่ 3 ตะกอ','ทอยกดอก','อื่นๆ'];
 const DYE=['ไม่ระบุ','สีธรรมชาติ','สีเคมี'];
@@ -2454,7 +2455,7 @@ const pctTxt=p=>Math.round(p*100)+'%';
 async function patSuggest(target,src){const box=$('#patAi');if(!SP||!box)return;box.innerHTML='<span class="lbl">กำลังดูลายผ้า…</span>';
   try{const r=await SP.predict(src,{shop:true});if(cur!==target)return;target.patEmb=r.emb;target.patVer=r.version;catSuggest(target,r.emb,src);
     patShow(target,r,SP.judge(r),null);
-    /* ดูทีละช่องต่อ: ถ้าในผืนเดียวมีหลายลาย = ลายประยุกต์ และบอกได้ว่าส่วนไหนคล้ายลายอะไร */
+    /* ดูทีละช่องต่อ: ถ้าในผืนเดียวมีหลายลาย = ลายหมี่ประยุกต์ และบอกได้ว่าส่วนไหนคล้ายลายอะไร */
     try{const reg=await SP.regions(src,{onStep:(k,n)=>{if(cur===target){const e=box.querySelector('.patstep');if(e)e.textContent=`กำลังดูทีละส่วน ${k}/${n}…`}}});if(cur!==target)return;patShow(target,r,SP.judge(r,reg),reg)}
     catch(e){const e2=box.querySelector('.patstep');if(e2)e2.remove()}}
   catch(e){if(cur===target)box.innerHTML='<span class="lbl">ดูลายอัตโนมัติไม่ได้ ('+esc(e.message)+')</span>'}}

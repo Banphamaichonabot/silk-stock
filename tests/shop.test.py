@@ -277,7 +277,7 @@ async def main():
             analyse:async(c)=>({emb:e(0),probs:(c&&c.width===256)?(window.__T=(window.__T||0)+1,window.__T%3?[.8,.1,.1]:[.1,.7,.2]):[1,0,0]}),meta:{labels:['จี่เพชร','กงสาย','นาค']},predict:async()=>({model:[{pattern:'จี่เพชร',p:.85}],emb:window.__Q==='silk'?e(0):e(3)}),
             embToB64:a=>Array.from(a).join(','),b64ToEmb:s=>Float32Array.from(s.split(',').map(Number)),
             ...(window.__Q==='mix'?{regions:async()=>({cols:2,rows:2,cells:[{x:0,y:0,pattern:'จี่เพชร',p:.9},{x:1,y:0,pattern:'จี่เพชร',p:.8},{x:0,y:1,pattern:'กงสาย',p:.85},{x:1,y:1,pattern:'กงสาย',p:.7}],parts:[{pattern:'จี่เพชร',n:2,share:.5,p:.85},{pattern:'กงสาย',n:2,share:.5,p:.78}],mixed:true}),
-              judge:(r,g)=>g&&g.mixed?{pattern:'ลายประยุกต์',applied:true,why:'mixed',p:.85,parts:g.parts}:{pattern:'จี่เพชร',applied:false,why:'sure',p:.85}}:{})}})();"""
+              judge:(r,g)=>g&&g.mixed?{pattern:'ลายหมี่ประยุกต์',applied:true,why:'mixed',p:.85,parts:g.parts}:{pattern:'จี่เพชร',applied:false,why:'sure',p:.85}}:{})}})();"""
         for kind in ('junk','silk','err','mix'):
             m=Mock(); pg=await b.new_page(viewport={'width':1280,'height':900}); errs=[]; pg.set_default_timeout(6000)
             pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -308,10 +308,10 @@ async def main():
                 ok(await pg.evaluate("!document.querySelector('#fdPh canvas.fd-map')&&document.querySelector('#fdSide .fd-legend').hidden"),'กดอีกครั้งซ่อนช่องลาย')
             elif kind=='mix':
                 await pg.wait_for_timeout(900)
-                ok(await pg.evaluate("/ลายประยุกต์/.test(document.querySelector('#fdSide h3').textContent)"),'ผ้าผสมหลายลาย: สรุปเป็นลายประยุกต์')
+                ok(await pg.evaluate("/ลายหมี่ประยุกต์/.test(document.querySelector('#fdSide h3').textContent)"),'ผ้าผสมหลายลาย: สรุปเป็นลายหมี่ประยุกต์')
                 bars=await pg.evaluate("document.querySelector('#fdSide .fd-bars').innerText")
-                ok('จี่เพชร' in bars and 'กงสาย' in bars,'ลายประยุกต์: บอกส่วนที่คล้ายแต่ละลาย',bars[:80])
-                ok(await pg.evaluate("!!document.querySelector('#fdPh canvas.fd-map')"),'ลายประยุกต์: เปิดแผนที่ช่องลายบนรูปให้เอง')
+                ok('จี่เพชร' in bars and 'กงสาย' in bars,'ลายหมี่ประยุกต์: บอกส่วนที่คล้ายแต่ละลาย',bars[:80])
+                ok(await pg.evaluate("!!document.querySelector('#fdPh canvas.fd-map')"),'ลายหมี่ประยุกต์: เปิดแผนที่ช่องลายบนรูปให้เอง')
             else:
                 ok(not nf and await pg.evaluate("!!document.querySelector('#fdSide .fd-bars')"),'โหลดโมเดลขั้นที่ 1 ไม่ได้: ข้ามไปดูลายตามปกติ ไม่ค้าง')
             if kind=='silk':

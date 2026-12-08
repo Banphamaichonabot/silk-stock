@@ -116,10 +116,11 @@
   }
   function knownNames(extra) { return [...((meta && meta.labels) || []), ...(extra || [])]; }
 
-  /* ลายประยุกต์: ผ้าที่คิดลายใหม่หรือผสม 2–3 ลาย โมเดลไม่เคยเห็นจึงทายผิดได้
-   * ถ้าไม่มั่นใจพอ ให้เรียกว่า "ลายประยุกต์" ไว้ก่อน แล้วบอกว่ามีส่วนคล้ายลายไหน */
-  const APPLIED = 'ลายประยุกต์';
-  function isApplied(name) { return nameKey(name || '') === nameKey(APPLIED); }
+  /* ลายหมี่ประยุกต์: ผ้าที่คิดลายใหม่หรือผสม 2–3 ลาย โมเดลไม่เคยเห็นจึงทายผิดได้
+   * ถ้าไม่มั่นใจพอ ให้เรียกว่า "ลายหมี่ประยุกต์" ไว้ก่อน แล้วบอกว่ามีส่วนคล้ายลายไหน */
+  const APPLIED = 'ลายหมี่ประยุกต์';
+  const APPLIED_OLD = ['ลายประยุกต์', 'หมี่ประยุกต์', 'ประยุกต์']; // ชื่อเก่า/ชื่อย่อ นับเป็นลายหมี่ประยุกต์
+  function isApplied(name) { const k = nameKey(name || ''); return k === nameKey(APPLIED) || APPLIED_OLD.some(x => nameKey(x) === k); }
   function judge(r, reg) {
     const res = r.result || r.model || [], top = res[0] || { pattern: APPLIED, p: 0 }, second = res[1] || { p: 0 }, nb = r.nearest;
     const parts = reg && reg.parts ? reg.parts : res.filter(x => x.p >= 0.1).slice(0, 3).map(x => ({ pattern: x.pattern, p: x.p }));
