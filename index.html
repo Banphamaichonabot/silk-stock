@@ -2,6 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Anuphan:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@600;700&display=swap" rel="stylesheet">
+
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>คลังผ้า บ้านผ้าไหมชนบท</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -480,8 +482,9 @@ dialog::backdrop{background:#0008}
 </section>
 
 <section id="t-pat" class="sec hide">
-  <h2 style="font-size:24px">รายชื่อลายของร้าน</h2>
-  <p class="note">ลายในรายการนี้จะขึ้นให้เลือกตอนลงผ้า และ AI จะใช้ชื่อลายตามนี้</p>
+  <div class="phead"><div><h2>รายชื่อลาย</h2><p>ลายในรายการนี้ขึ้นให้เลือกตอนลงผ้า และ AI ใช้ชื่อลายตามนี้</p></div></div>
+  <div class="panel">
+  <h3>ลายของร้าน</h3>
   <p id="patSample" class="note hide">ตอนนี้เป็นรายชื่อตัวอย่าง แก้ให้ตรงกับที่ร้านเรียกจริง แล้วระบบจะบันทึกให้</p>
   <div id="pats" class="chips" style="margin:14px 0"></div>
   <form id="patForm" class="row">
@@ -489,6 +492,7 @@ dialog::backdrop{background:#0008}
     <button class="pri" type="submit">เพิ่มลาย</button>
   </form>
   <div id="patSt" class="status"></div>
+  </div>
   <div class="pattest">
     <h3>ทายลายจากรูป</h3>
     <p class="note">เลือกรูปผ้า ระบบจะบอกว่าน่าจะเป็นลายอะไร ยิ่งบันทึกผ้าพร้อมชื่อลายมาก ระบบยิ่งจำได้แม่นขึ้น</p>
@@ -517,8 +521,7 @@ dialog::backdrop{background:#0008}
 </section>
 
 <section id="t-promo" class="sec hide">
-  <div class="prohead"><h2 style="font-size:24px;margin:0">โปรโมชั่น</h2><button type="button" class="pri" id="prNew">+ สร้างโปรโมชั่น</button></div>
-  <p class="note">ลดราคาสินค้าชิ้นเดียวหรือหลายชิ้นพร้อมกัน เป็น % เป็นบาท หรือตั้งราคาใหม่ กำหนดวันเวลาเริ่มและจบ หรือให้ลดตลอดก็ได้ หน้าเว็บจะแสดงราคาเดิม % ที่ลด และราคาหลังลดให้เอง</p>
+  <div class="phead"><div><h2>โปรโมชั่น</h2><p>ลดราคาสินค้าชิ้นเดียวหรือหลายชิ้นพร้อมกัน เป็น % เป็นบาท หรือตั้งราคาใหม่ กำหนดวันเวลาเริ่มและจบ หรือให้ลดตลอดก็ได้ หน้าเว็บจะแสดงราคาเดิม % ที่ลด และราคาหลังลดให้เอง</p></div><button type="button" class="pri" id="prNew">+ สร้างโปรโมชั่น</button></div>
   <div id="prList" class="prlist"></div>
   <div id="prEd" class="ed prfrm hide">
     <h3 id="prEdH" style="margin:0 0 14px">สร้างโปรโมชั่น</h3>
@@ -536,7 +539,7 @@ dialog::backdrop{background:#0008}
   </div>
 </section>
 <section id="t-web" class="sec hide">
-  <div class="prohead"><h2 style="font-size:24px;margin:0">หน้าร้านออนไลน์</h2><button type="button" id="wReload">รีเฟรช</button></div>
+  <div class="phead"><div><h2>หน้าร้าน</h2><p>ออเดอร์จากเว็บ รีวิวลูกค้า สถิติคนเข้าชม และตั้งค่าการชำระเงิน</p></div><button type="button" id="wReload">รีเฟรช</button></div>
   <div class="seg2" id="wSeg"><button type="button" data-w="ord" aria-selected="true">ออเดอร์</button><button type="button" data-w="rev" aria-selected="false">รีวิว</button><button type="button" data-w="st" aria-selected="false">สถิติ</button><button type="button" data-w="cfg" aria-selected="false">ตั้งค่าชำระเงิน</button></div>
   <div id="w-ord"></div>
   <div id="w-rev" class="hide"></div>
@@ -556,7 +559,7 @@ dialog::backdrop{background:#0008}
   </div>
 </section>
 <section id="t-tag" class="sec hide">
-  <h2 style="font-size:24px">พิมพ์ป้าย</h2>
+  <div class="phead"><div><h2>พิมพ์ป้าย</h2><p>พิมพ์ป้ายรหัสและราคาติดผ้า ด้วยเครื่องพิมพ์ Paperang P1</p></div></div>
   <div class="seg2" role="tablist" aria-label="แบบป้าย">
     <button type="button" data-ppkind="code" aria-selected="true">รหัส + ราคา</button>
     <button type="button" data-ppkind="price" aria-selected="false">ราคาอย่างเดียว</button>
@@ -763,7 +766,7 @@ header h1 .t2{font:500 14px/1.3 "Noto Sans Thai",sans-serif;color:var(--mut)}
 /* ===== ตัวอักษรและความโค้งตามแนวทาง Apple (HIG) =====
    ตัวอักษร: IBM Plex Sans Thai ทั้งหมด (ถ้าโหลดไม่ได้ใช้ SF Pro + Thonburi ของเครื่องแทน)
    ความโค้ง: การ์ด 18 / หน้าต่าง 16 / ปุ่ม-ช่องกรอก 12 หรือแคปซูล / ของที่ซ้อนในการ์ด = โค้งนอก - ระยะห่าง */
-:root{--sys:"IBM Plex Sans Thai",-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Thonburi","Sukhumvit Set",system-ui,"Noto Sans Thai",sans-serif;
+:root{--sys:"Thai UI",-apple-system,BlinkMacSystemFont,"Inter","Anuphan","Segoe UI",system-ui,sans-serif;
   --r-card:18px;--r-modal:16px;--r-field:12px}
 body,button,input,select,textarea,h1,h2,h3,.drop b,.c .t b,.camtop b,header h1 .t2,.dlh span,.tg-h,.tg-l{font-family:var(--sys)}
 body{line-height:1.5}
@@ -2104,7 +2107,7 @@ function prRender(){const byId=new Map(items.map(x=>[x.id,x]));
     return `<div class="prc"><div class="top"><h3>${esc(p.name)}</h3><span class="chip ${cls}">${st}</span></div>
     <div class="meta">${prDesc(p)} · ${(p.items||[]).length} ชิ้น · ${fmtDT(p.starts_at)} ถึง ${p.ends_at?fmtDT(p.ends_at):'ไม่มีวันจบ'}</div>
     <div class="ths">${its.slice(0,6).map(it=>`<img src="${esc(IMG(it.img_path))}" alt="${esc(it.code)}" loading="lazy">`).join('')}${its.length>6?`<span class="meta">+${its.length-6}</span>`:''}</div>
-    <div class="acts"><button type="button" data-pe="${p.id}">แก้ไข</button><button type="button" data-pt2="${p.id}">${p.active?'หยุดโปรนี้':'เปิดใช้อีกครั้ง'}</button><button type="button" data-pd="${p.id}">ลบ</button></div></div>`}).join(''):'<p class="note">ยังไม่มีโปรโมชั่น กด "สร้างโปรโมชั่น" เพื่อเริ่ม</p>'}
+    <div class="acts"><button type="button" data-pe="${p.id}">แก้ไข</button><button type="button" data-pt2="${p.id}">${p.active?'หยุดโปรนี้':'เปิดใช้อีกครั้ง'}</button><button type="button" data-pd="${p.id}">ลบ</button></div></div>`}).join(''):'<div class="emptycard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1l8 8a1.4 1.4 0 0 1 0 2l-7.1 7.1a1.4 1.4 0 0 1-2 0z"/><circle cx="8.3" cy="8.3" r="1.6"/></svg><b>ยังไม่มีโปรโมชั่น</b><span>กด "สร้างโปรโมชั่น" เพื่อลดราคาผืนที่เลือก หน้าเว็บจะขึ้นราคาเดิมขีดฆ่าให้เอง</span></div>'}
 function prInit(){if(!items.length)load();prLoad();prRender()}
 function prOpen(p){const now=new Date();prE={id:p?p.id:0,mode:p?p.mode:'pct',over:new Map(),sel:new Set((p?p.items:[]).map(x=>x.id))};
   if(p)for(const x of p.items||[])prE.over.set(x.id,x.price);
@@ -2763,6 +2766,26 @@ setTimeout(()=>{if(!pin)return;api('orders').then(r=>{orders=r.orders||[];wBadge
 /* มือถือ: รูปใหญ่เป็น 2 คอลัมน์ ไม่ใช่การ์ดเต็มจอ */
 @media(max-width:600px){.cards:not(.sm){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .cards:not(.sm) .c .b{padding:10px 11px 12px}.cards:not(.sm) .c .nm,.cards:not(.sm) .c .t b{font-size:15px}.cards:not(.sm) .c select{font-size:13px;padding:7px 8px}}
+</style>
+<style>
+/* ===== ตัวอักษรและหัวข้อ (รอบ 12/2569) ===== */
+@font-face{font-family:"Thai UI";font-weight:300;font-display:swap;src:local("Sukhumvit Set Light"),local("SukhumvitSet-Light");unicode-range:U+0E00-0E7F}@font-face{font-family:"Thai UI";font-weight:400;font-display:swap;src:local("Sukhumvit Set Text"),local("SukhumvitSet-Text");unicode-range:U+0E00-0E7F}@font-face{font-family:"Thai UI";font-weight:500;font-display:swap;src:local("Sukhumvit Set Medium"),local("SukhumvitSet-Medium");unicode-range:U+0E00-0E7F}@font-face{font-family:"Thai UI";font-weight:600;font-display:swap;src:local("Sukhumvit Set SemiBold"),local("SukhumvitSet-SemiBold");unicode-range:U+0E00-0E7F}@font-face{font-family:"Thai UI";font-weight:700;font-display:swap;src:local("Sukhumvit Set Bold"),local("SukhumvitSet-Bold");unicode-range:U+0E00-0E7F}
+body{font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 18px}
+.phead h2{font-size:32px;font-weight:700;letter-spacing:-.022em;line-height:1.15;margin:0;color:var(--ink)}
+.phead p{margin:6px 0 0;font-size:15px;line-height:1.55;color:var(--mut);max-width:62ch}
+.phead .pri,.phead button{min-height:42px;padding:0 18px;flex:none}
+@media(max-width:600px){.phead h2{font-size:26px}.phead{margin:2px 0 14px}}
+.panel,.pattest{background:var(--card,#fff);border-radius:var(--r-card,22px);box-shadow:var(--sh);padding:20px 22px;margin-top:14px;border-top:0}
+.panel h3,.pattest h3{font-size:18px;font-weight:650;letter-spacing:-.01em;margin:0 0 4px}
+.panel > .note,.pattest > .note{font-size:14px;line-height:1.55}
+.panel #pats{margin:12px 0 14px}
+.pqbar{padding:10px 0 2px;border-top:1px solid var(--line,#eee);margin-top:12px}
+.pqall{padding:6px 12px;border-radius:999px;background:var(--bg,#f4f4f6)}.pqall input{width:18px;height:18px;margin:0}
+.emptycard{display:grid;justify-items:center;gap:6px;text-align:center;padding:34px 20px;background:var(--card,#fff);border-radius:var(--r-card,22px);box-shadow:var(--sh)}
+.emptycard svg{width:40px;height:40px;fill:none;stroke:var(--red2,#9b2335);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}
+.emptycard b{font-size:17px}.emptycard span{font-size:14px;color:var(--mut);max-width:44ch}
+#wSeg,#t-tag > .seg2{margin-bottom:16px}
 </style>
 </body>
 </html>
