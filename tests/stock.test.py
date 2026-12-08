@@ -111,7 +111,7 @@ async def main():
     # 4 ออเดอร์
     try:
         m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'web')
-        t=await pg.evaluate("document.querySelector('.ordf').innerText"); ok('ต้องจัดการ 2' in t and 'รอโอน/ยกเลิก 1' in t,'หมวดออเดอร์นับถูก',t)
+        t=await pg.evaluate("[...document.querySelectorAll('.ordf button')].map(b=>b.dataset.of+'='+b.querySelector('b').textContent).join(',')"); ok('todo=2' in t and 'other=1' in t,'หมวดออเดอร์นับถูก',t)
         ok(await pg.evaluate("!!document.querySelector('[data-o=W2] img[data-zoom]')"),'แสดงสลิปให้ตรวจ')
         await pg.click('[data-o=W2] [data-oa=copy]'); await pg.wait_for_timeout(400)
         clip=await pg.evaluate("navigator.clipboard.readText()"); ok('สมหญิง ใจดี' in clip and '0812345678' in clip and '40180' in clip and 'A-002' in clip and '2050' in clip,'คัดลอกไป VRich ครบ ชื่อ เบอร์ ที่อยู่ รายการ ยอด',clip)
