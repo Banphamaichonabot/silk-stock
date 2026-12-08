@@ -521,17 +521,17 @@ dialog::backdrop{background:#0008}
 </section>
 
 <section id="t-promo" class="sec hide">
-  <div class="phead"><div><h2>โปรโมชั่น</h2><p>ลดราคาสินค้าชิ้นเดียวหรือหลายชิ้นพร้อมกัน เป็น % เป็นบาท หรือตั้งราคาใหม่ กำหนดวันเวลาเริ่มและจบ หรือให้ลดตลอดก็ได้ หน้าเว็บจะแสดงราคาเดิม % ที่ลด และราคาหลังลดให้เอง</p></div><button type="button" class="pri" id="prNew">+ สร้างโปรโมชั่น</button></div>
+  <div class="phead"><div><h2>โปรโมชั่น</h2><p>ลดราคาผืนที่เลือกเป็น % เป็นบาท หรือตั้งราคาใหม่ หน้าเว็บจะขึ้นราคาเดิมขีดฆ่าให้เอง</p></div><button type="button" class="pri" id="prNew">+ สร้างโปรโมชั่น</button></div>
   <div id="prList" class="prlist"></div>
   <div id="prEd" class="ed prfrm hide">
     <h3 id="prEdH" style="margin:0 0 14px">สร้างโปรโมชั่น</h3>
-    <label class="f"><span>ชื่อโปรโมชั่น (ลูกค้าเห็นบนเว็บ)</span><input id="prName" placeholder="เช่น ลดรับปีใหม่" maxlength="60"></label>
-    <div class="f"><span>ลดแบบไหน</span><div class="seg2" id="prMode"><button type="button" data-pm="pct" aria-selected="true">ลดเป็น %</button><button type="button" data-pm="off" aria-selected="false">ลดเป็นบาท</button><button type="button" data-pm="price" aria-selected="false">ตั้งราคาใหม่</button></div>
+    <label class="f pr-name"><span>ชื่อโปรโมชั่น (ลูกค้าเห็นบนเว็บ)</span><input id="prName" placeholder="เช่น ลดรับปีใหม่" maxlength="60"></label>
+    <div class="f pr-mode"><span>ลดแบบไหน</span><div class="seg2" id="prMode"><button type="button" data-pm="pct" aria-selected="true">ลดเป็น %</button><button type="button" data-pm="off" aria-selected="false">ลดเป็นบาท</button><button type="button" data-pm="price" aria-selected="false">ตั้งราคาใหม่</button></div>
       <div class="prval"><input id="prVal" inputmode="numeric" placeholder="20"><b id="prUnit">%</b></div><div id="prQuick" class="chips"></div></div>
-    <div class="f"><span>ช่วงเวลา</span><div class="seg2" id="prTime"><button type="button" data-pt="ever" aria-selected="true">ลดตลอด (ไม่มีวันจบ)</button><button type="button" data-pt="range" aria-selected="false">กำหนดวันเวลา</button></div>
+    <div class="f pr-time"><span>ช่วงเวลา</span><div class="seg2" id="prTime"><button type="button" data-pt="ever" aria-selected="true">ลดตลอด (ไม่มีวันจบ)</button><button type="button" data-pt="range" aria-selected="false">กำหนดวันเวลา</button></div>
       <div class="grid2 prdt"><label class="f"><span>เริ่ม</span><input type="datetime-local" id="prStart"></label><label class="f" id="prEndW"><span>สิ้นสุด</span><input type="datetime-local" id="prEnd"></label></div>
       <div id="prDur" class="chips"></div></div>
-    <div class="f"><span>เลือกสินค้า <small id="prSelN" class="mut"></small></span>
+    <div class="f pr-items"><span>เลือกสินค้า <small id="prSelN" class="mut"></small></span>
       <div class="prbar"><input id="prQ" placeholder="ค้นหารหัส ลาย หรือหมวด"><button type="button" id="prAll">เลือกทั้งหมดที่แสดง</button><button type="button" id="prNone">ล้าง</button></div>
       <div id="prItems" class="pritems"></div></div>
     <div id="prErr" class="err" role="alert"></div>
@@ -2790,6 +2790,22 @@ body{font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
 .emptycard svg{width:40px;height:40px;fill:none;stroke:var(--red2,#9b2335);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}
 .emptycard b{font-size:17px}.emptycard span{font-size:14px;color:var(--mut);max-width:44ch}
 #wSeg,#t-tag > .seg2{margin-bottom:16px}
+</style>
+<style>
+/* ===== ฟอร์มโปรโมชั่น: ซ้ายตั้งค่า ขวาเลือกสินค้า ===== */
+#prEd.prfrm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"h h" "name items" "mode items" "time items" "err err" "foot foot";gap:18px 28px;align-items:start;padding:24px 26px}
+#prEd #prEdH{grid-area:h;font-size:22px;font-weight:650;letter-spacing:-.01em;margin:0!important}
+#prEd .pr-name{grid-area:name}#prEd .pr-mode{grid-area:mode}#prEd .pr-time{grid-area:time}#prEd .pr-items{grid-area:items;align-self:stretch;display:flex;flex-direction:column}#prEd #prErr{grid-area:err}#prEd .prfoot{grid-area:foot}
+#prEd .f{margin:0;gap:8px}#prEd .f > span{font-size:14px;font-weight:600;color:var(--ink)}
+#prEd .seg2{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+#prEd .prval{display:flex;align-items:center;gap:10px;margin-top:10px}#prEd .prval input{width:120px;font-size:22px;font-weight:600;text-align:center}#prEd .prval b{font-size:18px}
+#prEd #prQuick,#prEd #prDur{margin-top:10px;gap:6px}#prEd #prQuick button,#prEd #prDur button{min-height:34px;padding:0 14px;font-size:14px}
+#prEd .prdt{margin-top:10px;gap:10px}
+#prEd .prbar{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}#prEd .prbar #prQ{flex:1;min-width:0}#prEd .prbar button{flex:none;min-height:42px;padding:0 14px;font-size:14px;white-space:nowrap}
+#prEd .pritems{flex:1;align-content:start;min-height:320px;max-height:62vh;margin-top:10px;border-radius:16px;background:var(--bg,#f4f4f6);padding:6px}
+#prEd .prfoot{display:flex;gap:10px;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--line,#eee)}#prEd .prfoot .pri{min-width:200px}
+@media(max-width:760px){#prEd.prfrm{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "name" "mode" "time" "items" "err" "foot";padding:18px 16px;gap:16px}
+  #prEd .pritems{max-height:50vh;min-height:220px}#prEd .prfoot .pri{flex:1;min-width:0}#prEd .prbar{flex-wrap:wrap}#prEd .prbar #prQ{flex-basis:100%}}
 </style>
 </body>
 </html>
