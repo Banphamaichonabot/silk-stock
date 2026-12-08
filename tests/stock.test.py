@@ -86,16 +86,24 @@ async def main():
         m=Mock(); pg,errs,dl=await page(b,m); LOG=[]
         async def lh(route):
             bb=json.loads(route.request.post_data or '{}'); LOG.append(bb)
-            d={"log":[{"t":"2026-12-08T15:51:00Z","a":"add","dev":"iPhone · Safari","p":[1500]},{"t":"2026-12-08T16:10:00Z","a":"edit","dev":"Windows · Chrome","f":["price"],"p":[1500,1290]}],"created_at":"2026-12-08T15:51:00Z"} if bb.get('action')=='get' else {"ok":True}
+            d={"log":[{"t":"2026-12-08T15:51:00Z","a":"add","dev":"iPhone · Safari","p":[1500]},{"t":"2026-12-08T16:10:00Z","a":"edit","dev":"Windows · Chrome","f":["price"],"p":[1500,1290]}],"created_at":"2026-12-08T15:51:00Z"} if bb.get('action')=='get' else {"costs":{"A-003":1000}} if bb.get('action')=='costs' else {"ok":True}
             await route.fulfill(status=200,content_type='application/json',body=json.dumps(d))
         await pg.route('**/functions/v1/silk-log',lh); await tab(pg,'stock')
-        await pg.click('[data-card="A-003"] [data-open]'); await pg.wait_for_timeout(500); await pg.click('[data-edit]'); await pg.wait_for_timeout(900)
+        await pg.wait_for_timeout(800); cs=await pg.inner_text('#costSum')
+        ok('฿1,000' in cs and '฿500' in cs,'สรุปต้นทุน: ทุนในผ้า + กำไรถ้าขายหมด',cs)
+        await pg.click('[data-card="A-003"] [data-open]'); await pg.wait_for_timeout(500)
+        dt=await pg.inner_text('dialog[open]') if await pg.query_selector('dialog[open]') else ''
+        ok('ต้นทุน' in dt and 'กำไร ฿500 (33%)' in dt,'หน้ารายละเอียด: ต้นทุน + กำไร',dt[:300])
+        await pg.click('[data-edit]'); await pg.wait_for_timeout(900)
+        ok(await pg.input_value('#cost')=='1000','ฟอร์มแก้ไขมีต้นทุนเดิม')
+        await pg.fill('#cost','1300'); ch=await pg.inner_text('#costHint'); ok('กำไร ฿200 (13%)' in ch,'คำนวณกำไรสด',ch)
         txt=await pg.inner_text('#itemLog')
         ok('ลงเมื่อ' in txt and 'iPhone · Safari' in txt and '฿1,500 → ฿1,290' in txt,'ประวัติผืน: วันที่ลง เครื่อง และราคาเก่า→ใหม่',txt)
         ok(any(x.get('action')=='get' and x.get('id')=='A-003' for x in LOG),'โหลดประวัติจาก silk-log',LOG)
         await pg.fill('#price','1200'); await pg.click('#save'); await pg.wait_for_timeout(2500)
         ev=[x for x in LOG if x.get('action')=='add']
         ok(ev and ev[-1]['ev']['a']=='edit' and 'price' in ev[-1]['ev'].get('f',[]) and ev[-1]['ev']['p']==[1500,1200],'แก้ราคาแล้วกดเสร็จ: บันทึกช่องที่แก้ + ราคาเก่า→ใหม่',ev[-1] if ev else LOG)
+        cc=[x for x in LOG if x.get('action')=='cost']; ok(cc and cc[-1]['cost']==1300 and cc[-1]['id']=='A-003','บันทึกต้นทุนใหม่ไป silk-log',cc)
         await tab(pg,'stock'); await pg.select_option('select[data-stid="A-003"]','reserved'); await pg.wait_for_timeout(600)
         ev=[x for x in LOG if x.get('action')=='add']
         ok(ev and ev[-1]['ev']['a']=='status' and ev[-1]['ev']['to']=='reserved' and ev[-1]['ev'].get('dev'),'เปลี่ยนสถานะแล้วบันทึกประวัติพร้อมเครื่อง',ev)

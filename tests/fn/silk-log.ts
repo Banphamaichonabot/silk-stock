@@ -28,9 +28,24 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return out({ error: "method" }, 405);
   if (!pinOk(req.headers.get("x-shop-pin"))) return out({ error: "pin" }, 401);
   let b: any = {}; try { b = await req.json(); } catch { return out({ error: "bad json" }, 400); }
+  // ต้นทุนของทุกผืน (เห็นเฉพาะหน้าคลัง)
+  if (b.action === "costs") {
+    const { data } = await sb.from("items").select("id,cost").not("cost", "is", null).limit(5000);
+    const m: Record<string, number> = {}; for (const r of data ?? []) m[r.id] = r.cost;
+    return out({ costs: m });
+  }
   const id = cleanId(b.id); if (!id) return out({ error: "id" }, 400);
   const { data: it } = await sb.from("items").select("created_at,updated_at,log").eq("id", id).maybeSingle();
   if (!it) return out({ error: "notfound" }, 404);
+  if (b.action === "cost") {
+    const v = b.cost === null || b.cost === "" ? null : Math.max(0, Math.min(10_000_000, Math.round(Number(b.cost) || 0)));
+    const prev = (await sb.from("items").select("cost").eq("id", id).maybeSingle()).data?.cost ?? null;
+    if (prev === v) return out({ ok: true, cost: v });
+    const l = Array.isArray(it.log) ? it.log : []; l.push({ t: new Date().toISOString(), a: "cost", c: [prev, v], dev: txt(b.dev, 80) || "ไม่ทราบ" });
+    const { error } = await sb.from("items").update({ cost: v, log: l.slice(-60) }).eq("id", id);
+    if (error) return out({ error: "db" }, 500);
+    return out({ ok: true, cost: v });
+  }
   if (b.action === "get") return out({ log: it.log ?? [], created_at: it.created_at, updated_at: it.updated_at });
   if (b.action === "add") {
     const ev = clean(b.ev); if (!ev) return out({ error: "ev" }, 400);

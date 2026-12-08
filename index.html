@@ -339,6 +339,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
         <div id="dupBox" class="dupbox fwide hide" role="alert"></div>
         <div class="f"><label for="price" id="priceLbl" style="font-size:14px;font-weight:600">ราคา (บาท ต่อ 1 ผืน)</label><input id="price" inputmode="numeric" placeholder="2500"><div id="pchips" class="chips pchips"></div>
           <div class="qtyrow"><span>จำนวน</span><div id="qtySeg" class="seg" role="group" aria-label="จำนวนผืน"><button type="button" data-qty="1" aria-pressed="true">1 ผืน</button><button type="button" data-qty="2" aria-pressed="false">2 ผืน</button></div><input type="hidden" id="qty" value="1"></div></div>
+        <div class="f"><label for="cost" style="font-size:14px;font-weight:600">ต้นทุน (บาท) <small style="font-weight:400;color:#86868b">เห็นเฉพาะร้าน ไม่ขึ้นหน้าร้าน</small></label><input id="cost" inputmode="numeric" placeholder="ไม่บังคับ เช่น 1800" autocomplete="off"><small id="costHint" class="fnote"></small></div>
         <div class="f"><label for="category" style="font-size:14px;font-weight:600">หมวดสินค้า</label><div class="catseg" id="catSeg" role="group" aria-label="หมวดสินค้า"></div><select id="category" class="hide"></select><div id="catAi" class="patai catai"></div></div>
         <div class="f catonly" id="subWrap"><span id="subLbl">ชนิด</span><div id="subSeg" class="chips"></div><input type="hidden" id="subtype"></div>
         <div class="f fwide"><span>สีผ้า <small id="colHint" class="colhint"></small></span><input type="hidden" id="color_main"><div id="colSw" class="sw" role="radiogroup" aria-label="สีผ้า"></div></div>
@@ -465,6 +466,7 @@ dialog::backdrop{background:#0008}
     <button type="button" id="sellBtn" class="selbtn sellbtn" title="ถ่ายป้ายหรือพิมพ์รหัส เพื่อเปลี่ยนเป็นขายแล้ว"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg> ปิดการขาย</button>
   </div>
   <details id="codeRange" class="crange hide"><summary></summary><div class="crb"></div></details>
+  <div id="costSum" class="costsum hide"></div>
   <div id="cards" class="cards"></div>
   <div id="stEmpty" class="empty hide">ยังไม่มีผ้าในคลัง</div>
   <div id="selBar" class="selbar hide" role="toolbar" aria-label="เลือกหลายรายการ">
@@ -1391,7 +1393,7 @@ const DYE=['ไม่ระบุ','สีธรรมชาติ','สีเ�
 const SUITS=['ตัดชุด','ออกงาน','งานแต่ง','ใส่ทำงาน','ของฝาก'];
 const DEF_SIZE='กว้าง 1 ม. ยาว 1.8 ม.';
 const ST={ready:'พร้อมขาย',reserved:'จองแล้ว',sold:'ขายแล้ว'};
-const FIELDS=['code','price','category','subtype','color_main','pattern','size','detail','silk','tech','dye','origin','flaw','post','chat'];
+const FIELDS=['code','price','cost','category','subtype','color_main','pattern','size','detail','silk','tech','dye','origin','flaw','post','chat'];
 let pin='',AI=false,items=[],patterns=null,queue=[],cur=null,stF='all',suitSel=new Set();
 try{pin=localStorage.getItem('silkPin')||''}catch(e){}
 
@@ -1422,7 +1424,16 @@ function logAuto(action,data,j){const dev=DEV();let id,ev;
   else if(action==='status'){id=data.id;ev={a:'status',to:data.status}}
   else if(action==='sell'){id=data.id;ev={a:'sell',n:data.n,price:data.price}}
   else if(action==='unsell'){const sl=sales.find(x=>x.id===data.sale)||{};id=sl.item_id;ev={a:'unsell',n:sl.n||1}}
+  if(action==='save'&&id&&data.item&&'cost' in data.item){const c=data.item.cost==null?null:Number(data.item.cost),old=items.find(x=>x.id===(data.oldId||id));
+    if(!old||(old.cost??null)!==c){logPost({action:'cost',id,cost:c,dev});if(old)old.cost=c;COSTS[id]=c}}
   if(!id||!ev)return;ev.dev=dev;logPost({action:'add',id,ev})}
+/* ต้นทุน: เห็นเฉพาะหน้าคลัง โหลดแยกจาก silk-log แล้วผูกกับรายการผ้า */
+let COSTS={};
+async function costLoad(){try{const j=await logPost({action:'costs'});COSTS=j.costs||{};for(const it of items)it.cost=COSTS[it.id]??null;if(typeof renderStock==='function')renderStock()}catch(_){}}
+const baht=n=>'฿'+Math.round(Number(n)||0).toLocaleString();
+function margin(price,cost){if(cost==null||cost===''||!price)return null;const g=price-cost;return {g,pct:Math.round(g/price*100)}}
+function costHint(){const el=$('#costHint');if(!el)return;const p=Number(String($('#price').value).replace(/[^\d.]/g,''))||0,c=String($('#cost').value).replace(/[^\d]/g,'');const m=margin(p,c===''?null:Number(c));
+  el.textContent=m?(m.g>=0?`กำไร ${baht(m.g)} (${m.pct}%)`:`ขาดทุน ${baht(-m.g)}`):'';el.className='fnote'+(m&&m.g<0?' bad':'')}
 
 const IP={chev:'<path d="M9 6l6 6-6 6"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',ok:'<path d="M6 12.5l4 4 8-9"/>'};
@@ -1430,12 +1441,12 @@ const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IP[n]}</svg
 const opts=(el,arr)=>{el.innerHTML=arr.map(v=>`<option>${esc(v)}</option>`).join('')};
 const CATS=['ผ้าไหม','เสื้อผ้า','กระเป๋า','ของที่ระลึก'];opts($('#category'),CATS);
 /* ช่องกรอกแต่ละหมวด */
-const CATF={'ผ้าไหม':{size:'ขนาด (ปกติ 1 × 1.8 ม. แก้เฉพาะผืนที่ไม่ปกติ)',ph:'กว้าง 1 ม. ยาว 1.8 ม.',pat:'ชื่อลาย',sub:[]},
+const CATF={'ผ้าไหม':{size:'ขนาด (ปกติ 1 × 1.8 ม. แก้เฉพาะผืนที่ไม่ปกติ)',ph:'กว้าง 1 ม. ยาว 1.8 ม.',pat:'ชื่อลาย',sub:['สายฝน','น้ำไหล','รวมดาว','ผ้าหน้านาง'],subLbl:'ประเภทผ้า (ไม่บังคับ แสดงเป็นหมวดย่อยในหน้าร้าน)'},
   'เสื้อผ้า':{size:'ไซซ์ / สัดส่วน',ph:'เช่น M อก 38 นิ้ว ยาว 26 นิ้ว',chips:['S','M','L','XL','2XL','3XL','ฟรีไซซ์'],pat:'ลายผ้า (ไม่บังคับ)',sub:['เสื้อ','กางเกง','ชุด','กระโปรง','อื่นๆ'],det:'เช่น แขนสั้น คอจีน มีซับใน'},
   'กระเป๋า':{size:'ขนาด',ph:'กว้าง 25 × สูง 18 × ลึก 8 ซม.',pat:'ลายผ้า (ไม่บังคับ)',sub:['สะพายข้าง','ถือ','คลัตช์','เป้','กระเป๋าสตางค์','อื่นๆ'],det:'เช่น ซิปบน ช่องใน 2 ช่อง สายยาวปรับได้'},
   'ของที่ระลึก':{size:'ขนาด (ไม่บังคับ)',ph:'เช่น ยาว 8 ซม.',pat:'ลายผ้า (ไม่บังคับ)',sub:['ดอกไม้','พวงกุญแจ','เข็มกลัด','กิ๊บ/ที่คาดผม','ของตกแต่ง','อื่นๆ'],det:'เช่น ดอกกุหลาบ 3 ดอก พร้อมห่อของขวัญ'}};
 function catDraw(){const v=$('#category').value,F=CATF[v]||CATF['ผ้าไหม'];$('#catSeg').innerHTML=CATS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===v}">${c}</button>`).join('');const fab=v==='ผ้าไหม';
-  document.querySelectorAll('.fabonly').forEach(e=>e.classList.toggle('hide',!fab));document.querySelectorAll('.catonly').forEach(e=>e.classList.toggle('hide',fab));
+  document.querySelectorAll('.fabonly').forEach(e=>e.classList.toggle('hide',!fab));document.querySelectorAll('.catonly').forEach(e=>e.classList.toggle('hide',fab));$('#subWrap').classList.toggle('hide',!F.sub.length);$('#subLbl').textContent=F.subLbl||'ชนิด';
   $('#sizeLbl').textContent=F.size;$('#size').placeholder=F.ph;$('#patLbl').textContent=F.pat;$('#detail').placeholder=F.det||'';
   const sz=$('#size');if(!fab&&sz.value===DEF_SIZE)sz.value='';if(fab&&!sz.value)sz.value=DEF_SIZE;
   const sc=$('#sizeChips');sc.classList.toggle('hide',!F.chips);sc.innerHTML=(F.chips||[]).map(x=>`<button type="button" data-sz="${x}" aria-pressed="${sz.value.split(/\s+/)[0]===x}">${x}</button>`).join('');
@@ -2040,9 +2051,10 @@ $('#strip').onclick=e=>{const m=e.target.closest('[data-m]');if(m){mergeQ(queue.
 
 /* editor */
 function setQty(n){n=Math.max(1,Number(n)||1);$('#qty').value=n;for(const b of document.querySelectorAll('#qtySeg [data-qty]'))b.setAttribute('aria-pressed',String(+b.dataset.qty===n))}
-function setForm(d){{const m={'':'ผ้าไหม','ผ้าผืน':'ผ้าไหม','ผ้ามัดหมี่':'ผ้าไหม','แอคเซสซอรี่':'ของที่ระลึก'};if((d.code||d.tech||d.category)&&(d.category||'') in m)d={...d,category:m[d.category||'']}}setQty(d.qty||1);setTimeout(()=>{renderSw();catDraw()},0);for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
+$('#cost').addEventListener('input',costHint);$('#price').addEventListener('input',costHint);
+function setForm(d){{const m={'':'ผ้าไหม','ผ้าผืน':'ผ้าไหม','ผ้ามัดหมี่':'ผ้าไหม','แอคเซสซอรี่':'ของที่ระลึก'};if((d.code||d.tech||d.category)&&(d.category||'') in m)d={...d,category:m[d.category||'']}}setQty(d.qty||1);setTimeout(()=>{renderSw();catDraw()},0);for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}costHint();
   suitSel=new Set(d.suits||[]);renderSuits()}
-function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.code=d.code.toUpperCase();d.qty=Math.max(1,Number($('#qty').value)||1);d.color_sub=cur&&cur.it&&cur.it.color_sub||'';d.suits=[...suitSel];return d}
+function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.cost=String(d.cost).replace(/[^\d]/g,'');d.cost=d.cost===''?null:Number(d.cost);d.code=d.code.toUpperCase();d.qty=Math.max(1,Number($('#qty').value)||1);d.color_sub=cur&&cur.it&&cur.it.color_sub||'';d.suits=[...suitSel];return d}
 function openEditor(){$('#dupBox').classList.add('hide');markField('code',0);markField('price',0);$('#codeWarn').classList.add('hide');const ed=!!(cur&&cur.edit);$('#save').textContent=ed?'เสร็จสิ้น':'บันทึก แล้วไปผืนถัดไป';$('#skip').textContent=ed?'ยกเลิก':'ข้ามผืนนี้';$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');if(!ed)$('#itemLog').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
 const STICKY=['category','pattern','silk','tech','dye','size','origin'];
 let last=null,doneCount=0,saving=[],keep=true;
@@ -2101,7 +2113,7 @@ function thTime(t){const d=new Date(t);if(isNaN(d))return '';return d.toLocaleSt
 function agoTxt(t){const d=(Date.now()-new Date(t))/864e5;return d<1?'วันนี้':d<2?'เมื่อวาน':Math.floor(d)+' วันก่อน'}
 function logLine(e){const b=n=>'฿'+Number(n||0).toLocaleString();
   const w=e.a==='add'?'ลงผ้า'+(e.p?' ราคา '+b(e.p[0]):''):e.a==='edit'?'แก้ไข'+(e.f?' '+e.f.map(k=>LOG_F[k]||k).join(', '):'')+(e.p?` (${b(e.p[0])} → ${b(e.p[1])})`:'')+(e.img?(e.f?' และ':'')+' เปลี่ยนรูป':'')+(e.from?' เปลี่ยนรหัสจาก '+e.from:'')
-    :e.a==='status'?'เปลี่ยนเป็น '+(LOG_ST[e.to]||e.to):e.a==='sell'?`ขาย ${e.n} ผืน ${b(e.price)}`:e.a==='unsell'?`คืนสินค้า ${e.n} ผืน`:e.a;
+    :e.a==='status'?'เปลี่ยนเป็น '+(LOG_ST[e.to]||e.to):e.a==='sell'?`ขาย ${e.n} ผืน ${b(e.price)}`:e.a==='unsell'?`คืนสินค้า ${e.n} ผืน`:e.a==='cost'?'ต้นทุน '+(e.c&&e.c[0]!=null?b(e.c[0])+' → ':'')+(e.c&&e.c[1]!=null?b(e.c[1]):'ลบออก'):e.a;
   return `<li><b>${esc(w)}</b><span>${esc(thTime(e.t))}${e.dev?' · '+esc(e.dev):''}</span></li>`}
 async function showLog(it){const box=$('#itemLog');if(!box)return;box.classList.remove('hide');
   const head=c=>`<div class="ilog-h"><b>ประวัติผืนนี้</b><span>ลงเมื่อ ${esc(thTime(c))} (${agoTxt(c)})</span></div>`;
@@ -2234,13 +2246,17 @@ window.addEventListener('beforeunload',e=>{if(saving.length){e.preventDefault();
 let loading=false;
 let sales=[];
 async function load(){if(loading||!pin)return;loading=true;
-  try{const r=await api('list');items=r.items||[];sales=r.sales||[];prLoad();patMemLoad();if(Array.isArray(r.patterns))patterns=r.patterns;if(Array.isArray(r.glyphs))setSharedGlyphs(r.glyphs);if(Array.isArray(r.colors))setSharedColors(r.colors);renderStock();renderPats()}
+  try{const r=await api('list');items=r.items||[];sales=r.sales||[];costLoad();prLoad();patMemLoad();if(Array.isArray(r.patterns))patterns=r.patterns;if(Array.isArray(r.glyphs))setSharedGlyphs(r.glyphs);if(Array.isArray(r.colors))setSharedColors(r.colors);renderStock();renderPats()}
   catch(e){if(e.code!=='pin')banner('โหลดคลังผ้าไม่สำเร็จ ตรวจอินเทอร์เน็ต')}finally{loading=false}}
 function renderStock(){setTimeout(promoCards,0);const q=$('#q').value.trim().toLowerCase();
   const cnt={all:items.length,ready:0,reserved:0,sold:0};for(const it of items)cnt[it.status]=(cnt[it.status]||0)+1;
   const byId=new Map(items.map(x=>[x.id,x])),part=sales.filter(sl=>{const it=byId.get(sl.item_id);return it&&it.status!=='sold'});cnt.sold+=part.length;
   $('#stF').innerHTML=[['all','ทั้งหมด'],...Object.entries(ST)].map(([k,v])=>`<button aria-pressed="${stF===k}" data-f="${k}">${v} ${cnt[k]||0}</button>`).join('');
   $('#sCount').textContent=cnt.ready||'';renderRange();
+  /* สรุปต้นทุน (เห็นเฉพาะร้าน): ทุนที่จมอยู่ในผ้าที่ยังไม่ขาย และกำไรจากที่ขายแล้ว (นับเฉพาะผืนที่ใส่ต้นทุน) */
+  {const cs=$('#costSum'),inv=items.filter(it=>it.status!=='sold'&&it.cost!=null),sold=sales.filter(sl=>{const it=byId.get(sl.item_id);return it&&it.cost!=null});
+    if(!inv.length&&!sold.length)cs.classList.add('hide');else{cs.classList.remove('hide');const tc=inv.reduce((a,it)=>a+it.cost*(it.qty||1),0),tv=inv.reduce((a,it)=>a+(promoPrice(it)||it.price||0)*(it.qty||1),0),gp=sold.reduce((a,sl)=>a+(sl.price-byId.get(sl.item_id).cost)*(sl.n||1),0);
+      cs.innerHTML=`<div><small>ทุนในผ้าที่ยังไม่ขาย (${inv.length} รายการที่ใส่ต้นทุน)</small><b>${baht(tc)}</b></div><div><small>ถ้าขายหมดตามราคาตั้ง ได้กำไร</small><b>${baht(tv-tc)}</b></div><div><small>กำไรจากที่ขายแล้ว (${sold.length} รายการ)</small><b>${baht(gp)}</b></div>`}}
   const list=lastList=items.filter(it=>(stF==='all'||it.status===stF)&&(!q||[it.code,it.pattern,it.color_main,it.color_sub].join(' ').toLowerCase().includes(q)));
   $('#stEmpty').classList.toggle('hide',list.length>0);$('#stEmpty').textContent=items.length?'ไม่พบผ้าที่ค้นหา':'ยังไม่มีผ้าในคลัง ไปที่แท็บ "ลงผ้าใหม่" เพื่อเริ่ม';
   $('#cards').innerHTML=list.map(it=>`<article class="c${sel.has(it.id)?' sel':''}" data-st="${esc(it.status)}" data-card="${esc(it.id)}">
@@ -2552,7 +2568,7 @@ function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบ�
   $('#dlBody').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="dlh">${esc(it.code)}<span>${fmt(it.price)}${(it.qty||1)>1?` ต่อผืน, ชุด ${it.qty} ผืน`:''}</span></h2><button class="dlx" data-x aria-label="ปิด" title="ปิด">${ic('close')}</button></div>
   <div class="gal">${[pic,...(it.extra_paths||[]).map(IMG)].filter(Boolean).map(u=>`<img src="${esc(u)}" alt="">`).join('')}</div>${(it.extra_paths||[]).length?`<p class="note" style="margin:4px 0 0">เลื่อนซ้าย-ขวาดูรูปทั้งหมด ${(it.extra_paths||[]).length+1} รูป</p>`:''}
   <div class="row shareall" style="margin-top:8px"><button class="pri" data-shareall>${ic('copy')} <span>${navigator.canShare&&matchMedia('(pointer:coarse)').matches?'ส่งรูปทั้งหมดให้ลูกค้า':'คัดลอกรูปทั้งหมด'} (${[pic,...(it.extra_paths||[])].filter(Boolean).length} รูป)</span></button><button data-dl>${ic('down')} ดาวน์โหลดรูปขาย</button></div><p class="note" id="shSt" style="margin:4px 0 0"></p>
-  <dl>${row('สถานะ',ST[it.status])}${row('จำนวน',(it.qty||1)+' ผืน')}${row('หมวด',it.category||'ผ้าไหม')}${row('ชนิด',it.subtype)}${row('ลาย',it.pattern)}${row('รายละเอียด',it.detail)}${row('สี',[it.color_main,it.color_sub].filter(Boolean).join(' / '))}${row('ชนิดไหม',it.silk)}${row('เทคนิค',it.tech)}${row('สีย้อม',it.dye)}${row('ขนาด',it.size)}${row('เหมาะกับ',(it.suits||[]).join(', '))}${row('ที่มา',it.origin)}${row('ตำหนิ',it.flaw)}</dl>
+  <dl>${row('สถานะ',ST[it.status])}${row('จำนวน',(it.qty||1)+' ผืน')}${it.cost!=null?row('ต้นทุน',baht(it.cost)+((m=>m?` · กำไร ${baht(m.g)} (${m.pct}%)`:'')(margin(promoPrice(it)||it.price,it.cost)))):''}${row('หมวด',it.category||'ผ้าไหม')}${row('ชนิด',it.subtype)}${row('ลาย',it.pattern)}${row('รายละเอียด',it.detail)}${row('สี',[it.color_main,it.color_sub].filter(Boolean).join(' / '))}${row('ชนิดไหม',it.silk)}${row('เทคนิค',it.tech)}${row('สีย้อม',it.dye)}${row('ขนาด',it.size)}${row('เหมาะกับ',(it.suits||[]).join(', '))}${row('ที่มา',it.origin)}${row('ตำหนิ',it.flaw)}</dl>
   ${it.post?`<b>ข้อความโพสต์</b><pre>${esc(it.post)}</pre><button data-copy="post">${ic('copy')} คัดลอกข้อความโพสต์</button>`:''}
   ${it.chat?`<p><b>คำตอบแชท</b></p><pre>${esc(it.chat)}</pre><button data-copy="chat">${ic('copy')} คัดลอกคำตอบแชท</button>`:''}
   <div class="row" style="margin-top:16px"><button class="pri" data-edit>${ic('edit')} แก้ไข</button><button data-del>${ic('trash')} ลบผืนนี้</button></div><div class="status" id="dlSt"></div>`;
@@ -3022,5 +3038,7 @@ body{font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
 .ilog ul{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}.ilog li{padding:7px 0;border-top:1px solid rgba(0,0,0,.06);display:flex;flex-direction:column;gap:2px}
 .ilog li b{font-weight:600}.ilog li span{color:#6e6e73;font-size:12px}.ilog .linkbtn{margin-top:8px;background:none;border:0;padding:0;color:#0071e3;font-size:12px;cursor:pointer}
 </style>
+<style>.fnote{display:block;margin-top:6px;font-size:13px;color:#1a7f37;min-height:1em}.fnote.bad{color:#c62828}</style>
+<style>.costsum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.costsum div{flex:1 1 150px;background:var(--card,#f5f5f7);border-radius:14px;padding:10px 14px}.costsum small{display:block;color:#6e6e73;font-size:12px}.costsum b{font-size:18px;font-weight:650}</style>
 </body>
 </html>
