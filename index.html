@@ -347,7 +347,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
         <div class="f"><label for="size" id="sizeLbl" style="font-size:14px;font-weight:600">ขนาด (ปกติ 1 × 1.8 ม. แก้เฉพาะผืนที่ไม่ปกติ)</label><input id="size" placeholder="กว้าง 1 ม. ยาว 1.8 ม."><div id="sizeChips" class="chips hide"></div></div>
         <label class="f catonly" id="detWrap"><span>รายละเอียด</span><input id="detail" placeholder=""></label>
         <label class="f fabonly"><span>ชนิดเส้นไหม</span><select id="silk"></select></label>
-        <label class="f fabonly"><span>เทคนิค</span><select id="tech"></select></label>
+        <label class="f fabonly"><span>เทคนิคการทอ <b style="color:#c62828">*</b></span><select id="tech"></select></label>
         <label class="f fabonly"><span>สีย้อม</span><select id="dye"></select></label>
         <label class="f"><span>ที่มา / ช่างทอ</span><input id="origin" placeholder="ไม่บังคับ"></label>
       </div>
@@ -459,7 +459,7 @@ dialog::backdrop{background:#0008}
 </style>
 <section id="t-stock" class="sec hide">
   <div class="tools">
-    <input id="q" type="search" placeholder="ค้นหารหัส ลาย หรือสี">
+    <input id="q" type="search" placeholder="ค้นหาอะไรก็ได้ เช่น แดง 3ตะกอ ไหมจุล สีธรรมชาติ ไม่เกิน3000">
     <div id="stF" class="chips"></div>
     <div class="views" role="group" aria-label="มุมมอง"><button type="button" data-v="lg" aria-label="รูปใหญ่" title="รูปใหญ่"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg></button><button type="button" data-v="sm" aria-label="ไอคอนเล็ก" title="ไอคอนเล็ก"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2" width="4.4" height="4.4" rx="1"/><rect x="7.8" y="2" width="4.4" height="4.4" rx="1"/><rect x="13.6" y="2" width="4.4" height="4.4" rx="1"/><rect x="2" y="7.8" width="4.4" height="4.4" rx="1"/><rect x="7.8" y="7.8" width="4.4" height="4.4" rx="1"/><rect x="13.6" y="7.8" width="4.4" height="4.4" rx="1"/><rect x="2" y="13.6" width="4.4" height="4.4" rx="1"/><rect x="7.8" y="13.6" width="4.4" height="4.4" rx="1"/><rect x="13.6" y="13.6" width="4.4" height="4.4" rx="1"/></svg></button></div>
     <button type="button" id="selBtn" class="selbtn" aria-pressed="false" title="เลือกหลายรายการเพื่อดาวน์โหลดรูป"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> เลือก</button>
@@ -1459,6 +1459,7 @@ $('#subSeg').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;cons
 $('#sizeChips').onclick=e=>{const b=e.target.closest('[data-sz]');if(!b)return;const sz=$('#size'),rest=sz.value.replace(/^(S|M|L|XL|2XL|3XL|ฟรีไซซ์)\b\s*/,'');sz.value=(b.dataset.sz+' '+rest).trim();catDraw()};
 const isFabric=c=>!c||c==='ผ้าไหม'||c==='ผ้ามัดหมี่'||c==='ผ้าผืน';
 opts($('#silk'),SILK);opts($('#tech'),TECH);opts($('#dye'),DYE);
+/* ลงผ้าใหม่ต้องเลือกเทคนิคการทอ: ช่องเริ่มว่าง (ไม่เลือก = บันทึกไม่ได้) */$('#tech').insertBefore(new Option('— เลือกเทคนิคการทอ —',''),$('#tech').firstChild);$('#tech').addEventListener('change',()=>markField('tech',false));
 const fmt=n=>Number(n)>0?'฿'+Number(n).toLocaleString('th-TH'):'—';
 const pats=()=>patterns||DEF_PAT;
 const banner=(t,ms)=>{const b=$('#banner');b.textContent=t;b.classList.toggle('hide',!t);if(ms)setTimeout(()=>{if(b.textContent===t)banner('')},ms)};
@@ -1478,6 +1479,31 @@ function rgb2lab(r,g,b){const f=c=>{c/=255;return c>.04045?Math.pow((c+.055)/1.0
   let x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(R*.0193+G*.1192+B*.9505)/1.08883;const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
   x=h(x);y=h(y);z=h(z);return [116*y-16,500*(x-y),200*(y-z)]}
 const PAL=COLORS.map(([n,h])=>({n,h,lab:rgb2lab(parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16))}));
+/* ค้นหาในคลัง: ค้นได้ทุกช่อง (รหัส ลาย สี ชนิดไหม เทคนิค สีย้อม ขนาด ที่มา ตำหนิ ข้อความโพสต์ ฯลฯ) พิมพ์ติดกันหรือเว้นวรรคก็ได้
+   คำที่ลูกค้าชอบถาม: 2/3 ตะกอ ไหมจุล ไหมบ้าน สีธรรมชาติ สีเคมี ชุด ลดราคา ตำหนิ และราคา (ไม่เกิน3000, 2000-3000, >2500)
+   ค้นสี: แสดงสีนั้นก่อน แล้วแยกส่วน "สีใกล้เคียง" เรียงจากใกล้สุด (วัดระยะสีแบบ Lab) */
+const C_ALIAS={'ม่วง':'ม่วงอ่อน','เลือดหมู':'แดงเข้ม','ครั่ง':'แดงเข้ม','แดงครั่ง':'แดงเข้ม','บานเย็น':'ชมพูเข้ม','ครีม':'ขาว','งาช้าง':'ขาว','กรมท่า':'กรม','โอรส':'ส้มอ่อน','มะปราง':'ส้มอ่อน','พีช':'ส้มอ่อน','คราม':'น้ำเงิน','เทา':'เทาอ่อน','เทาเข้ม':'ดำ','ขี้ม้า':'เขียวตอง','เขียวขี้ม้า':'เขียวตอง','มะกอก':'เขียวตอง','เขียวมะกอก':'เขียวตอง','กะปิ':'ม่วงกะปิ','เหลืองทอง':'ทอง','โอลด์โรส':'โอล์ดโรสอ่อน','โอล์ดโรส':'โอล์ดโรสอ่อน','ชมพูโอรส':'โอล์ดโรสอ่อน','มิ้นท์':'เขียวมิ้นท์','มิ้น':'เขียวมิ้นท์','ทะเล':'ฟ้าน้ำทะเล','น้ำตาลเข้ม':'ชา','ม่วงพลัม':'ม่วงแดง','พลัม':'ม่วงแดง','ไวน์':'แดงเข้ม'};
+const S_SYN={'สองตะกอ':'2ตะกอ','สามตะกอ':'3ตะกอ','ธรรมชาติ':'ธรรมชาติ','เคมี':'สีเคมี'};
+const S_FLAGS={'ชุด':it=>(it.qty||1)>1,'ลดราคา':it=>!!promoPrice(it),'โปร':it=>!!promoPrice(it),'ตำหนิ':it=>!!String(it.flaw||'').trim(),'มีตำหนิ':it=>!!String(it.flaw||'').trim()};
+const sNorm=t=>String(t||'').toLowerCase().replace(/\s+/g,'').replace(/^สี(?=.)/,'');
+const palOf=name=>{name=sNorm(name);if(!name)return null;if(C_ALIAS[name])name=C_ALIAS[name];let p=PAL.find(x=>x.n===name);if(p)return p;let best=null;for(const x of PAL)if(name.includes(x.n)&&(!best||x.n.length>best.n.length))best=x;return best};
+const isColorWord=t=>!!C_ALIAS[t]||PAL.some(x=>x.n===t);
+function sDict(){const w=new Set(['ไหมจุล','ไหมบ้าน','ไหมไทย','ไหมน้อย','ไหมพันธุ์','ไหมแท้','สีธรรมชาติ','สีเคมี','ธรรมชาติ','เคมี','2ตะกอ','3ตะกอ','สองตะกอ','สามตะกอ','มัดหมี่','ขิด','ยกดอก','ผ้าไหม','เสื้อผ้า','กระเป๋า','ของที่ระลึก','สายฝน','น้ำไหล','รวมดาว','หน้านาง','ผ้าหน้านาง',...Object.keys(S_FLAGS),...Object.keys(C_ALIAS),...PAL.map(x=>x.n)]);
+  for(const it of items){if(it.pattern)w.add(sNorm(it.pattern).replace(/^ลาย/,''));if(it.subtype)w.add(sNorm(it.subtype))}return [...w].filter(x=>x.length>=2).sort((a,b)=>b.length-a.length)}
+/* ตัดคำแบบยาวสุดก่อน: "ไหมจุล3ตะกอแดง" → ไหมจุล / 3ตะกอ / แดง */
+function sTokens(q){const D=sDict(),out=[];q=String(q).toLowerCase().replace(/(\d)\s+(?=ตะกอ)/g,'$1').replace(/(ไม่เกิน|ต่ำกว่า|มากกว่า|เกิน|[<>]=?)\s+(?=\d)/g,'$1');for(let raw of q.split(/\s+/).filter(Boolean)){
+    const pm=raw.match(/^(?:ไม่เกิน|ต่ำกว่า|<=?)(\d+)$/)||raw.match(/^(?:มากกว่า|เกิน|>=?)(\d+)$/)||raw.match(/^(\d+)-(\d+)$/);
+    if(pm){out.push({price:raw.match(/^(\d+)-(\d+)$/)?[+pm[1],+pm[2]]:/^(ไม่เกิน|ต่ำกว่า|<)/.test(raw)?[0,+pm[1]]:[+pm[1],1e9]});continue}
+    let i=0,buf='';while(i<raw.length){const w=D.find(x=>raw.startsWith(x,i));if(w){if(buf){out.push({t:buf});buf=''}out.push({t:w});i+=w.length}else buf+=raw[i++]}if(buf)out.push({t:buf})}
+  return out.map(o=>{if(o.price)return o;let t=o.t.replace(/^สี(?=.)/,'');if(t==='สี')return null;if(S_SYN[t])t=S_SYN[t];if(S_FLAGS[t])return {flag:S_FLAGS[t]};const pal=isColorWord(t)?palOf(t):null;return pal?{color:t,pal}:{t:sNorm(t)}}).filter(Boolean)}
+function sHay(it){return sNorm([it.code,it.pattern,it.category,it.subtype,it.detail,it.color_main,it.color_sub,it.size,it.silk,it.tech,it.dye,it.origin,it.flaw,(it.suits||[]).join(' '),it.post,it.chat].join(' '))}
+function searchItems(q,pool){const T=sTokens(q),cols=T.filter(x=>x.color),rest=T.filter(x=>!x.color);
+  const base=pool.filter(it=>{const h=sHay(it),pr=promoPrice(it)||it.price||0;return rest.every(x=>x.price?pr>=x.price[0]&&pr<=x.price[1]:x.flag?x.flag(it):h.includes(x.t)||(/^\d+$/.test(x.t)&&pr===+x.t))});
+  if(!cols.length)return {exact:base,near:[],cols:[]};
+  const fam=(it,c)=>[it.color_main,it.color_sub].some(n=>{n=sNorm(n);return n&&(n===c.color||n.startsWith(c.color)||n===c.pal.n||n.startsWith(c.pal.n)||(C_ALIAS[c.color]&&n.includes(c.color)))});
+  const exact=base.filter(it=>cols.every(c=>fam(it,c)));
+  const near=base.filter(it=>!exact.includes(it)).map(it=>{const p=palOf(it.color_main),p2=palOf(it.color_sub);const d=Math.max(...cols.map(c=>Math.min(p?dE(p.lab,c.pal.lab):1e9,p2?dE(p2.lab,c.pal.lab)+6:1e9)));return {it,d}}).filter(x=>x.d<58).sort((a,b)=>a.d-b.d).map(x=>x.it);
+  return {exact,near,cols}}
 const dE=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 /* สีผ้า = สีพื้น ไม่ใช่สีลาย
    1) ย่อรูปแค่พอเห็นลายชัด ไม่ให้สีลายกับสีพื้นผสมกันจนเพี้ยน
@@ -2214,6 +2240,7 @@ function smClear(){smOrigUrl=null;smCanvas=null;smReset();$('#smTag').classList.
 $('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
   if(patCheck(false)){st.innerHTML='<span class="err">ตรวจชื่อลายก่อน: เลือกชื่อที่ถูก หรือกด "เป็นลายใหม่"</span>';$('#pattern').focus();return}
   const d=getForm();if(!d.code||!d.price){st.innerHTML='<span class="err">ต้องมีรหัสและราคาก่อนบันทึก</span>';($('#code').value?$('#price'):$('#code')).focus();return}
+  if(isFabric(d.category)&&!cur.edit&&(!d.tech||d.tech==='ไม่ระบุ')){st.innerHTML='<span class="err">ต้องเลือกเทคนิคการทอก่อนบันทึก (ไม่แน่ใจเลือก "อื่นๆ")</span>';markField('tech',1);$('#tech').focus();$('#tech').scrollIntoView({block:'center',behavior:'smooth'});return}
   const t=takenCodes();if(cur.edit)t.delete(cur.edit);
   if(t.has(d.code)){if(items.some(x=>x.id===d.code)&&cur.q){dupShow(d.code);$('#dupBox').scrollIntoView({block:'center',behavior:'smooth'});st.textContent='';return}st.innerHTML='<span class="err">รหัส '+esc(d.code)+' ซ้ำกับผืนที่กำลังบันทึก ตรวจป้ายอีกครั้ง</span>';$('#code').select();return}
   const job={d,q:cur.q||null,edit:cur.edit||null,replace:!!cur.replace,newRaw:cur.newRaw||null,newTag:cur.newTag||null,newComb:cur.newComb||null,it:cur.it||null,ex:cur.ex.slice(),keep:cur.keep.slice(),patEmb:cur.patEmb||null,smooth:cur.smooth||null};
@@ -2257,9 +2284,13 @@ function renderStock(){setTimeout(promoCards,0);const q=$('#q').value.trim().toL
   {const cs=$('#costSum'),inv=items.filter(it=>it.status!=='sold'&&it.cost!=null),sold=sales.filter(sl=>{const it=byId.get(sl.item_id);return it&&it.cost!=null});
     if(!inv.length&&!sold.length)cs.classList.add('hide');else{cs.classList.remove('hide');const tc=inv.reduce((a,it)=>a+it.cost*(it.qty||1),0),tv=inv.reduce((a,it)=>a+(promoPrice(it)||it.price||0)*(it.qty||1),0),gp=sold.reduce((a,sl)=>a+(sl.price-byId.get(sl.item_id).cost)*(sl.n||1),0);
       cs.innerHTML=`<div><small>ทุนในผ้าที่ยังไม่ขาย (${inv.length} รายการที่ใส่ต้นทุน)</small><b>${baht(tc)}</b></div><div><small>ถ้าขายหมดตามราคาตั้ง ได้กำไร</small><b>${baht(tv-tc)}</b></div><div><small>กำไรจากที่ขายแล้ว (${sold.length} รายการ)</small><b>${baht(gp)}</b></div>`}}
-  const list=lastList=items.filter(it=>(stF==='all'||it.status===stF)&&(!q||[it.code,it.pattern,it.color_main,it.color_sub].join(' ').toLowerCase().includes(q)));
+  const pool=items.filter(it=>stF==='all'||it.status===stF),sr=q?searchItems(q,pool):{exact:pool,near:[],cols:[]};
+  const list=lastList=[...sr.exact,...sr.near];
   $('#stEmpty').classList.toggle('hide',list.length>0);$('#stEmpty').textContent=items.length?'ไม่พบผ้าที่ค้นหา':'ยังไม่มีผ้าในคลัง ไปที่แท็บ "ลงผ้าใหม่" เพื่อเริ่ม';
-  $('#cards').innerHTML=list.map(it=>`<article class="c${sel.has(it.id)?' sel':''}" data-st="${esc(it.status)}" data-card="${esc(it.id)}">
+  const cName=sr.cols.map(c=>'สี'+c.color).join(' + '),dot=sr.cols.map(c=>`<i style="background:${c.pal.h}"></i>`).join('');
+  const secH=(t,n)=>`<div class="secth">${dot}<b>${esc(t)}</b><span>${n} รายการ</span></div>`;
+  const head0=sr.cols.length?(sr.exact.length?secH(cName,sr.exact.length):`<div class="secth">${dot}<b>ไม่มี${esc(cName)}ตรง ๆ</b><span>ดูสีใกล้เคียงด้านล่าง</span></div>`):'';
+  $('#cards').innerHTML=head0+list.map((it,i)=>(i===sr.exact.length&&sr.near.length?secH('สีใกล้เคียงกับ'+cName,sr.near.length):'')+`<article class="c${sel.has(it.id)?' sel':''}" data-st="${esc(it.status)}" data-card="${esc(it.id)}">
     <div class="ph"${bgOf[it.id]?` style="background-color:${bgOf[it.id]}"`:''}><span class="ck">${ic('ok')}</span>${(it.extra_paths||[]).length?`<span class="badge">${(it.extra_paths||[]).length+1} รูป</span>`:''}<img loading="lazy" crossorigin="anonymous" data-bg="${esc(it.id)}" src="${esc(IMG(it.sale_path||it.img_path))}" alt="ผ้า ${esc(it.code)}"></div>
     <div class="b"><span class="st">${esc(ST[it.status]||'')}</span>${it.web_hold?`<span class="wh">${webHoldTxt(it)}</span>`:''}<b class="nm">${esc(it.code)}</b>
     <div class="d">${esc(it.pattern||'ยังไม่ได้ใส่ลาย')}${it.color_main||it.color_sub?`<br><span class="cl">${esc([it.color_main,it.color_sub].filter(Boolean).join(' กับ '))}</span>`:''}</div>
@@ -3040,5 +3071,6 @@ body{font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
 </style>
 <style>.fnote{display:block;margin-top:6px;font-size:13px;color:#1a7f37;min-height:1em}.fnote.bad{color:#c62828}</style>
 <style>.costsum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.costsum div{flex:1 1 150px;background:var(--card,#f5f5f7);border-radius:14px;padding:10px 14px}.costsum small{display:block;color:#6e6e73;font-size:12px}.costsum b{font-size:18px;font-weight:650}</style>
+<style>.secth{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:6px 2px 0;font-size:15px}.secth b{font-weight:650}.secth span{color:#86868b;font-size:13px}.secth i{width:14px;height:14px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}</style>
 </body>
 </html>

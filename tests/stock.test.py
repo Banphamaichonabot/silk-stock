@@ -110,6 +110,47 @@ async def main():
         ok(not errs,'ประวัติผืน: ไม่มี error',errs)
         await pg.context.close()
     except Exception as e: ok(False,'ประวัติผืน',repr(e))
+    # ค้นหาได้ทุกช่อง + สีใกล้เคียง
+    try:
+        RICH=[{"id":"C-1","code":"C-1","price":2500,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"ลายจี่เพชร","color_main":"แดง","silk":"ไหมจุล","tech":"มัดหมี่ 3 ตะกอ","dye":"สีเคมี","created_at":"2026-12-01"},
+              {"id":"C-2","code":"C-2","price":3200,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"ลายนาค","color_main":"แดงเข้ม","silk":"ไหมบ้าน","tech":"มัดหมี่ 2 ตะกอ","dye":"สีธรรมชาติ","created_at":"2026-12-02"},
+              {"id":"C-3","code":"C-3","price":1800,"qty":2,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"ลายกงสาย","color_main":"ชมพูเข้ม","silk":"ไหมจุล","tech":"มัดหมี่ 3 ตะกอ","dye":"สีเคมี","created_at":"2026-12-03"},
+              {"id":"C-4","code":"C-4","price":2900,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"ลายใบไม้","color_main":"ฟ้า","silk":"ไหมจุล","tech":"มัดหมี่ 3 ตะกอ","dye":"สีเคมี","created_at":"2026-12-04"}]
+        class M2(Mock):
+            async def h(s,route):
+                b2=json.loads(route.request.post_data or '{}')
+                if b2.get('action')=='list': return await route.fulfill(status=200,content_type='application/json',body=json.dumps({"items":RICH,"sales":[],"patterns":[]}))
+                return await Mock.h(s,route)
+        m=M2(); pg,errs,dl=await page(b,m); await tab(pg,'stock')
+        async def S(q):
+            await pg.fill('#q',q); await pg.wait_for_timeout(250)
+            return await pg.evaluate("[...document.querySelectorAll('#cards [data-card]')].map(e=>e.dataset.card)")
+        ok(await S('3ตะกอ')==['C-1','C-3','C-4'] or sorted(await S('3ตะกอ'))==['C-1','C-3','C-4'],'ค้น 3ตะกอ',await S('3ตะกอ'))
+        ok(await S('สามตะกอ')==await S('3 ตะกอ'),'สามตะกอ = 3 ตะกอ')
+        ok(await S('ไหมบ้าน')==['C-2'],'ค้นไหมบ้าน',await S('ไหมบ้าน'))
+        ok(await S('สีธรรมชาติ')==['C-2'],'ค้นสีธรรมชาติ',await S('สีธรรมชาติ'))
+        ok(sorted(await S('ไหมจุล3ตะกอ'))==['C-1','C-3','C-4'],'พิมพ์ติดกัน ไหมจุล3ตะกอ',await S('ไหมจุล3ตะกอ'))
+        ok(await S('ไม่เกิน2000')==['C-3'],'ค้นราคา ไม่เกิน2000',await S('ไม่เกิน2000'))
+        ok(await S('ชุด')==['C-3'],'ค้นชุด (มีหลายผืน)')
+        r=await S('แดง'); hd=await pg.evaluate("[...document.querySelectorAll('#cards .secth b')].map(e=>e.textContent)")
+        ok(r[:2]==['C-1','C-2'] and 'C-3' in r[2:] and 'C-4' not in r,'ค้นแดง: สีแดงก่อน แล้วสีใกล้เคียง (ไม่รวมฟ้า)',r)
+        ok(hd==['สีแดง','สีใกล้เคียงกับสีแดง'],'หัวข้อแยกส่วน สีแดง / สีใกล้เคียง',hd)
+        r=await S('เลือดหมู'); ok(r and r[0]=='C-2','สีเรียกแบบชาวบ้าน เลือดหมู → แดงเข้ม',r)
+        r=await S('แดง3ตะกอ'); ok(r[0]=='C-1' and 'C-2' not in r,'แดง + 3ตะกอ',r)
+        ok(not errs,'ค้นหา: ไม่มี error',errs); await pg.context.close()
+    except Exception as e: ok(False,'ค้นหา',repr(e))
+    # ลงผ้าใหม่ต้องเลือกเทคนิคการทอ
+    try:
+        m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'new')
+        await pg.set_input_files('#files','/home/claude/banphamaichonabot.github.io/apple-touch-icon.png'); await pg.wait_for_timeout(2500)
+        ok(await pg.evaluate("document.querySelector('#tech').options[0].value===''"),'ช่องเทคนิคเริ่มว่าง')
+        await pg.evaluate("document.querySelector('#tech').value=''"); await pg.fill('#code','Z-901'); await pg.fill('#price','2500'); await pg.click('#save'); await pg.wait_for_timeout(500)
+        st=await pg.inner_text('#saveSt'); ok('เทคนิคการทอ' in st,'ไม่เลือกเทคนิค บันทึกไม่ได้',st)
+        ok(not any(c.get('action')=='save' for c in m.calls),'ยังไม่ส่งบันทึก')
+        await pg.select_option('#tech','มัดหมี่ 3 ตะกอ'); await pg.click('#save'); await pg.wait_for_timeout(1500)
+        ok(any(c.get('action')=='save' and c['item'].get('tech')=='มัดหมี่ 3 ตะกอ' for c in m.calls),'เลือกแล้วบันทึกได้',[c.get('action') for c in m.calls])
+        await pg.context.close()
+    except Exception as e: ok(False,'บังคับเทคนิค',repr(e))
     # 3 ปุ่มคัดลอกรูปทั้งหมด
     try:
         m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'stock')
