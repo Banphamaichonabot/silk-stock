@@ -137,6 +137,12 @@ async def main():
         ok(hd==['สีแดง','สีใกล้เคียงกับสีแดง'],'หัวข้อแยกส่วน สีแดง / สีใกล้เคียง',hd)
         r=await S('เลือดหมู'); ok(r and r[0]=='C-2','สีเรียกแบบชาวบ้าน เลือดหมู → แดงเข้ม',r)
         r=await S('แดง3ตะกอ'); ok(r[0]=='C-1' and 'C-2' not in r,'แดง + 3ตะกอ',r)
+        await pg.fill('#q',''); await pg.fill('#sMin','2000'); await pg.fill('#sMax','3000'); await pg.wait_for_timeout(500)
+        r=await pg.evaluate("[...document.querySelectorAll('#cards [data-card]')].map(e=>e.dataset.card)"); ok(sorted(r)==['C-1','C-4'],'ช่วงราคา 2000–3000',r)
+        await pg.fill('#q','3ตะกอ'); await pg.wait_for_timeout(400); r=await pg.evaluate("[...document.querySelectorAll('#cards [data-card]')].map(e=>e.dataset.card)"); ok(sorted(r)==['C-1','C-4'],'ช่วงราคา + คำค้น',r)
+        await pg.screenshot(path='/tmp/nc/stk_desk.png',clip={'x':0,'y':0,'width':1100,'height':420})
+        await pg.click('#sPrClr'); await pg.wait_for_timeout(400); r=await pg.evaluate("document.querySelectorAll('#cards [data-card]').length"); ok(r==3,'ล้างช่วงราคา',r)
+        await pg.set_viewport_size({'width':390,'height':800}); await pg.wait_for_timeout(300); await pg.screenshot(path='/tmp/nc/stk_mob.png',clip={'x':0,'y':0,'width':390,'height':520})
         ok(not errs,'ค้นหา: ไม่มี error',errs); await pg.context.close()
     except Exception as e: ok(False,'ค้นหา',repr(e))
     # ลงผ้าใหม่ต้องเลือกเทคนิคการทอ
