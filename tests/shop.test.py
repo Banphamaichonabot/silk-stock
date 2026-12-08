@@ -408,6 +408,26 @@ async def main():
         await pg.close()
     except Exception as e:
         R['fail'].append('พังกลางคัน # 22-23: '+str(e).split(chr(10))[0][:150])
+    # หมวดย่อยผ้าไหม + ซ่อนหมวดที่ไม่มีของ + ไม่มีตัวกรองพร้อมส่ง
+    try:
+        global ITEMS
+        keep=ITEMS
+        ITEMS=[dict(keep[0],id='S-1',code='S-1',category='ผ้าไหม',tech='มัดหมี่ 3 ตะกอ',subtype='สายฝน'),dict(keep[0],id='S-2',code='S-2',category='ผ้าไหม',tech='มัดหมี่ 3 ตะกอ',subtype=''),dict(keep[0],id='S-3',code='S-3',category='ผ้าไหม',tech='มัดหมี่ 2 ตะกอ',pattern='ลายน้ำไหล',subtype='')]
+        m=Mock(); pg,errs=await page(b,m,1280,900,url=BASE+'#all'); await pg.wait_for_timeout(1500)
+        cats=await pg.evaluate("[...document.querySelectorAll('#catChips button')].map(b=>b.dataset.c)")
+        ok('กระเป๋า' not in cats and 'ผ้าไหม' in cats,'ซ่อนหมวดที่ยังไม่มีของ',cats)
+        ok(await pg.evaluate("!document.querySelector('#chips .chip')"),'ไม่มีตัวกรองพร้อมส่ง')
+        ok(await pg.evaluate("document.querySelector('#subChips').hidden"),'หมวดย่อยซ่อนตอนเลือกทั้งหมด')
+        await pg.click('#catChips [data-c="ผ้าไหม"]'); await pg.wait_for_timeout(400)
+        subs=await pg.evaluate("[...document.querySelectorAll('#subChips button')].map(b=>b.dataset.sub+':'+b.querySelector('.n').textContent)")
+        ok(subs==['all:3','สายฝน:1','น้ำไหล:1','2 ตะกอ:1','3 ตะกอ:2'],'หมวดย่อยผ้าไหม เฉพาะที่มีของ',subs)
+        await pg.click('#subChips [data-sub="3 ตะกอ"]'); await pg.wait_for_timeout(400)
+        n=await pg.evaluate("document.querySelectorAll('#grid .item').length"); ok(n==2,'กรอง 3 ตะกอ ได้ 2 ผืน',n)
+        await pg.click('#subChips [data-sub="สายฝน"]'); await pg.wait_for_timeout(400)
+        ids=await pg.evaluate("[...document.querySelectorAll('#grid .item')].map(a=>a.getAttribute('href'))"); ok(ids==['#p/S-1'],'กรองสายฝน',ids)
+        ok(not errs,'หมวดย่อย: ไม่มี error',errs); await pg.close(); ITEMS=keep
+    except Exception as e:
+        R['fail'].append('หมวดย่อย: '+str(e).split(chr(10))[0][:150])
     try: await pg.close()
     except Exception: pass
     await b.close()
