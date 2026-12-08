@@ -425,6 +425,15 @@ async def main():
         n=await pg.evaluate("document.querySelectorAll('#grid .item').length"); ok(n==2,'กรอง 3 ตะกอ ได้ 2 ผืน',n)
         await pg.click('#subChips [data-sub="สายฝน"]'); await pg.wait_for_timeout(400)
         ids=await pg.evaluate("[...document.querySelectorAll('#grid .item')].map(a=>a.getAttribute('href'))"); ok(ids==['#p/S-1'],'กรองสายฝน',ids)
+        await pg.click('#catChips [data-c="all"]'); await pg.wait_for_timeout(300)
+        ITEMS_P=await pg.evaluate("[...document.querySelectorAll('#grid .item')].length")
+        await pg.fill('#pMax','2999'); await pg.wait_for_timeout(500)
+        prs=await pg.evaluate("window.__SILK_ALL.filter(p=>p.price<=2999).length"); n=await pg.evaluate("document.querySelectorAll('#grid .item').length")
+        ok(n==prs and n<ITEMS_P,'กรองราคาสูงสุด',[n,prs,ITEMS_P])
+        await pg.fill('#pMax',''); await pg.fill('#pMin','99999'); await pg.wait_for_timeout(500)
+        ok('ช่วงราคา' in await pg.inner_text('#grid'),'ไม่มีของในช่วงราคา บอกให้ขยาย')
+        ok(await pg.evaluate("!document.querySelector('#pClr').hidden"),'มีปุ่มล้างช่วงราคา')
+        await pg.click('#pClr'); await pg.wait_for_timeout(500); ok(await pg.evaluate("document.querySelectorAll('#grid .item').length")==ITEMS_P,'ล้างช่วงราคาแล้วกลับมาครบ')
         ok(not errs,'หมวดย่อย: ไม่มี error',errs); await pg.close(); ITEMS=keep
     except Exception as e:
         R['fail'].append('หมวดย่อย: '+str(e).split(chr(10))[0][:150])
