@@ -274,7 +274,7 @@ async def main():
         # 18 ด่านตรวจว่าเป็นผ้าไหมก่อนจำแนก + ปุ่มบังคับจำแนก
         STUB="""window.SilkPattern=(function(){const D=8,e=i=>{const a=new Float32Array(D);a[i]=1;return a};
           return{tag:()=>'t',toImage:async()=>{const c=document.createElement('canvas');c.width=c.height=8;return c},
-            analyse:async()=>({emb:e(0),probs:[1]}),predict:async()=>({model:[{pattern:'จี่เพชร',p:.85}],emb:window.__Q==='silk'?e(0):e(3)}),
+            analyse:async(c)=>({emb:e(0),probs:(c&&c.width===256)?(window.__T=(window.__T||0)+1,window.__T%3?[.8,.1,.1]:[.1,.7,.2]):[1,0,0]}),meta:{labels:['จี่เพชร','กงสาย','นาค']},predict:async()=>({model:[{pattern:'จี่เพชร',p:.85}],emb:window.__Q==='silk'?e(0):e(3)}),
             embToB64:a=>Array.from(a).join(','),b64ToEmb:s=>Float32Array.from(s.split(',').map(Number))}})();"""
         for kind in ('junk','silk','err'):
             m=Mock(); pg=await b.new_page(viewport={'width':1280,'height':900}); errs=[]; pg.set_default_timeout(6000)
@@ -298,6 +298,12 @@ async def main():
             elif kind=='silk':
                 ok(not nf and await pg.evaluate("!!document.querySelector('#fdSide .fd-bars')"),'รูปผ้าไหม: ผ่านขั้นที่ 1 แล้วจำแนกลายทันที')
                 ok(await pg.evaluate("!!document.querySelector('#fdSide .fd-ok')"),'ผลแสดงว่าตรวจแล้วเป็นผ้า')
+                await pg.click('#fdSide .fd-mapbtn'); await pg.wait_for_timeout(1200)
+                ok(await pg.evaluate("!!document.querySelector('#fdPh canvas.fd-map')"),'กดดูช่องลาย: ระบายสีทับบนรูป')
+                leg=await pg.evaluate("document.querySelector('#fdSide .fd-legend').innerText")
+                ok('จี่เพชร' in leg and 'กงสาย' in leg and 'ช่อง' in leg,'มีคำอธิบายสีว่าแต่ละสีเป็นลายไหน กี่ช่อง',leg[:100])
+                await pg.click('#fdSide .fd-mapbtn'); await pg.wait_for_timeout(300)
+                ok(await pg.evaluate("!document.querySelector('#fdPh canvas.fd-map')&&document.querySelector('#fdSide .fd-legend').hidden"),'กดอีกครั้งซ่อนช่องลาย')
             else:
                 ok(not nf and await pg.evaluate("!!document.querySelector('#fdSide .fd-bars')"),'โหลดโมเดลขั้นที่ 1 ไม่ได้: ข้ามไปดูลายตามปกติ ไม่ค้าง')
             if kind=='silk':
