@@ -330,6 +330,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
       <div class="lab">รูปสำหรับขาย (สร้างใหม่ทุกครั้งที่บันทึก)</div>
       <img id="pSale" alt="รูปสำหรับขาย มีรหัสและราคา" class="hide">
       <div id="pSaleNote" class="note">จะได้รูปนี้หลังกดบันทึก</div>
+      <div id="itemLog" class="ilog hide"></div>
     </div>
     <form id="form" autocomplete="off">
       <label class="keep"><input type="checkbox" id="keep" checked> จำลาย ชนิดไหม เทคนิค สีย้อม ขนาด ที่มา และเหมาะกับ จากผืนก่อน</label>
@@ -1394,12 +1395,34 @@ const FIELDS=['code','price','category','subtype','color_main','pattern','size',
 let pin='',AI=false,items=[],patterns=null,queue=[],cur=null,stF='all',suitSel=new Set();
 try{pin=localStorage.getItem('silkPin')||''}catch(e){}
 
+/* เครื่องที่ใช้ลง/แก้ผ้า: ระบบ + เบราว์เซอร์ (+ ชื่อที่ตั้งเอง เช่น "มือถือเอเชีย") เก็บในประวัติของผืน */
+function devAuto(){const u=navigator.userAgent||'';let os=/iPhone/.test(u)?'iPhone':(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS X/.test(u)?'Mac':/Linux/.test(u)?'Linux':'อื่น ๆ';
+  const m=/Android[^;]*;\s*([^;)]+?)(?:\sBuild|\))/.exec(u);if(os==='Android'&&m&&m[1].trim()!=='K')os+=' '+m[1].trim();
+  const br=/EdgA?\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung Internet':/Line\//.test(u)?'LINE':/FBAN|FBAV/.test(u)?'Facebook':/CriOS|Chrome\//.test(u)?'Chrome':/FxiOS|Firefox/.test(u)?'Firefox':/Safari/.test(u)?'Safari':'';
+  return (os+(br?' · '+br:'')).slice(0,50)}
+function devName(){try{return localStorage.getItem('silkDevName')||''}catch(_){return ''}}
+const DEV=()=>{const n=devName();return (n?n+' ('+devAuto()+')':devAuto()).slice(0,80)};
 async function api(action,data={}){
-  const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-shop-pin':pin,apikey:PUBKEY},body:JSON.stringify({action,...data})});
+  const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-shop-pin':pin,apikey:PUBKEY},body:JSON.stringify({action,dev:DEV(),...data})});
   let j={};try{j=await r.json()}catch(e){}
   if(r.status===401&&action!=='config'){showLogin('PIN ไม่ถูกต้อง หรือ PIN ถูกเปลี่ยน');throw {code:'pin'}}
   if(!r.ok)throw {code:j.error||('http'+r.status),message:typeof j.error==='string'?j.error:('http'+r.status),data:j};
+  if(LOG_ACTS.includes(action))try{logAuto(action,data,j)}catch(_){}
   return j}
+/* บันทึกประวัติผืนอัตโนมัติหลังคำสั่งที่เปลี่ยนข้อมูลสำเร็จ (ส่งแยกไป silk-log ไม่ทำให้การบันทึกช้า) */
+const LOG_API=API.replace('silk-api','silk-log'),LOG_ACTS=['save','status','sell','unsell'];
+const LOG_KEYS=['price','qty','category','subtype','detail','color_main','color_sub','pattern','size','silk','tech','dye','origin','flaw','suits','post','chat'];
+function logPost(body){return fetch(LOG_API,{method:'POST',headers:{'content-type':'application/json','x-shop-pin':pin,apikey:PUBKEY},body:JSON.stringify(body)}).then(r=>r.json()).catch(()=>({}))}
+function logAuto(action,data,j){const dev=DEV();let id,ev;
+  if(action==='save'){id=(j.item&&j.item.id)||data.item&&data.item.code;const old=data.oldId?items.find(x=>x.id===data.oldId):null,nw=data.item||{};
+    if(!old){ev={a:'add',p:[Number(nw.price)||0],src:data.src||''}}
+    else{const v=(o,k)=>k==='suits'?JSON.stringify(o[k]||[]):String(o[k]??'');const f=LOG_KEYS.filter(k=>k in nw&&v(old,k)!==v(nw,k));
+      ev={a:'edit',f};if(f.includes('price'))ev.p=[Number(old.price)||0,Number(nw.price)||0];if(data.image||data.sale||data.raw||data.tagimg||(data.extras&&data.extras.length))ev.img=1;if(data.oldId!==id)ev.from=data.oldId;
+      if(!f.length&&!ev.img&&!ev.from)return}}
+  else if(action==='status'){id=data.id;ev={a:'status',to:data.status}}
+  else if(action==='sell'){id=data.id;ev={a:'sell',n:data.n,price:data.price}}
+  else if(action==='unsell'){const sl=sales.find(x=>x.id===data.sale)||{};id=sl.item_id;ev={a:'unsell',n:sl.n||1}}
+  if(!id||!ev)return;ev.dev=dev;logPost({action:'add',id,ev})}
 
 const IP={chev:'<path d="M9 6l6 6-6 6"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',ok:'<path d="M6 12.5l4 4 8-9"/>'};
@@ -2020,7 +2043,7 @@ function setQty(n){n=Math.max(1,Number(n)||1);$('#qty').value=n;for(const b of d
 function setForm(d){{const m={'':'ผ้าไหม','ผ้าผืน':'ผ้าไหม','ผ้ามัดหมี่':'ผ้าไหม','แอคเซสซอรี่':'ของที่ระลึก'};if((d.code||d.tech||d.category)&&(d.category||'') in m)d={...d,category:m[d.category||'']}}setQty(d.qty||1);setTimeout(()=>{renderSw();catDraw()},0);for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
   suitSel=new Set(d.suits||[]);renderSuits()}
 function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.code=d.code.toUpperCase();d.qty=Math.max(1,Number($('#qty').value)||1);d.color_sub=cur&&cur.it&&cur.it.color_sub||'';d.suits=[...suitSel];return d}
-function openEditor(){$('#dupBox').classList.add('hide');markField('code',0);markField('price',0);$('#codeWarn').classList.add('hide');const ed=!!(cur&&cur.edit);$('#save').textContent=ed?'เสร็จสิ้น':'บันทึก แล้วไปผืนถัดไป';$('#skip').textContent=ed?'ยกเลิก':'ข้ามผืนนี้';$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
+function openEditor(){$('#dupBox').classList.add('hide');markField('code',0);markField('price',0);$('#codeWarn').classList.add('hide');const ed=!!(cur&&cur.edit);$('#save').textContent=ed?'เสร็จสิ้น':'บันทึก แล้วไปผืนถัดไป';$('#skip').textContent=ed?'ยกเลิก':'ข้ามผืนนี้';$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');if(!ed)$('#itemLog').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
 const STICKY=['category','pattern','silk','tech','dye','size','origin'];
 let last=null,doneCount=0,saving=[],keep=true;
 try{keep=localStorage.getItem('silkKeep')!=='0'}catch(e){}
@@ -2071,7 +2094,24 @@ async function rtApply(){const it=cur&&cur.it;if(!it)return;const target=cur;$('
 $('#rtMain').onclick=()=>$('#rtMainF').click();$('#rtTag').onclick=()=>$('#rtTagF').click();
 $('#rtMainF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;cur.newRaw=await toJpeg(f,1600);rtApply()};
 $('#rtTagF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;$('#rtNote').textContent='กำลังครอบป้าย…';cur.newTag=await tagBlob(f);rtApply()};
-function openItem(it){smClear();cur={edit:it.id,it,ex:[],keep:[...(it.extra_paths||[])]};rtReset(true);setForm(it);$('#patAi').innerHTML='';patSuggest(cur,IMG(it.img_path));$('#voice').value='';$('#pOrig').src=IMG(it.img_path);
+/* ประวัติของผืน (เฉพาะหน้าคลัง) */
+const LOG_F={price:'ราคา',qty:'จำนวน',category:'ประเภท',subtype:'ชนิด',detail:'รายละเอียด',color_main:'สี',color_sub:'สีรอง',pattern:'ลาย',size:'ขนาด',silk:'ชนิดไหม',tech:'เทคนิค',dye:'สีย้อม',origin:'ที่มา',flaw:'ตำหนิ',suits:'เหมาะกับ',post:'ข้อความโพสต์',chat:'ข้อความแชท'};
+const LOG_ST={ready:'พร้อมขาย',reserved:'จองแล้ว',sold:'ขายแล้ว',hidden:'ซ่อน'};
+function thTime(t){const d=new Date(t);if(isNaN(d))return '';return d.toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})+' น.'}
+function agoTxt(t){const d=(Date.now()-new Date(t))/864e5;return d<1?'วันนี้':d<2?'เมื่อวาน':Math.floor(d)+' วันก่อน'}
+function logLine(e){const b=n=>'฿'+Number(n||0).toLocaleString();
+  const w=e.a==='add'?'ลงผ้า'+(e.p?' ราคา '+b(e.p[0]):''):e.a==='edit'?'แก้ไข'+(e.f?' '+e.f.map(k=>LOG_F[k]||k).join(', '):'')+(e.p?` (${b(e.p[0])} → ${b(e.p[1])})`:'')+(e.img?(e.f?' และ':'')+' เปลี่ยนรูป':'')+(e.from?' เปลี่ยนรหัสจาก '+e.from:'')
+    :e.a==='status'?'เปลี่ยนเป็น '+(LOG_ST[e.to]||e.to):e.a==='sell'?`ขาย ${e.n} ผืน ${b(e.price)}`:e.a==='unsell'?`คืนสินค้า ${e.n} ผืน`:e.a;
+  return `<li><b>${esc(w)}</b><span>${esc(thTime(e.t))}${e.dev?' · '+esc(e.dev):''}</span></li>`}
+async function showLog(it){const box=$('#itemLog');if(!box)return;box.classList.remove('hide');
+  const head=c=>`<div class="ilog-h"><b>ประวัติผืนนี้</b><span>ลงเมื่อ ${esc(thTime(c))} (${agoTxt(c)})</span></div>`;
+  box.innerHTML=head(it.created_at)+'<p class="note">กำลังโหลด…</p>';
+  try{const j=await logPost({action:'get',id:it.id});if(!cur||cur.edit!==it.id)return;const L=(j.log||[]).slice().reverse();
+    box.innerHTML=head(j.created_at||it.created_at)+(L.length?`<ul>${L.map(logLine).join('')}</ul>`:'<p class="note">ผืนนี้ลงก่อนมีระบบบันทึกประวัติ (รู้แค่วันที่ลง)</p>')
+      +`<button type="button" class="linkbtn" id="devNameBtn">เครื่องนี้: ${esc(DEV())} · ตั้งชื่อ</button>`;
+    $('#devNameBtn').onclick=()=>{const n=prompt('ตั้งชื่อเครื่องนี้ (เช่น มือถือเอเชีย, คอมร้าน) เว้นว่าง = ไม่ตั้ง',devName());if(n===null)return;try{localStorage.setItem('silkDevName',n.trim().slice(0,30))}catch(_){}showLog(it)}}
+  catch(e){box.innerHTML=head(it.created_at)+'<p class="note">โหลดประวัติไม่ได้</p>'}}
+function openItem(it){smClear();cur={edit:it.id,it,ex:[],keep:[...(it.extra_paths||[])]};rtReset(true);setForm(it);$('#patAi').innerHTML='';patSuggest(cur,IMG(it.img_path));$('#voice').value='';$('#pOrig').src=IMG(it.img_path);showLog(it);
   const s=$('#pSale');if(it.sale_path){s.src=IMG(it.sale_path);s.classList.remove('hide');$('#pSaleNote').classList.add('hide')}
   const t=$('#tagread');t.className='tagread';t.textContent='กำลังแก้ข้อมูลผ้าที่อยู่ในคลัง';openEditor();renderStrip();renderExtras();show('new')}
 function closeCur(){cur=null;$('#ed').classList.add('hide');const n=queue[0];if(n)openQ(n);else{$('#noCur').classList.remove('hide');renderStrip()}}
@@ -2975,6 +3015,12 @@ body{font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
 @media(hover:hover){.ordf button:hover{transform:scale(1.03);background:var(--card,#fff)}.ordf button.hot:hover{background:linear-gradient(180deg,#fff,#fff5f6)}}
 @media(max-width:760px){.ordf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ordf button{padding:14px}.ordf button b{font-size:26px}#wSeg{max-width:none}#wSeg button{font-size:13.5px;white-space:nowrap;padding:0 4px}
   #t-web .phead{position:relative}#t-web .phead > div{padding-right:92px}#t-web .phead #wReload{position:absolute;right:0;top:2px}}
+</style>
+<style>
+.ilog{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--card,#f5f5f7);font-size:13px}
+.ilog-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}.ilog-h span{color:#6e6e73}
+.ilog ul{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}.ilog li{padding:7px 0;border-top:1px solid rgba(0,0,0,.06);display:flex;flex-direction:column;gap:2px}
+.ilog li b{font-weight:600}.ilog li span{color:#6e6e73;font-size:12px}.ilog .linkbtn{margin-top:8px;background:none;border:0;padding:0;color:#0071e3;font-size:12px;cursor:pointer}
 </style>
 </body>
 </html>
