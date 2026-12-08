@@ -279,30 +279,23 @@ header .wrap{position:relative}header h1{padding-right:120px}
 </style>
 <main class="wrap">
 <section id="t-new" class="sec">
-  <div class="drops">
-    <label class="drop" for="files">
-      <span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg></span>
-      <b>เลือกรูปผ้า (หลายรูปพร้อมกันได้)</b>
-      <span class="note">ให้เห็นป้ายรหัสและราคาชัดๆ</span>
-      <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-    </label>
-    <button type="button" class="drop cam" id="camBtn">
-      <span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-      <b>ถ่ายรูป</b>
-      <span class="note">สัดส่วน 3:4</span>
+  <div class="cap">
+    <button type="button" class="caphero" id="pairBtn">
+      <span class="capico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+      <span class="captx"><b>ถ่ายลงผ้า</b><span>ถ่ายต่อกันได้เลย ระบบอ่านรหัสและราคาจากป้ายให้</span></span>
+      <span class="capsteps" aria-hidden="true"><i><em>1</em>เต็มผืน</i><i><em>2</em>ป้าย</i><i><em>3–5</em>รูปเพิ่ม (ไม่บังคับ)</i></span>
     </button>
-    <button type="button" class="drop cam" id="pairBtn">
-      <span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="17" rx="2.5"/><rect x="12" y="13" width="9" height="7" rx="1.5"/></svg></span>
-      <b>ถ่ายลงผ้า</b>
-      <span class="note">1 เต็มผืน · 2 ป้าย · 3–5 รูปเพิ่ม (ไม่บังคับ)</span>
-    </button>
+    <div class="capalt">
+      <label class="capsm" for="files"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg><span><b>เลือกรูปในเครื่อง</b><small>หลายรูปพร้อมกัน ให้เห็นป้ายชัด</small></span></label>
+      <label class="capsm" for="pairFiles"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="17" rx="2.5"/><rect x="12" y="13" width="9" height="7" rx="1.5"/></svg><span><b>เลือกรูปเป็นคู่</b><small>เรียง ผ้า, ป้าย, ผ้า, ป้าย…</small></span></label>
+    </div>
+    <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hide">
     <input id="cam" type="file" accept="image/*" capture="environment" class="hide">
     <input id="pairFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hide">
   </div>
-  <p class="note pairnote">มีรูปคู่ถ่ายไว้แล้ว? <label for="pairFiles" class="lnk">เลือกรูปเป็นคู่จากคลังรูป</label> โดยเลือกเรียงกัน ผ้า, ป้าย, ผ้า, ป้าย…</p>
   <div id="prog" class="prog hide"></div>
   <div id="strip" class="strip"></div>
-  <div id="noCur" class="empty">ยังไม่มีผ้ารอลงข้อมูล เลือกรูปด้านบนเพื่อเริ่ม</div>
+  <div id="noCur" class="empty">ยังไม่มีผ้ารอลงข้อมูล กด "ถ่ายลงผ้า" เพื่อเริ่ม</div>
 
   <div id="ed" class="ed hide">
     <div class="pics">
@@ -1616,7 +1609,7 @@ async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHe
     if(camStep>=7){closeCam();return}camStep++;updStep();return}
   const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
   const im=new Image();im.src=q.url;im.alt='';$('#camLast').replaceChildren(im)}
-$('#camBtn').onclick=()=>openCam('single');$('#pairBtn').onclick=()=>openCam('pair');
+$('#pairBtn').onclick=()=>openCam('pair');
 $('#pairFiles').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
   if(fs.length<2){banner('เลือกอย่างน้อย 2 รูป (ผ้า + ป้าย)',4000);return}
   if(fs.length%2)banner('จำนวนรูปเป็นเลขคี่ รูปสุดท้ายจะไม่ถูกใช้',5000);
@@ -2741,5 +2734,35 @@ setTimeout(()=>{if(!pin)return;api('orders').then(r=>{orders=r.orders||[];wBadge
 }
 
 </script>
+<style>
+/* ===== ปรับหน้าตาหน้าคลัง (รอบ 12/2569) ===== */
+.cap{display:grid;gap:12px}
+.caphero{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ico tx" "st st";gap:14px 18px;align-items:center;text-align:left;width:100%;border:0;cursor:pointer;
+  padding:26px 26px 22px;border-radius:var(--r-card,24px);color:#fff;background:linear-gradient(135deg,#9b2335,#6e1726);box-shadow:0 14px 34px rgba(110,23,38,.28);font:inherit;overflow:hidden;transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+.caphero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,215,140,.22),transparent 70%);pointer-events:none}
+.caphero:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(110,23,38,.34)}.caphero:active{transform:scale(.985)}
+.capico{grid-area:ico;width:68px;height:68px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.16)}
+.capico svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.captx{grid-area:tx;display:grid;gap:4px}.captx b{font-size:26px;font-weight:700;letter-spacing:-.01em;color:#fff}.captx span{font-size:14.5px;opacity:.85}
+.capsteps{grid-area:st;display:flex;flex-wrap:wrap;gap:8px}
+.capsteps i{font-style:normal;display:inline-flex;align-items:center;gap:7px;font-size:13.5px;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(255,255,255,.14)}
+.capsteps em{font-style:normal;font-weight:700;font-size:12px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:grid;place-items:center;background:#fff;color:#8a1c2b}
+.capalt{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.capsm{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--r-card,20px);background:var(--card,#fff);box-shadow:var(--sh);cursor:pointer;color:var(--ink)}
+.capsm .i{width:22px;height:22px;flex:none;color:var(--red2,#9b2335)}
+.capsm span{display:grid;gap:1px;min-width:0}.capsm b{font-size:15px;font-weight:600}.capsm small{font-size:12.5px;color:var(--mut)}
+.capsm:active{transform:scale(.98)}
+#noCur{padding:34px 16px 20px}
+@media(max-width:520px){.caphero{padding:22px 20px 18px;gap:12px 14px}.capico{width:56px;height:56px;border-radius:18px}.capico svg{width:28px;height:28px}.captx b{font-size:22px}.captx span{font-size:13.5px}
+  .capalt{grid-template-columns:1fr}.capsm{padding:12px 14px}}
+/* แถบเครื่องมือคลัง: ค้นหา + ปุ่ม แถวแรก, ตัวกรองแถวสอง */
+#t-stock .tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"q v s x" "f f f f";gap:10px;align-items:center}
+#t-stock .tools #q{grid-area:q;width:100%}#t-stock .tools #stF{grid-area:f;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0}#t-stock .tools #stF::-webkit-scrollbar{display:none}
+#t-stock .tools .views{grid-area:v}#t-stock .tools #selBtn{grid-area:s}#t-stock .tools #sellBtn{grid-area:x}
+@media(max-width:600px){#t-stock .tools{grid-template-columns:auto 1fr auto;grid-template-areas:"q q q" "f f f" "v s x"}#t-stock .tools #selBtn{justify-self:end}}
+/* มือถือ: รูปใหญ่เป็น 2 คอลัมน์ ไม่ใช่การ์ดเต็มจอ */
+@media(max-width:600px){.cards:not(.sm){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .cards:not(.sm) .c .b{padding:10px 11px 12px}.cards:not(.sm) .c .nm,.cards:not(.sm) .c .t b{font-size:15px}.cards:not(.sm) .c select{font-size:13px;padding:7px 8px}}
+</style>
 </body>
 </html>
