@@ -1508,15 +1508,20 @@ function tagFocus(img,flip,guided){const W0=img.naturalWidth||img.width,H0=img.n
   // สติกเกอร์ใหญ่สุดเป็นหลัก รวมสติกเกอร์ข้างเคียงที่ขนาดใกล้กัน (รหัส + ราคา) และเอียงไปทางเดียวกัน
   comps.sort((p,q)=>q.n-p.n);const L=comps[0],R=Math.sqrt(L.n)*3.2;
   const dAng=(p,q)=>{let t=Math.abs(p-q)%Math.PI;return Math.min(t,Math.PI-t)};
-  const grp=comps.filter(q=>q===L||(q.n>L.n*.2&&Math.hypot(q.cx-L.cx,q.cy-L.cy)<R&&dAng(q.th,L.th)<.35));
+  const grp=comps.filter(q=>q===L||(q.n>L.n*.08&&Math.hypot(q.cx-L.cx,q.cy-L.cy)<R*1.5&&dAng(q.th,L.th)<.35));
   /* แกนยาวของสติกเกอร์ = แนวตัวหนังสือ หมุนให้แกนยาวเป็นแนวนอนเสมอ
      ป้ายตั้ง (ถ่ายตะแคง) หมุนได้ 2 ทาง: ค่าเริ่มต้นหมุนตามเข็ม (หัวตัวหนังสือหันซ้าย) แล้วให้ OCR ตัดสินอีกที */
   let th=L.th;while(th>Math.PI/2)th-=Math.PI;while(th<=-Math.PI/2)th+=Math.PI;const side=!guided&&Math.abs(th)>Math.PI/4;if(side&&th>0)th-=Math.PI;if(flip)th+=Math.PI;out.tagSide=side;
   const co=Math.cos(-th),si=Math.sin(-th);let u0=1e9,v0=1e9,u1=-1e9,v1=-1e9;
   for(const q of grp)for(const k of q.px){const x=k%w+.5,y=((k/w)|0)+.5,u=x*co-y*si,v=x*si+y*co;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
-  const bw=(u1-u0)/S,bh=(v1-v0)/S,cu=(u0+u1)/2/S,cv=(v0+v1)/2/S;let cw=Math.max(bw*1.12,bh*1.18*TAG_RATIO),ch=cw/TAG_RATIO;
+  const bw=(u1-u0)/S,bh=(v1-v0)/S,cu=(u0+u1)/2/S,cv=(v0+v1)/2/S;let cw=Math.max(bw*1.3,bh*1.4*TAG_RATIO),cu2=cu,cv2=cv;
+  /* ถ่ายตามกรอบนำ: ผู้ใช้จัดป้ายในกรอบมาแล้ว อย่าซูมแน่นเกิน (สติกเกอร์ที่ชิดขอบ/มีเงาจะถูกตัดหาย) อย่างน้อย 80% ของกรอบ และไม่ล้นกรอบ */
+  if(guided){const fw=Math.min(W,H*TAG_RATIO);cw=Math.min(fw,Math.max(cw,fw*.8));const hw=cw/2,hh=cw/TAG_RATIO/2,cx0=W/2,cy0=H/2;
+    const ox=cu*co+cv*si-cx0,oy=-cu*si+cv*co-cy0;/* จุดกลางกรอบในพิกัดรูป */
+    const lx=Math.max(0,W/2-hw),ly=Math.max(0,H/2-hh),nx=Math.max(-lx,Math.min(lx,ox)),ny=Math.max(-ly,Math.min(ly,oy));
+    const X=nx+cx0,Y=ny+cy0;cu2=X*co-Y*si;cv2=X*si+Y*co}
   // วาดแบบหมุนกลับให้ตรง: จุดกลางกรอบ (ในแกนที่หมุนแล้ว) อยู่กลางรูปผลลัพธ์
-  const z=OW/cw;og.fillStyle='#1d2a48';og.fillRect(0,0,OW,OH);og.save();og.translate(OW/2,OH/2);og.scale(z,z);og.translate(-cu,-cv);og.rotate(-th);og.drawImage(src,0,0);og.restore();return out}
+  const z=OW/cw;og.fillStyle='#1d2a48';og.fillRect(0,0,OW,OH);og.save();og.translate(OW/2,OH/2);og.scale(z,z);og.translate(-cu2,-cv2);og.rotate(-th);og.drawImage(src,0,0);og.restore();return out}
 /* เลือกทางหมุน: ลองอ่านทั้งสองทางด้วย OCR ในเครื่อง ทางไหนอ่านรหัส/ราคาได้ดีกว่าใช้ทางนั้น */
 function tagScore(ws){let s=0;for(const x of ws){const t=(x.t||'').replace(/[,.]/g,''),c=(x.c||0)/100;if(/^[A-Z]{1,3}-?\d{2,4}$/.test(t))s+=3*c;else if(/^\d{3,5}$/.test(t))s+=2*c;else if(/\d/.test(t))s+=.3*c}return s}
 /* ทำเป็นขาวดำให้ OCR: ตัวหนังสือ (มืด สีจืด) = ดำ ที่เหลือรวมพื้นการ์ดสีกรม = ขาว */
