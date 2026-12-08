@@ -1520,6 +1520,15 @@ function sq2quad(p){const [x0,y0,x1,y1,x2,y2,x3,y3]=p,dx1=x1-x2,dx2=x3-x2,dx3=x0
 function navyRing(d,w,h,x0,y0,x1,y1){/* ขอบรอบสติกเกอร์ วัดจากด้านสั้น ใช้ได้ทั้งป้ายนอน ป้ายตั้ง และป้ายเอียง */const px=Math.max(2,Math.round(Math.min(x1-x0,y1-y0)*.4)),py=px,X0=Math.max(0,x0-px),Y0=Math.max(0,y0-py),X1=Math.min(w-1,x1+px),Y1=Math.min(h-1,y1+py);let n=0,k=0;
   for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){if(x>=x0&&x<=x1&&y>=y0&&y<=y1)continue;const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];n++;if(b>r+12&&b>=g&&Math.max(r,g,b)<170)k++}return n>0&&k/n>.2}
 /* หาสติกเกอร์ขาวบนการ์ดสีกรมในรูป (ใช้ทั้งครอบรูปป้าย และอ่านป้ายหลายใบตอนปิดการขาย) */
+/* ขยายจากสติกเกอร์ออกไปจนสุดป้ายสีน้ำเงิน: ไล่ทีละเส้นตามแนวป้าย (หมุนตามสติกเกอร์) ถ้าเส้นไหนเป็นสีน้ำเงินไม่ถึงครึ่ง 2 เส้นติดกัน = ขอบป้าย
+   จำกัดระยะไม่ให้ลามไปผ้าสีน้ำเงิน: ข้างละไม่เกิน 45% ของความกว้างสติกเกอร์ / 70% ของความสูง */
+function blueAt(d,w,h,x,y){x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=w||y>=h)return -1;const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];return b>r+15&&b>=g-5?1:0}
+function cardGrow(d,w,h,th,u0,u1,v0,v1){const c=Math.cos(th),s=Math.sin(th),P=(u,v)=>[u*c-v*s,u*s+v*c];
+  const frac=(axis,t,a0,a1)=>{let n=0,k=0;for(let i=0;i<=24;i++){const q=a0+(a1-a0)*i/24,[x,y]=axis?P(q,t):P(t,q),b=blueAt(d,w,h,x,y);if(b<0)continue;n++;k+=b}return n<8?-1:k/n};
+  const bw=u1-u0,bh=v1-v0,out={u0,u1,v0,v1,hit:0};
+  const go=(key,dir,axis,cap)=>{let t=out[key],miss=0,last=t,edge=false;for(let step=1;step<=cap;step++){const tt=out[key]+dir*step,f=axis?frac(1,tt,out.u0,out.u1):frac(0,tt,out.v0,out.v1);
+      if(f<0){edge=true;break}if(f>=.5){miss=0;last=tt}else if(++miss>=2){edge=true;break}}out[key]=last;if(edge)out.hit++};
+  go('v0',-1,1,Math.ceil(bh*.7));go('v1',1,1,Math.ceil(bh*.7));go('u0',-1,0,Math.ceil(bw*.45));go('u1',1,0,Math.ceil(bw*.45));return out}
 /* ขอบสีกรมรอบสติกเกอร์ แบบหมุนตามแนวสติกเกอร์ (ป้ายเอียง/ป้ายตั้ง กล่องแนวตรงจะกินพื้นหลังเยอะจนไม่ผ่าน) */
 function navyRingRot(d,w,h,cx,cy,th,L,S){const ux=Math.cos(th),uy=Math.sin(th),vx=-uy,vy=ux,off=S/2+Math.max(1.5,S*.22),offL=L/2+Math.max(1.5,S*.22);let n=0,k=0;
   const test=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=w||y>=h)return;const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];n++;if(b>r+12&&b>=g&&Math.max(r,g,b)<170)k++};
@@ -1530,22 +1539,67 @@ function stickerComps(src,W,H,size){
   const S=size/Math.max(W,H),w=Math.max(1,Math.round(W*S)),h=Math.max(1,Math.round(H*S)),c=document.createElement('canvas');c.width=w;c.height=h;
   const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
   // สติกเกอร์รหัส/ราคา = กระดาษสีขาว (สว่าง สีจืด)
-  const m=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);m[i]=(mx>160&&(mx-mn)/mx<.22)?1:0}
+  const m=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);m[i]=(mx>150&&(mx-mn)/mx<.3)?1:0}
   const lab=new Int32Array(w*h).fill(-1),comps=[],st=[];
   for(let i=0;i<w*h;i++){if(!m[i]||lab[i]>=0)continue;const px=[];let x0=w,y0=h,x1=0,y1=0;st.push(i);lab[i]=comps.length;
     while(st.length){const k=st.pop(),x=k%w,y=(k/w)|0;px.push(k);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
       for(const q of [k-1,k+1,k-w,k+w]){if(q<0||q>=w*h||lab[q]>=0||!m[q])continue;if((q===k-1&&x===0)||(q===k+1&&x===w-1))continue;lab[q]=comps.length;st.push(q)}}
-    const n=px.length,bw=x1-x0+1,bh=y1-y0+1,edge=x0===0||y0===0||x1===w-1||y1===h-1;
-    if(n>w*h*.003&&n<w*h*.12&&!edge&&bw<w*.8&&bh<h*.8){let sx=0,sy=0;for(const k of px){sx+=k%w;sy+=(k/w)|0}const cx=sx/n,cy=sy/n;let a=0,b2=0,c2=0;for(const k of px){const dx=k%w-cx,dy=((k/w)|0)-cy;a+=dx*dx;b2+=dy*dy;c2+=dx*dy}
+    const n=px.length,bw=x1-x0+1,bh=y1-y0+1,edges=(x0===0)+(y0===0)+(x1===w-1)+(y1===h-1);
+    /* ถ่ายตามกรอบนำ สติกเกอร์ใหญ่ได้เกือบครึ่งรูป และชิดขอบได้ 1 ด้าน */
+    if(n>w*h*.003&&n<w*h*.45&&edges<=1&&bw<w*.97&&bh<h*.97){let sx=0,sy=0;for(const k of px){sx+=k%w;sy+=(k/w)|0}const cx=sx/n,cy=sy/n;let a=0,b2=0,c2=0;for(const k of px){const dx=k%w-cx,dy=((k/w)|0)-cy;a+=dx*dx;b2+=dy*dy;c2+=dx*dy}
       const th=.5*Math.atan2(2*c2,a-b2),l1=(a+b2)/2+Math.sqrt(((a-b2)/2)**2+c2*c2),l2=(a+b2)/2-Math.sqrt(((a-b2)/2)**2+c2*c2),elong=Math.sqrt(l1/Math.max(1,l2));
       // รูปทรงสี่เหลี่ยม: เติมเต็มกล่องที่หมุนตามแนวของมันได้มาก
       const rectFill=n/(Math.sqrt(12*l1/n)*Math.sqrt(12*l2/n)+1e-9);
       if(rectFill>.55&&elong>1.2&&elong<9&&(navyRing(d,w,h,x0,y0,x1,y1)||navyRingRot(d,w,h,cx,cy,th,Math.sqrt(12*l1/n),Math.sqrt(12*l2/n))))comps.push({px,n,cx,cy,th,elong,l1,l2})}}
-  return {comps,S,w,h}}
+  return {comps,S,w,h,d}}
+/* หาป้ายสีน้ำเงินทั้งใบ (การ์ดแขวนที่มีสติกเกอร์รหัส/ราคา) แล้วคืนสี่เหลี่ยมหมุนได้ที่ครอบการ์ดพอดี
+   แยกสีน้ำเงิน → ปิดช่องเล็ก → รวมก้อนที่อยู่ติดกัน → convex hull → สี่เหลี่ยมพื้นที่น้อยสุด (rotating calipers)
+   ผ่านเมื่อในกรอบเป็นสีน้ำเงิน + สติกเกอร์/ตัวหนังสือเกือบทั้งหมด มีสติกเกอร์สว่าง ≥ 8% และสัดส่วนเหมือนป้าย
+   strict: นับเฉพาะน้ำเงินกรม (เขียวน้อยกว่า 72% ของน้ำเงิน) ตัดผ้าสีฟ้า/เขียวน้ำทะเลที่อยู่ติดป้ายออก
+   ถ้ายังรวมกับผ้าสีน้ำเงินจนกรอบไม่ผ่าน ค่อยไปใช้วิธีหาสติกเกอร์ */
+function navyCard(src,strict){const W=src.width,H=src.height,S=Math.min(1,320/Math.max(W,H)),w=Math.max(1,Math.round(W*S)),h=Math.max(1,Math.round(H*S));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const d=g.getImageData(0,0,w,h).data,N=w*h;
+  const blue=new Uint8Array(N),other=new Uint8Array(N),bright=new Uint8Array(N);
+  for(let i=0;i<N;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),br=mx>150&&(mx-mn)/mx<.3;
+    if(b>r+12&&(strict?gg<b*.72:b>=gg-5)&&!(mn>150&&mx-mn<40))blue[i]=1;if(br)bright[i]=1;if(br||mx<80)other[i]=1}
+  const dil=(a,rad)=>{const o=new Uint8Array(N);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[y*w+x])for(let dy=-rad;dy<=rad;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-rad;dx<=rad;dx++){const xx=x+dx;if(xx>=0&&xx<w)o[yy*w+xx]=1}}return o};
+  const ero=(a,rad)=>{const inv=new Uint8Array(N);for(let i=0;i<N;i++)inv[i]=a[i]?0:1;const o=dil(inv,rad);for(let i=0;i<N;i++)o[i]=o[i]?0:1;return o};
+  const m=ero(dil(blue,2),2),lab=new Int32Array(N).fill(-1),comps=[];
+  for(let s=0;s<N;s++){if(!m[s]||lab[s]>=0)continue;const id=comps.length,q=[s];lab[s]=id;const px=[];let x0=w,y0=h,x1=0,y1=0;
+    while(q.length){const k=q.pop();px.push(k);const x=k%w,y=(k/w)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;for(const n of [x>0?k-1:-1,x<w-1?k+1:-1,y>0?k-w:-1,y<h-1?k+w:-1])if(n>=0&&m[n]&&lab[n]<0){lab[n]=id;q.push(n)}}
+    if(px.length>=N*.002)comps.push({px,n:px.length,x0,y0,x1,y1})}
+  comps.sort((a,b)=>b.n-a.n);let best=null;
+  for(const seed of comps.slice(0,4)){if(seed.n<N*.01)break;const cl=[seed];let bx0=seed.x0,by0=seed.y0,bx1=seed.x1,by1=seed.y1,grew=true;const D=Math.sqrt(seed.n)*.35;
+    while(grew){grew=false;for(const q of comps){if(cl.includes(q)||q.n<seed.n*.02)continue;const gx=Math.max(0,q.x0-bx1,bx0-q.x1),gy=Math.max(0,q.y0-by1,by0-q.y1);if(Math.hypot(gx,gy)<D){cl.push(q);bx0=Math.min(bx0,q.x0);by0=Math.min(by0,q.y0);bx1=Math.max(bx1,q.x1);by1=Math.max(by1,q.y1);grew=true}}}
+    const pts=[];for(const q of cl)for(const k of q.px){const x=k%w,y=(k/w)|0;if(x==0||y==0||x==w-1||y==h-1||!m[k-1]||!m[k+1]||!m[k-w]||!m[k+w])pts.push([x,y])}
+    const r=minRect(convexHull(pts));if(!r)continue;
+    const co=Math.cos(r.th),si=Math.sin(r.th);let tot=0,bl=0,ot=0,st=0;
+    for(let y=Math.max(0,by0-2);y<=Math.min(h-1,by1+2);y++)for(let x=Math.max(0,bx0-2);x<=Math.min(w-1,bx1+2);x++){const dx=x+.5-r.cx,dy=y+.5-r.cy,u=dx*co+dy*si,v=-dx*si+dy*co;if(Math.abs(u)>r.w/2||Math.abs(v)>r.h/2)continue;tot++;const k=y*w+x;if(m[k])bl++;else if(other[k])ot++;if(bright[k])st++}
+    const blF=bl/Math.max(1,tot),otF=ot/Math.max(1,tot),stF=st/Math.max(1,tot),asp=r.w/Math.max(1,r.h);
+    const out=[[-1,-1],[1,-1],[1,1],[-1,1]].filter(([a,b])=>{const x=r.cx+co*a*r.w/2-si*b*r.h/2,y=r.cy+si*a*r.w/2+co*b*r.h/2;return x<-3||y<-3||x>w+3||y>h+3}).length;
+    if(blF+otF>.78&&stF>.08&&asp>1.15&&asp<3.4&&r.w*r.h>N*.02&&r.w*r.h<N*.98&&out<=1){const score=r.w*r.h;if(!best||score>best.score)best={score,cx:r.cx/S,cy:r.cy/S,w:r.w/S,h:r.h/S,th:r.th}}}
+  return best}
+function convexHull(p){if(p.length<3)return p;p=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+  for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+  for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+  up.pop();lo.pop();return lo.concat(up)}
+function minRect(hull){if(hull.length<3)return null;let best=null;
+  for(let i=0;i<hull.length;i++){const a=hull[i],b=hull[(i+1)%hull.length],t=Math.atan2(b[1]-a[1],b[0]-a[0]),c=Math.cos(t),s=Math.sin(t);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+    for(const p of hull){const u=p[0]*c+p[1]*s,v=-p[0]*s+p[1]*c;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
+    const A=(u1-u0+1)*(v1-v0+1);if(!best||A<best.A){const um=(u0+u1)/2,vm=(v0+v1)/2;best={A,th:t,w:u1-u0+1,h:v1-v0+1,cx:um*c-vm*s+.5,cy:um*s+vm*c+.5}}}
+  if(best.h>best.w){const t=best.w;best.w=best.h;best.h=t;best.th+=Math.PI/2}
+  while(best.th>Math.PI/2)best.th-=Math.PI;while(best.th<=-Math.PI/2)best.th+=Math.PI;return best}
 function tagFocus(img,flip,guided){const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,K=Math.min(1,1600/Math.max(W0,H0)),W=Math.round(W0*K),H=Math.round(H0*K);
   const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(img,0,0,W,H);
-  const {comps,S,w,h}=stickerComps(src,W,H,320);
+  const {comps,S,w,h,d}=stickerComps(src,W,H,320);
   const OW=900,OH=Math.round(OW/TAG_RATIO),out=document.createElement('canvas');out.width=OW;out.height=OH;const og=out.getContext('2d');og.imageSmoothingQuality='high';
+  /* 1) เจอป้ายสีน้ำเงินทั้งใบ: ครอปตามป้ายพอดี หมุนด้านยาวเป็นแนวนอน (ป้ายตั้งให้ OCR เลือกทางหมุน) */
+  /* ลองแบบเข้ม (น้ำเงินกรมเท่านั้น ตัดผ้าสีฟ้าออก) ก่อน ไม่เจอค่อยลองแบบกว้าง */
+  const nc=navyCard(src,true)||navyCard(src,false);
+  if(nc){let th=nc.th;const side=Math.abs(th)>Math.PI/4;if(side&&th>0)th-=Math.PI;if(flip)th+=Math.PI;out.tagSide=side;out.tagCard=true;
+    const cw=Math.max(nc.w*1.05,nc.h*1.08*TAG_RATIO),z=OW/cw;og.fillStyle='#1d2a48';og.fillRect(0,0,OW,OH);
+    og.save();og.translate(OW/2,OH/2);og.scale(z,z);og.rotate(-th);og.translate(-nc.cx,-nc.cy);og.drawImage(src,0,0);og.restore();return out}
+  /* 2) ไม่เจอ (เช่น ป้ายอยู่บนผ้าสีน้ำเงิน): หาสติกเกอร์แล้วขยายออกไปหาขอบป้าย */
   /* ถ่ายตามกรอบนำ: ถ้าเจอสติกเกอร์และเอียงไม่มาก ครอบแน่นแค่รหัสกับราคา ไม่เจอค่อยใช้ทั้งกรอบ */
   /* ป้ายแขวนบนเสื้อมักเป็นแนวตั้ง: ยอมรับทั้งแนวนอนและแนวตั้ง (ห่างจากมุมฉากไม่เกิน ~20°) */
   let gOk=false;if(guided&&comps.length){comps.sort((p,q)=>q.n-p.n);let t=comps[0].th;while(t>Math.PI/4)t-=Math.PI/2;while(t<=-Math.PI/4)t+=Math.PI/2;gOk=Math.abs(t)<=.35}
@@ -1562,9 +1616,12 @@ function tagFocus(img,flip,guided){const W0=img.naturalWidth||img.width,H0=img.n
   let th=L.th;while(th>Math.PI/2)th-=Math.PI;while(th<=-Math.PI/2)th+=Math.PI;const side=Math.abs(th)>Math.PI/4;if(side&&th>0)th-=Math.PI;if(flip)th+=Math.PI;out.tagSide=side;
   const co=Math.cos(-th),si=Math.sin(-th);let u0=1e9,v0=1e9,u1=-1e9,v1=-1e9;
   for(const q of grp)for(const k of q.px){const x=k%w+.5,y=((k/w)|0)+.5,u=x*co-y*si,v=x*si+y*co;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
-  const bw=(u1-u0)/S,bh=(v1-v0)/S,cu=(u0+u1)/2/S,cv=(v0+v1)/2/S;let cw=Math.max(bw*1.3,bh*1.4*TAG_RATIO),cu2=cu,cv2=cv;
+  /* ครอปตามป้ายสีน้ำเงินทั้งใบ: ขยายจากสติกเกอร์จนถึงขอบป้าย ถ้าเจอขอบครบ ≥ 3 ด้าน ใช้กรอบป้ายพอดีๆ (เผื่อขอบนิดเดียว) */
+  const cg=cardGrow(d,w,h,th,u0,u1,v0,v1),card=cg.hit>=3;out.tagCard=card;
+  if(card){u0=cg.u0;u1=cg.u1;v0=cg.v0;v1=cg.v1}
+  const bw=(u1-u0)/S,bh=(v1-v0)/S,cu=(u0+u1)/2/S,cv=(v0+v1)/2/S;let cw=card?Math.max(bw*1.06,bh*1.1*TAG_RATIO):Math.max(bw*1.3,bh*1.4*TAG_RATIO),cu2=cu,cv2=cv;
   /* ถ่ายตามกรอบนำ: ผู้ใช้จัดป้ายในกรอบมาแล้ว อย่าซูมแน่นเกิน (สติกเกอร์ที่ชิดขอบ/มีเงาจะถูกตัดหาย) อย่างน้อย 80% ของกรอบ และไม่ล้นกรอบ */
-  if(guided){/* กรอบผลลัพธ์ในแนวที่หมุนแล้ว: ป้ายตั้งจะใช้ความสูงของรูปเป็นความกว้าง */
+  if(guided&&!card){/* กรอบผลลัพธ์ในแนวที่หมุนแล้ว: ป้ายตั้งจะใช้ความสูงของรูปเป็นความกว้าง */
     const RW=side?H:W,RH=side?W:H,fw=Math.min(RW,RH*TAG_RATIO);cw=Math.min(fw,Math.max(cw,fw*.55));
     const hw=cw/2,hh=cw/TAG_RATIO/2,ac=Math.abs(Math.cos(th)),as=Math.abs(Math.sin(th)),ex=hw*ac+hh*as,ey=hw*as+hh*ac;
     const X0=cu*co+cv*si,Y0=-cu*si+cv*co;/* จุดกลางกรอบในพิกัดรูป แล้วดันไม่ให้ล้นขอบรูป */
