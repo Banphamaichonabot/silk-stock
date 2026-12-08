@@ -98,6 +98,9 @@ header .wrap{position:relative}header h1{padding-right:120px}
 #camVideo{display:block;object-fit:cover;background:#111;outline:2px solid #ffffff55}
 #tagGuide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);border:1.5px solid rgba(255,255,255,.55);pointer-events:none}
 #tagGuide i{position:absolute;width:28px;height:28px;border:4px solid #fff}#tagGuide i:nth-child(1){left:-4px;top:-4px;border-right:0;border-bottom:0;border-top-left-radius:14px}#tagGuide i:nth-child(2){right:-4px;top:-4px;border-left:0;border-bottom:0;border-top-right-radius:14px}#tagGuide i:nth-child(3){left:-4px;bottom:-4px;border-right:0;border-top:0;border-bottom-left-radius:14px}#tagGuide i:nth-child(4){right:-4px;bottom:-4px;border-left:0;border-top:0;border-bottom-right-radius:14px}
+#tagLive{position:absolute;inset:0;width:100%;height:100%}
+#tagGuide.ok{border-color:#34c759}#tagGuide.ok i{border-color:#34c759}#tagGuide.warn i{border-color:#ffd60a}
+#tagGuide.ok span{color:#7dff9a;font-weight:600}
 #tagGuide span{position:absolute;left:0;right:0;top:calc(100% + 12px);text-align:center;font-size:15px;color:#fff;text-shadow:0 1px 3px #000}
 #camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .cambar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:16px 18px max(16px,env(safe-area-inset-bottom))}
@@ -118,7 +121,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 <div id="camv" class="hide" role="dialog" aria-label="กล้องถ่ายรูปผ้า">
   <div class="camtop"><div><b id="camCount">ถ่ายแล้ว 0 รูป</b><div id="camStep" class="camstep"></div></div><div class="cambtns"><button type="button" id="camNext" class="hide">ผืนถัดไป</button><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div></div>
   <div class="camdots hide" id="camDots"><i>1 เต็มผืน</i><i>2 ป้าย</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i></div>
-  <div class="viewport"><video id="camVideo" playsinline autoplay muted></video><div id="tagGuide" class="hide" aria-hidden="true"><i></i><i></i><i></i><i></i><span>วางรหัสและราคาให้อยู่กลางกรอบ</span></div><div id="camFlash"></div></div>
+  <div class="viewport"><video id="camVideo" playsinline autoplay muted></video><div id="tagGuide" class="hide" aria-hidden="true"><i></i><i></i><i></i><i></i><canvas id="tagLive"></canvas><span id="tagTip">วางป้ายสีน้ำเงินให้อยู่ในกรอบ</span></div><div id="camFlash"></div></div>
   <div class="cambar">
     <div class="ratios"><b>สัดส่วน 3:4</b></div>
     <button type="button" id="shutter" aria-label="ถ่ายรูป"></button>
@@ -1696,20 +1699,45 @@ function layoutCam(){const vp=$('#camv .viewport');const W=vp.clientWidth,H=vp.c
   const v=$('#camVideo');v.style.width=Math.floor(w)+'px';v.style.height=Math.floor(h)+'px';
   const gd=$('#tagGuide'),on=camMode==='pair'&&camStep===2;gd.classList.toggle('hide',!on);if(on){gd.style.width=Math.floor(w*GUIDE)+'px';gd.style.height=Math.floor(h*GUIDE)+'px'}}
 const GUIDE=.72;
+/* ตรวจป้ายสด ๆ ตอนถ่ายป้าย (รูปที่ 2): เจอป้ายสีน้ำเงินเต็มใบในกรอบ → กรอบเขียว กดถ่ายได้
+   ป้ายเกินกรอบ/เล็กไป → กรอบเหลืองพร้อมบอกให้ขยับ ทำงานในเครื่องราว 5 ครั้งต่อวินาที */
+let liveTimer=0,liveCv=null,liveOk=0,liveWarnAt=0;
+function liveStart(){if(!liveTimer)liveTimer=setInterval(liveTick,200)}
+function liveStop(){clearInterval(liveTimer);liveTimer=0;liveOk=0;const g=$('#tagGuide');if(g)g.classList.remove('ok','warn');const lc=$('#tagLive');if(lc)lc.getContext('2d').clearRect(0,0,lc.width,lc.height)}
+function liveTick(){if(!camStream||camMode!=='pair'||camStep!==2){liveOk=0;const g=$('#tagGuide');g.classList.remove('ok','warn');return}
+  const v=$('#camVideo'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;const r=ratioVal();let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
+  const gw=sw*GUIDE,gh=sh*GUIDE,K=320/Math.max(gw,gh),c=liveCv||(liveCv=document.createElement('canvas'));c.width=Math.round(gw*K);c.height=Math.round(gh*K);
+  c.getContext('2d').drawImage(v,(vw-gw)/2,(vh-gh)/2,gw,gh,0,0,c.width,c.height);
+  let nc=null;try{nc=navyCard(c,true)||navyCard(c,false)}catch(_){}
+  let st='none',pts=null;
+  if(nc){const co=Math.cos(nc.th),si=Math.sin(nc.th);pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[nc.cx+co*a*nc.w/2-si*b*nc.h/2,nc.cy+si*a*nc.w/2+co*b*nc.h/2]);
+    const m=Math.max(2,c.width*.01),inside=pts.every(([x,y])=>x>=m&&y>=m&&x<=c.width-m&&y<=c.height-m),frac=nc.w*nc.h/(c.width*c.height);
+    st=!inside?'out':frac<.12?'small':'ok'}
+  else{/* ไม่เจอป้ายแต่สีน้ำเงินเต็มกรอบ = ถือใกล้เกินจนป้ายล้นกรอบ */const dd=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let bl=0;for(let i=0;i<dd.length;i+=16){const r=dd[i],g2=dd[i+1],b=dd[i+2];if(b>r+12&&g2<b*.8)bl++}if(bl*4/(c.width*c.height)>.2)st='out'}
+  liveOk=st==='ok'?liveOk+1:0;const good=liveOk>=2;
+  const g=$('#tagGuide'),tip=$('#tagTip'),lc=$('#tagLive');g.classList.toggle('ok',good);g.classList.toggle('warn',st!=='none'&&!good);
+  tip.textContent=good?'เจอป้ายแล้ว กดถ่ายได้เลย':st==='out'?'ป้ายเกินกรอบ ถอยกล้องออกอีกนิด':st==='small'?'ป้ายเล็กไป เข้าใกล้อีกนิด':st==='ok'?'ถือนิ่ง ๆ…':'วางป้ายสีน้ำเงินให้อยู่ในกรอบ';
+  const dpr=devicePixelRatio||1,W=Math.round(lc.clientWidth*dpr),H=Math.round(lc.clientHeight*dpr);if(lc.width!==W||lc.height!==H){lc.width=W;lc.height=H}
+  const x=lc.getContext('2d');x.clearRect(0,0,W,H);if(!pts)return;const k=W/c.width;
+  x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a*k,b*k):x.moveTo(a*k,b*k));x.closePath();x.lineWidth=3*dpr;x.lineJoin='round';
+  x.strokeStyle=good?'#34c759':'#ffd60a';x.fillStyle=good?'rgba(52,199,89,.16)':'rgba(255,214,10,.10)';x.fill();x.stroke()}
 function renderRatios(){for(const b of document.querySelectorAll('.ratios button'))b.setAttribute('aria-pressed',b.dataset.r===camRatio)}
 async function openCam(mode){camMode=mode==='pair'?'pair':'single';camStep=1;pairFirst=null;pairQ=null;pairN=0;
   if(NATIVE_CAM||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('#cam').click();return}
   try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false})}
   catch(e){banner('เปิดกล้องในหน้าเว็บไม่ได้ (อาจยังไม่ได้อนุญาตกล้อง) ใช้กล้องของมือถือแทน',5000);$('#cam').click();return}
   $('#camVideo').srcObject=camStream;$('#camv').classList.remove('hide');camShots=0;$('#camCount').textContent='ถ่ายแล้ว 0 รูป';$('#camLast').innerHTML='';
-  renderRatios();requestAnimationFrame(()=>{layoutCam();updStep()})}
+  renderRatios();requestAnimationFrame(()=>{layoutCam();updStep()});liveStart()}
 function closeCam(){
   // ถ่ายผ้าเต็มผืนแล้วแต่ยังไม่ได้ถ่ายป้าย: เก็บรูปผ้าไว้ ไม่ทิ้ง
   if(camMode==='pair'&&camStep===2&&pairFirst&&!pairQ){addBlob(pairFirst);pairFirst=null}
   const goQ=pairQ;pairQ=null;camStep=1;
-  if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('#camv').classList.add('hide');
+  liveStop();if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('#camv').classList.add('hide');
   if(goQ&&queue.includes(goQ)&&(!cur||cur.q!==goQ)){if(!cur)openQ(goQ);else renderStrip()}else if(!cur&&queue.length)openQ(queue[0]);else renderStrip()}
 async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;
+  /* ถ่ายป้ายตอนกรอบยังไม่เขียว: เตือนก่อน แตะซ้ำภายใน 3 วินาทีค่อยถ่ายจริง (เผื่อระบบหาป้ายไม่เจอแต่จะถ่ายอยู่ดี) */
+  if(camMode==='pair'&&camStep===2&&liveOk<2&&Date.now()-liveWarnAt>3000){liveWarnAt=Date.now();banner('ยังไม่เจอป้ายเต็มใบในกรอบ แตะถ่ายอีกครั้งถ้าจะถ่ายเลย',3000);return}
+  liveWarnAt=0;
   const r=ratioVal();let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
   const k=Math.min(1,1600/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
   c.getContext('2d').drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,c.width,c.height);
