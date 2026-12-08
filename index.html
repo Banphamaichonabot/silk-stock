@@ -540,7 +540,7 @@ dialog::backdrop{background:#0008}
 </section>
 <section id="t-web" class="sec hide">
   <div class="phead"><div><h2>หน้าร้าน</h2><p>ออเดอร์จากเว็บ รีวิวลูกค้า สถิติคนเข้าชม และตั้งค่าการชำระเงิน</p></div><button type="button" id="wReload">รีเฟรช</button></div>
-  <div class="seg2" id="wSeg"><button type="button" data-w="ord" aria-selected="true">ออเดอร์</button><button type="button" data-w="rev" aria-selected="false">รีวิว</button><button type="button" data-w="st" aria-selected="false">สถิติ</button><button type="button" data-w="cfg" aria-selected="false">ตั้งค่าชำระเงิน</button></div>
+  <div class="seg2" id="wSeg"><button type="button" data-w="ord" aria-selected="true">ออเดอร์</button><button type="button" data-w="rev" aria-selected="false">รีวิว</button><button type="button" data-w="st" aria-selected="false">สถิติ</button><button type="button" data-w="cfg" aria-selected="false">ตั้งค่า</button></div>
   <div id="w-ord"></div>
   <div id="w-rev" class="hide"></div>
   <div id="w-st" class="hide"></div>
@@ -2674,7 +2674,8 @@ function ordText(o){return `${o.name}\n${o.phone}\n${o.addr}\n`+o.items.map(x=>`
 function ordRender(){const F={todo:o=>['review','paid','vrich'].includes(o.status),all:()=>true,done:o=>o.status==='shipped',other:o=>['pending','expired','cancelled'].includes(o.status)};
   const list=orders.filter(F[ordF]);
   const cnt=k=>orders.filter(F[k]).length;
-  $('#w-ord').innerHTML=`<div class="ordf">${[['todo','ต้องจัดการ'],['done','ส่งแล้ว'],['other','รอโอน/ยกเลิก'],['all','ทั้งหมด']].map(([k,t])=>`<button type="button" data-of="${k}" aria-pressed="${ordF===k}">${t} ${cnt(k)}</button>`).join('')}</div>
+  const TL=[['todo','ต้องจัดการ','ตรวจสลิป · ลง VRich · ส่งของ'],['other','รอโอน / ยกเลิก','ยังไม่จ่าย หรือหมดเวลา'],['done','ส่งแล้ว','มีเลขพัสดุแล้ว'],['all','ทั้งหมด','ออเดอร์จากเว็บทุกรายการ']];
+  $('#w-ord').innerHTML=`<div class="ordf">${TL.map(([k,t,h])=>`<button type="button" data-of="${k}" aria-pressed="${ordF===k}" class="${k==='todo'&&cnt(k)?'hot':''}"><b>${cnt(k)}</b><span>${t}</span><small>${h}</small></button>`).join('')}</div>
   <div class="ordl">${list.length?list.map(o=>`<div class="ordc" data-o="${esc(o.id)}">
     <div class="top"><h3>${esc(o.id)}</h3><span>${o.test?'<span class="chip test">ทดสอบ</span> ':''}<span class="chip ${o.status}">${OST[o.status]||o.status}</span></span></div>
     <div class="meta">สั่งเมื่อ ${thDT(o.created_at)}${o.paid_at?' · จ่ายเมื่อ '+thDT(o.paid_at):''}${o.paid_amount?' · ยอดในสลิป '+fmt(o.paid_amount):''}</div>
@@ -2686,7 +2687,7 @@ function ordRender(){const F={todo:o=>['review','paid','vrich'].includes(o.statu
       ${['paid','vrich','shipped','review'].includes(o.status)?'<button type="button" data-oa="copy">คัดลอกไปลง VRich</button>':''}
       ${o.status==='paid'?'<button type="button" data-oa="vrich">ลง VRich แล้ว</button>':''}
       ${o.status==='vrich'?'<button type="button" data-oa="shipped">ส่งแล้ว</button>':''}
-      ${['pending','review','expired'].includes(o.status)?'<button type="button" data-oa="cancelled">ยกเลิก</button>':''}</div></div>`).join(''):'<p class="note">ยังไม่มีออเดอร์ในหมวดนี้</p>'}</div>`}
+      ${['pending','review','expired'].includes(o.status)?'<button type="button" data-oa="cancelled">ยกเลิก</button>':''}</div></div>`).join(''):`<div class="emptycard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg><b>${ordF==='todo'?'ไม่มีออเดอร์ที่ต้องจัดการ':'ยังไม่มีออเดอร์ในหมวดนี้'}</b><span>${ordF==='todo'?'ออเดอร์ที่ลูกค้าแนบสลิปหรือจ่ายแล้วจะขึ้นที่นี่ พร้อมปุ่มยืนยันและคัดลอกไปลง VRich':'ลองเลือกหมวดอื่นด้านบน'}</span></div>`}</div>`}
 $('#w-ord').onclick=async e=>{const f=e.target.closest('[data-of]');if(f){ordF=f.dataset.of;ordRender();return}
   const z=e.target.closest('[data-zoom]');if(z){window.open(z.src,'_blank');return}
   const b=e.target.closest('[data-oa]');if(!b)return;const card=b.closest('[data-o]'),o=orders.find(x=>x.id===card.dataset.o),a=b.dataset.oa;if(!o)return;
@@ -2806,6 +2807,22 @@ body{font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
 #prEd .prfoot{display:flex;gap:10px;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--line,#eee)}#prEd .prfoot .pri{min-width:200px}
 @media(max-width:760px){#prEd.prfrm{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "name" "mode" "time" "items" "err" "foot";padding:18px 16px;gap:16px}
   #prEd .pritems{max-height:50vh;min-height:220px}#prEd .prfoot .pri{flex:1;min-width:0}#prEd .prbar{flex-wrap:wrap}#prEd .prbar #prQ{flex-basis:100%}}
+</style>
+<style>
+/* ===== หน้าร้าน: แท็บย่อยแบบ iOS + การ์ดสรุปออเดอร์ ===== */
+#wSeg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;max-width:560px;padding:3px;border-radius:999px;background:#e9e9ee;margin:0 0 18px}
+#wSeg button{border:0;background:transparent;border-radius:999px;min-height:36px;font-size:14.5px;font-weight:500;color:var(--ink);cursor:pointer;transition:background-color .25s,box-shadow .25s}
+#wSeg button:hover{background:transparent}#wSeg button[aria-selected=true]{background:#fff;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+#t-web .phead button#wReload{min-height:36px;padding:0 16px;font-size:14px}
+.ordf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.ordf button{display:grid;gap:2px;justify-items:start;text-align:left;border:0;background:var(--card,#fff);border-radius:20px;padding:16px 18px;box-shadow:var(--sh);cursor:pointer;color:var(--ink);transition:transform .35s cubic-bezier(.25,.1,.25,1),box-shadow .35s}
+.ordf button b{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.ordf button span{font-size:15px;font-weight:600}.ordf button small{font-size:12.5px;color:var(--mut);line-height:1.4}
+.ordf button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink),var(--sh);color:var(--ink);background:var(--card,#fff)}.ordf button.hot[aria-pressed=true]{background:linear-gradient(180deg,#fff,#fff5f6)}
+.ordf button.hot b{color:var(--red,#9b2335)}.ordf button.hot{background:linear-gradient(180deg,#fff,#fff5f6)}
+@media(hover:hover){.ordf button:hover{transform:scale(1.03);background:var(--card,#fff)}.ordf button.hot:hover{background:linear-gradient(180deg,#fff,#fff5f6)}}
+@media(max-width:760px){.ordf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ordf button{padding:14px}.ordf button b{font-size:26px}#wSeg{max-width:none}#wSeg button{font-size:13.5px;white-space:nowrap;padding:0 4px}
+  #t-web .phead{position:relative}#t-web .phead > div{padding-right:92px}#t-web .phead #wReload{position:absolute;right:0;top:2px}}
 </style>
 </body>
 </html>
