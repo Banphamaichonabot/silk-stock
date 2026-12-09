@@ -2119,7 +2119,9 @@ function setQty(n){n=Math.max(1,Number(n)||1);$('#qty').value=n;for(const b of d
 $('#cost').addEventListener('input',costHint);$('#price').addEventListener('input',costHint);
 function setForm(d){{const m={'':'ผ้าไหม','ผ้าผืน':'ผ้าไหม','ผ้ามัดหมี่':'ผ้าไหม','แอคเซสซอรี่':'ของที่ระลึก'};if((d.code||d.tech||d.category)&&(d.category||'') in m)d={...d,category:m[d.category||'']}}setQty(d.qty||1);setTimeout(()=>{renderSw();catDraw()},0);for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}costHint();
   suitSel=new Set(d.suits||[]);renderSuits()}
-function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.cost=String(d.cost).replace(/[^\d]/g,'');d.cost=d.cost===''?null:Number(d.cost);d.code=d.code.toUpperCase();d.qty=Math.max(1,Number($('#qty').value)||1);d.color_sub=cur&&cur.it&&cur.it.color_sub||'';d.suits=[...suitSel];return d}
+/* ชื่อลายขึ้นต้นด้วย "ลาย" เสมอ: บันไดลิง → ลายบันไดลิง (ชื่อที่เป็นชนิดผ้า เช่น ผ้าภูไท ผ้าตัดต่อ ไม่เติม) */
+const patName=v=>{v=String(v||'').trim().replace(/\s+/g,' ');if(!v||/^ลาย/.test(v)||/^ผ้า/.test(v))return v;return 'ลาย'+v};
+function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.pattern=patName(d.pattern);d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.cost=String(d.cost).replace(/[^\d]/g,'');d.cost=d.cost===''?null:Number(d.cost);d.code=d.code.toUpperCase();d.qty=Math.max(1,Number($('#qty').value)||1);d.color_sub=cur&&cur.it&&cur.it.color_sub||'';d.suits=[...suitSel];return d}
 function openEditor(){$('#dupBox').classList.add('hide');markField('code',0);markField('price',0);$('#codeWarn').classList.add('hide');const ed=!!(cur&&cur.edit);const rn=ed&&run&&cur.edit===run.ids[run.i];$('#save').textContent=rn?'บันทึก แล้วไปผืนถัดไป':ed?'เสร็จสิ้น':'บันทึก แล้วไปผืนถัดไป';$('#skip').textContent=rn?'ข้าม ไปผืนถัดไป':ed?'ยกเลิก':'ข้ามผืนนี้';$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');if(!ed)$('#itemLog').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
 const STICKY=['category','pattern','silk','tech','dye','size','origin'];
 let last=null,doneCount=0,saving=[],keep=true;
@@ -2776,7 +2778,7 @@ function patCheck(final){const inp=$('#pattern'),box=$('#patFix'),v=inp.value.tr
   const opts=m.name?[m.name]:m.alts;
   box.innerHTML=`<span>ใช่ลายนี้ไหม</span>`+opts.map(n=>`<button type="button" data-use="${esc(n)}">${esc(n)}</button>`).join('')+`<button type="button" class="new" data-new="1">ไม่ใช่ เป็นลายใหม่ "${esc(v)}"</button>`;
   box.classList.remove('hide');return m}
-$('#pattern').addEventListener('change',()=>patCheck());
+$('#pattern').addEventListener('change',()=>{const i=$('#pattern'),v=patName(i.value);if(v!==i.value.trim())i.value=v;patCheck()});
 $('#pattern').addEventListener('input',()=>{const b=$('#patFix');if(!b.classList.contains('hide')&&!b.querySelector('button'))b.classList.add('hide')});
 $('#patFix').onclick=e=>{const b=e.target.closest('button');if(!b)return;const inp=$('#pattern');
   if(b.dataset.use){inp.value=b.dataset.use;inp.dataset.newok=''}else{inp.dataset.newok=inp.value.trim()}
@@ -2847,7 +2849,7 @@ function renderPats(){$('#patList').innerHTML=[...new Set(patKnown())].map(p=>`<
   $('#patSample').classList.toggle('hide',!!patterns)}
 async function savePats(list){try{await api('patterns',{list});$('#patSt').textContent='บันทึกแล้ว'}catch(_){$('#patSt').textContent='บันทึกไม่สำเร็จ'}}
 $('#pats').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=pats().slice();l.splice(+b.dataset.i,1);patterns=l;renderPats();savePats(l)};
-$('#patForm').onsubmit=e=>{e.preventDefault();const v=$('#patIn').value.trim();if(!v)return;const l=pats().slice();if(!l.includes(v))l.push(v);patterns=l;$('#patIn').value='';renderPats();savePats(l)};
+$('#patForm').onsubmit=e=>{e.preventDefault();const v=patName($('#patIn').value);if(!v)return;const l=pats().slice();if(!l.includes(v))l.push(v);patterns=l;$('#patIn').value='';renderPats();savePats(l)};
 renderPats();renderStock();applyAI();
 
 /* พิมพ์ป้ายรหัส: ออกแบบให้ตัวอ่านป้ายอ่านง่าย (ตัวดำหนา พื้นขาว ตัวหนังสือประกอบเป็นสีเทา/แดงซึ่งระบบจะมองข้าม) */
