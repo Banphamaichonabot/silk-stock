@@ -145,6 +145,43 @@ async def main():
         await pg.set_viewport_size({'width':390,'height':800}); await pg.wait_for_timeout(300); await pg.screenshot(path='/tmp/nc/stk_mob.png',clip={'x':0,'y':0,'width':390,'height':520})
         ok(not errs,'ค้นหา: ไม่มี error',errs); await pg.context.close()
     except Exception as e: ok(False,'ค้นหา',repr(e))
+    # หาผืนที่ยังกรอกไม่ครบ + แก้ทีละผืนต่อกัน
+    try:
+        MI=[{"id":"D-1","code":"D-1","price":2500,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"","color_main":"แดง","category":"ผ้าไหม","tech":"มัดหมี่ 3 ตะกอ","created_at":"2026-12-05"},
+            {"id":"D-2","code":"D-2","price":2600,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"ลายนาค","color_main":"แดง","category":"ผ้าไหม","tech":"มัดหมี่ 3 ตะกอ","created_at":"2026-12-04"},
+            {"id":"D-3","code":"D-3","price":2700,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"","color_main":"","category":"ผ้าไหม","tech":"ไม่ระบุ","created_at":"2026-12-03"}]
+        class M3(Mock):
+            async def h(s,route):
+                b2=json.loads(route.request.post_data or '{}')
+                if b2.get('action')=='list': return await route.fulfill(status=200,content_type='application/json',body=json.dumps({"items":MI,"sales":[],"patterns":["ลายนาค"]}))
+                return await Mock.h(s,route)
+        m=M3(); pg,errs,dl=await page(b,m)
+        async def lg(route):
+            b2=json.loads(route.request.post_data or '{}')
+            await route.fulfill(status=200,content_type='application/json',body=json.dumps({"costs":{"D-2":1500}} if b2.get('action')=='costs' else {"ok":True,"log":[]}))
+        await pg.route("**/functions/v1/silk-log",lg); await pg.reload(); await pg.wait_for_timeout(2500); await tab(pg,"stock")
+        C="[...document.querySelectorAll('#cards [data-card]')].map(e=>e.dataset.card)"
+        cnt=await pg.evaluate("[...document.querySelectorAll('#missCk .mk')].map(e=>e.textContent.trim())")
+        ok(any('ยังไม่มีชื่อลาย 2' in x for x in cnt) and any('ยังไม่มีต้นทุน 2' in x for x in cnt) and any('ยังไม่มีเทคนิคการทอ 1' in x for x in cnt),'นับผืนที่ขาดแต่ละข้อ',cnt)
+        await pg.click('#missBox summary'); await pg.click('[data-miss=pattern]'); await pg.wait_for_timeout(300)
+        r=await pg.evaluate(C); ok(r==['D-1','D-3'],'ติ๊กยังไม่มีชื่อลาย',r)
+        mz=await pg.evaluate("document.querySelector('#cards .mz').textContent"); ok('ชื่อลาย' in mz,'การ์ดบอกว่าขาดอะไร',mz)
+        await pg.click('[data-miss=tech]'); await pg.wait_for_timeout(300); r=await pg.evaluate(C); ok(r==['D-1','D-3'],'ติ๊กหลายข้อ = ขาดข้อใดข้อหนึ่ง',r)
+        await pg.click('[data-miss=pattern]'); await pg.wait_for_timeout(300); r=await pg.evaluate(C); ok(r==['D-3'],'เหลือแค่เทคนิค',r)
+        await pg.click('[data-miss=pattern]'); await pg.wait_for_timeout(300); await pg.locator('#missBox').screenshot(path='/tmp/nc/missbox.png')
+        await pg.click('#missGo'); await pg.wait_for_timeout(700)
+        rb=await pg.evaluate("document.querySelector('#runBar').textContent"); sv=await pg.evaluate("document.querySelector('#save').textContent")
+        ok('1 / 2' in rb and 'ชื่อลาย' in rb and sv=='บันทึก แล้วไปผืนถัดไป','แก้ทีละผืน: แถบบอกลำดับและที่ขาด',[rb,sv])
+        await pg.evaluate("scrollTo(0,0)"); await pg.wait_for_timeout(300); await pg.screenshot(path='/tmp/nc/runbar.png')
+        hl=await pg.evaluate("[...document.querySelectorAll('#form .miss')].length"); ok(hl>=1,'ไฮไลต์ช่องที่ยังขาด',hl)
+        await pg.click('#skip'); await pg.wait_for_timeout(700)
+        rb=await pg.evaluate("document.querySelector('#runBar').textContent"); code=await pg.input_value('#code'); ok('2 / 2' in rb and code=='D-3','ข้าม ไปผืนถัดไป',[rb,code])
+        await pg.fill('#pattern','ลายนาค'); await pg.select_option('#tech','มัดหมี่ 3 ตะกอ'); await pg.click('#save'); await pg.wait_for_timeout(900)
+        vis=await pg.evaluate("!document.querySelector('#t-stock').classList.contains('hide')"); ok(vis,'ผืนสุดท้ายบันทึกแล้วกลับหน้าคลัง',vis)
+        saved=[c for c in m.calls if c.get('action')=='save']; ok(saved and saved[-1]['item']['pattern']=='ลายนาค','บันทึกผืนที่แก้จริง',len(saved))
+        await pg.screenshot(path='/tmp/nc/miss.png',clip={'x':0,'y':0,'width':1100,'height':600})
+        ok(not [e for e in errs if 'item' not in e],'หาผืนไม่ครบ: ไม่มี error',errs); await pg.context.close()
+    except Exception as e: ok(False,'หาผืนไม่ครบ',repr(e))
     # ลงผ้าใหม่ต้องเลือกเทคนิคการทอ
     try:
         m=Mock(); pg,errs,dl=await page(b,m); await tab(pg,'new')
