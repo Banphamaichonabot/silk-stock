@@ -470,6 +470,13 @@ dialog::backdrop{background:#0008}
 .runbar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;margin-bottom:12px;border-radius:12px;background:#fff4e5;color:#7a3e00;font-size:14px}
 .runbar b{font-size:15px}.runbar .linkbtn{margin-left:auto}
 #form .miss{outline:2px solid #ff9f0a;outline-offset:4px;border-radius:10px}
+.wkhead{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin:6px 0 12px}.wkhead p{margin:4px 0 0}
+.wkadd{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.wklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.wk{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--sh);display:flex;flex-direction:column}
+.wk img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#eee;display:block}
+.wk input{border:0;border-top:1px solid #0000000d;border-radius:0;min-height:40px;font-size:14px;padding:0 10px}
+.wk .wr{display:flex;gap:4px;padding:6px}.wk .wr button{flex:1;min-height:34px;padding:0;font-size:14px}.wk .wr .del{color:#c0392b}
 </style>
 <section id="t-stock" class="sec hide">
   <div class="tools">
@@ -565,10 +572,14 @@ dialog::backdrop{background:#0008}
 </section>
 <section id="t-web" class="sec hide">
   <div class="phead"><div><h2>หน้าร้าน</h2><p>ออเดอร์จากเว็บ รีวิวลูกค้า สถิติคนเข้าชม และตั้งค่าการชำระเงิน</p></div><button type="button" id="wReload">รีเฟรช</button></div>
-  <div class="seg2" id="wSeg"><button type="button" data-w="ord" aria-selected="true">ออเดอร์</button><button type="button" data-w="rev" aria-selected="false">รีวิว</button><button type="button" data-w="st" aria-selected="false">สถิติ</button><button type="button" data-w="cfg" aria-selected="false">ตั้งค่า</button></div>
+  <div class="seg2" id="wSeg"><button type="button" data-w="ord" aria-selected="true">ออเดอร์</button><button type="button" data-w="rev" aria-selected="false">รีวิว</button><button type="button" data-w="st" aria-selected="false">สถิติ</button><button type="button" data-w="wk" aria-selected="false">ผลงานร้าน</button><button type="button" data-w="cfg" aria-selected="false">ตั้งค่า</button></div>
   <div id="w-ord"></div>
   <div id="w-rev" class="hide"></div>
   <div id="w-st" class="hide"></div>
+  <div id="w-wk" class="hide">
+    <div class="wkhead"><div><b>รีวิวงานที่ร้าน</b><p class="note">รูปชุดที่ร้านตัดเย็บ ขึ้นหน้าเว็บในส่วน "ผลงานจากร้าน" รูปแนวตั้งหรือขนาดไม่เท่ากันก็ได้ ระบบจัดเรียงให้เอง</p></div>
+      <label class="pri wkadd"><input type="file" id="wkFile" accept="image/*" multiple hidden>เพิ่มรูป</label></div>
+    <div id="wkSt" class="note" role="status" aria-live="polite"></div><div id="wkList" class="wklist"></div></div>
   <div id="w-cfg" class="hide">
     <div class="ed" style="max-width:560px">
       <p class="note" id="cfgState"></p>
@@ -2974,8 +2985,25 @@ const OST={pending:'รอโอน',review:'รอตรวจสลิป',pai
 const thDT=d=>new Date(d).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function wInit(){if(!items.length&&pin)load();wShow(wTab)}
 function wShow(t){wTab=t;document.querySelectorAll('#wSeg [data-w]').forEach(b=>b.setAttribute('aria-selected',b.dataset.w===t));
-  for(const k of ['ord','rev','st','cfg'])$('#w-'+k).classList.toggle('hide',k!==t);
-  if(t==='ord')ordLoad();if(t==='rev')revLoad();if(t==='st')stLoad();if(t==='cfg')cfgLoad()}
+  for(const k of ['ord','rev','st','cfg','wk'])$('#w-'+k).classList.toggle('hide',k!==t);
+  if(t==='ord')ordLoad();if(t==='rev')revLoad();if(t==='st')stLoad();if(t==='cfg')cfgLoad();if(t==='wk')wkLoad()}
+/* รีวิวงานที่ร้าน: อัปรูปชุดที่ร้านตัด ขึ้นหน้าเว็บ (เก็บผ่าน silk-log, หน้าร้านอ่าน works/index.json) */
+let works=[];
+const wkErr=e=>e==='pin'?'PIN หมดอายุ ใส่ PIN ใหม่':e==='full'?'ครบ 300 รูปแล้ว ลบรูปเก่าก่อน':'ไม่สำเร็จ ลองใหม่อีกครั้ง';
+async function wkCall(b){const j=await logPost(b);if(j&&Array.isArray(j.works)){works=j.works;wkRender();return true}$('#wkSt').textContent=wkErr(j&&j.error);return false}
+async function wkLoad(){$('#wkSt').textContent='กำลังโหลด…';if(await wkCall({action:'works'}))$('#wkSt').textContent=works.length?`${works.length} รูป · รูปแรกขึ้นก่อน`:''}
+function wkRender(){$('#wkList').innerHTML=works.length?works.map((w,i)=>`<div class="wk" data-wk="${esc(w.id)}"><img loading="lazy" src="${esc(IMG(w.th))}" alt="${esc(w.cap||'ผลงานร้าน')}"><input data-cap value="${esc(w.cap||'')}" maxlength="120" placeholder="คำบรรยาย (ไม่บังคับ)" aria-label="คำบรรยายรูปที่ ${i+1}">
+  <div class="wr"><button type="button" data-mv="-1" ${i?'':'disabled'} aria-label="เลื่อนขึ้น">‹</button><button type="button" data-mv="1" ${i<works.length-1?'':'disabled'} aria-label="เลื่อนลง">›</button><button type="button" class="del" data-del>ลบ</button></div></div>`).join(''):'<p class="note">ยังไม่มีรูปผลงาน กด "เพิ่มรูป" เลือกได้หลายรูปพร้อมกัน</p>'}
+/* ย่อรูป: เต็ม (ด้านยาวสุด 1600) + รูปย่อสำหรับหน้าเว็บ (กว้าง 640) */
+async function wkResize(file,max,byW){const u=URL.createObjectURL(file);try{const i=await loadImg(u),W=i.naturalWidth,H=i.naturalHeight,k=Math.min(1,byW?max/W:max/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);return {b64:c.toDataURL('image/jpeg',byW?.82:.88),w:W,h:H}}finally{URL.revokeObjectURL(u)}}
+$('#wkFile').onchange=async e=>{const fs=[...e.target.files].filter(f=>/^image\//.test(f.type));e.target.value='';if(!fs.length)return;let n=0;
+  for(const f of fs.reverse()){$('#wkSt').textContent=`กำลังอัปโหลด ${++n}/${fs.length}…`;try{const a=await wkResize(f,1600,false),t=await wkResize(f,640,true);if(!(await wkCall({action:'works_add',img:a.b64,th:t.b64,w:a.w,h:a.h,cap:''})))return}catch(_){$('#wkSt').textContent='อ่านรูปไม่ได้';return}}
+  $('#wkSt').textContent=`เพิ่ม ${fs.length} รูปแล้ว ขึ้นหน้าเว็บภายใน 1 นาที`};
+$('#wkList').addEventListener('change',e=>{const c=e.target.closest('[data-cap]');if(!c)return;const id=c.closest('[data-wk]').dataset.wk;logPost({action:'works_cap',wid:id,cap:c.value}).then(j=>{if(j&&j.works){works=j.works;$('#wkSt').textContent='บันทึกคำบรรยายแล้ว'}})});
+$('#wkList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('[data-wk]').dataset.wk;
+  if(b.dataset.mv)await wkCall({action:'works_move',wid:id,dir:+b.dataset.mv});
+  else if('del' in b.dataset){if(!confirm('ลบรูปผลงานนี้ออกจากหน้าเว็บ? ลบแล้วกู้คืนไม่ได้'))return;if(await wkCall({action:'works_del',wid:id}))$('#wkSt').textContent='ลบแล้ว'}};
 $('#wSeg').onclick=e=>{const b=e.target.closest('[data-w]');if(b)wShow(b.dataset.w)};
 $('#wReload').onclick=()=>wShow(wTab);
 

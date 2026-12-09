@@ -23,6 +23,42 @@ function clean(e: any) {
   if (e.shot) { const d = new Date(String(e.shot)); if (!isNaN(+d)) ev.shot = d.toISOString(); }
   return ev;
 }
+const WK = "works/index.json";
+type Work = { id: string; img: string; th: string; w: number; h: number; cap: string; t: string };
+async function wkList(): Promise<Work[]> {
+  const { data } = await sb.storage.from("silk").download(WK);
+  if (!data) return [];
+  try { const j = JSON.parse(await data.text()); return Array.isArray(j.works) ? j.works : []; } catch { return []; }
+}
+async function wkSave(l: Work[]) {
+  const body = new Blob([JSON.stringify({ updated: new Date().toISOString(), works: l })], { type: "application/json" });
+  const { error } = await sb.storage.from("silk").upload(WK, body, { upsert: true, contentType: "application/json", cacheControl: "30" });
+  return !error;
+}
+const b64 = (s: unknown) => { const m = String(s ?? "").replace(/^data:image\/\w+;base64,/, ""); if (!m || m.length > 4_000_000) return null; try { const u = Uint8Array.from(atob(m), (c) => c.charCodeAt(0)); return u.length > 100 && u[0] === 0xff && u[1] === 0xd8 ? u : null; } catch { return null; } };
+const wid = (s: unknown) => String(s ?? "").replace(/[^a-z0-9]/g, "").slice(0, 20);
+async function works(b: any) {
+  let l = await wkList();
+  if (b.action === "works") return out({ works: l });
+  if (b.action === "works_add") {
+    const img = b64(b.img), th = b64(b.th); if (!img || !th) return out({ error: "img" }, 400);
+    if (l.length >= 300) return out({ error: "full" }, 400);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const up = async (p: string, d: Uint8Array) => !(await sb.storage.from("silk").upload(p, d, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false })).error;
+    if (!(await up(`works/${id}.jpg`, img)) || !(await up(`works/${id}_t.jpg`, th))) return out({ error: "upload" }, 500);
+    const w: Work = { id, img: `works/${id}.jpg`, th: `works/${id}_t.jpg`, w: Math.max(1, Math.round(Number(b.w) || 3)), h: Math.max(1, Math.round(Number(b.h) || 4)), cap: txt(b.cap, 120), t: new Date().toISOString() };
+    l = [w, ...(await wkList())];
+    if (!(await wkSave(l))) return out({ error: "db" }, 500);
+    return out({ ok: true, works: l });
+  }
+  const id = wid(b.wid), i = l.findIndex((x) => x.id === id); if (i < 0) return out({ error: "notfound" }, 404);
+  if (b.action === "works_cap") l[i].cap = txt(b.cap, 120);
+  else if (b.action === "works_move") { const j = i + (Number(b.dir) < 0 ? -1 : 1); if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; }
+  else if (b.action === "works_del") { const [x] = l.splice(i, 1); await sb.storage.from("silk").remove([x.img, x.th]); }
+  else return out({ error: "action" }, 400);
+  if (!(await wkSave(l))) return out({ error: "db" }, 500);
+  return out({ ok: true, works: l });
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return out({ error: "method" }, 405);
@@ -34,6 +70,8 @@ Deno.serve(async (req) => {
     const m: Record<string, number> = {}; for (const r of data ?? []) m[r.id] = r.cost;
     return out({ costs: m });
   }
+  // รีวิวงานที่ร้าน (ผลงานตัดชุด): รูปเก็บที่ storage silk/works/ และรายการที่ works/index.json (หน้าร้านอ่านไฟล์นี้ตรง ๆ)
+  if (String(b.action || "").startsWith("works")) return await works(b);
   const id = cleanId(b.id); if (!id) return out({ error: "id" }, 400);
   const { data: it } = await sb.from("items").select("created_at,updated_at,log").eq("id", id).maybeSingle();
   if (!it) return out({ error: "notfound" }, 404);
