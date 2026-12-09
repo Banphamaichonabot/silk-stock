@@ -1771,8 +1771,10 @@ function updStep(){const s=$('#camStep'),dots=$('#camDots'),cl=$('#camClose'),nx
   $('#camCount').textContent=`ผืนที่ ${pairN+(camStep===1&&!pairQ?1:0)||1}`;layoutCam()}
 function layoutCam(){const vp=$('#camv .viewport');const W=vp.clientWidth,H=vp.clientHeight,r=ratioVal();let w=W,h=W/r;if(h>H){h=H;w=H*r}
   const v=$('#camVideo');v.style.width=Math.floor(w)+'px';v.style.height=Math.floor(h)+'px';
-  const gd=$('#tagGuide'),on=tagStep();gd.classList.toggle('hide',!on);if(on){gd.style.width=Math.floor(w*GUIDE)+'px';gd.style.height=Math.floor(h*GUIDE)+'px'}}
-const GUIDE=.86; /* กรอบป้าย = พื้นที่ที่จะตัดเอาไปใช้ตรง ๆ (ไม่ครอปอัตโนมัติ) */
+  const gd=$('#tagGuide'),on=tagStep();gd.classList.toggle('hide',!on);gd.classList.toggle('fixed',camMode==='tag');if(on){gd.style.width=Math.floor(w*guideK())+'px';gd.style.height=Math.floor(h*guideK())+'px'}}
+/* ลงผ้าใหม่ (ถ่ายคู่ รูปที่ 2): ระบบเดิม กรอบ .72 แล้วครอปตามป้ายสีน้ำเงินเอง
+   ถ่ายป้ายใหม่ในหน้าแก้ไข: กรอบเส้นแพทเทิร์น .86 ตัดเอาเฉพาะในกรอบตรง ๆ ไม่ครอปอัตโนมัติ */
+const guideK=()=>camMode==='tag'?.86:.72;
 /* ตรวจป้ายสด ๆ ตอนถ่ายป้าย (รูปที่ 2): เจอป้ายสีน้ำเงินเต็มใบในกรอบ → กรอบเขียว กดถ่ายได้
    ป้ายเกินกรอบ/เล็กไป → กรอบเหลืองพร้อมบอกให้ขยับ ทำงานในเครื่องราว 5 ครั้งต่อวินาที */
 let liveTimer=0,liveCv=null,liveOk=0,liveWarnAt=0;
@@ -1780,17 +1782,18 @@ function liveStart(){if(!liveTimer)liveTimer=setInterval(liveTick,200)}
 function liveStop(){clearInterval(liveTimer);liveTimer=0;liveOk=0;const g=$('#tagGuide');if(g)g.classList.remove('ok','warn');const lc=$('#tagLive');if(lc)lc.getContext('2d').clearRect(0,0,lc.width,lc.height)}
 function liveTick(){if(!camStream||!tagStep()){liveOk=0;const g=$('#tagGuide');g.classList.remove('ok','warn');return}
   const v=$('#camVideo'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;const r=ratioVal();let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
-  const gw=sw*GUIDE,gh=sh*GUIDE,K=320/Math.max(gw,gh),c=liveCv||(liveCv=document.createElement('canvas'));c.width=Math.round(gw*K);c.height=Math.round(gh*K);
+  const GK=guideK(),gw=sw*GK,gh=sh*GK,K=320/Math.max(gw,gh),c=liveCv||(liveCv=document.createElement('canvas'));c.width=Math.round(gw*K);c.height=Math.round(gh*K);
   c.getContext('2d').drawImage(v,(vw-gw)/2,(vh-gh)/2,gw,gh,0,0,c.width,c.height);
   let nc=null;try{nc=navyCard(c,true)||navyCard(c,false)}catch(_){}
   let st='none',pts=null;
   if(nc){const co=Math.cos(nc.th),si=Math.sin(nc.th);pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[nc.cx+co*a*nc.w/2-si*b*nc.h/2,nc.cy+si*a*nc.w/2+co*b*nc.h/2]);
     const m=Math.max(2,c.width*.01),inside=pts.every(([x,y])=>x>=m&&y>=m&&x<=c.width-m&&y<=c.height-m),frac=nc.w*nc.h/(c.width*c.height);
-    st=!inside?'out':frac<.45?'small':'ok'}
+    st=!inside?'out':frac<(camMode==='tag'?.45:.12)?'small':'ok'}
   else{/* ไม่เจอป้ายแต่สีน้ำเงินเต็มกรอบ = ถือใกล้เกินจนป้ายล้นกรอบ */const dd=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let bl=0;for(let i=0;i<dd.length;i+=16){const r=dd[i],g2=dd[i+1],b=dd[i+2];if(b>r+12&&g2<b*.8)bl++}if(bl*4/(c.width*c.height)>.2)st='out'}
   liveOk=st==='ok'?liveOk+1:0;const good=liveOk>=2;
   const g=$('#tagGuide'),tip=$('#tagTip'),lc=$('#tagLive');g.classList.toggle('ok',good);g.classList.toggle('warn',st!=='none'&&!good);
-  tip.textContent=good?'ป้ายพอดีกรอบ กดถ่ายได้เลย':st==='out'?'ป้ายเกินกรอบ ถอยกล้องออกอีกนิด':st==='small'?'ป้ายเล็กไป เข้าใกล้ให้เต็มกรอบ':'วางป้ายให้ตรงเส้น ระบบตัดเอาแค่ในกรอบนี้';
+  tip.textContent=camMode==='tag'?(good?'ป้ายพอดีกรอบ กดถ่ายได้เลย':st==='out'?'ป้ายเกินกรอบ ถอยกล้องออกอีกนิด':st==='small'?'ป้ายเล็กไป เข้าใกล้ให้เต็มกรอบ':'วางป้ายให้ตรงเส้น ระบบตัดเอาแค่ในกรอบนี้')
+    :(good?'เจอป้ายแล้ว กดถ่ายได้เลย':st==='out'?'ป้ายเกินกรอบ ถอยกล้องออกอีกนิด':st==='small'?'ป้ายเล็กไป เข้าใกล้อีกนิด':st==='ok'?'ถือนิ่ง ๆ…':'วางป้ายสีน้ำเงินให้อยู่ในกรอบ');
   const dpr=devicePixelRatio||1,W=Math.round(lc.clientWidth*dpr),H=Math.round(lc.clientHeight*dpr);if(lc.width!==W||lc.height!==H){lc.width=W;lc.height=H}
   const x=lc.getContext('2d');x.clearRect(0,0,W,H);if(!pts)return;const k=W/c.width;
   x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a*k,b*k):x.moveTo(a*k,b*k));x.closePath();x.lineWidth=3*dpr;x.lineJoin='round';
@@ -1817,12 +1820,16 @@ async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHe
   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));if(!blob)return;
   const thumb=u=>{const im=new Image();im.src=u;im.alt='';$('#camLast').replaceChildren(im)};
   if(camMode==='pair'&&camStep===1){if(pairQ){pairQ=null}pairN++;pairFirst=blob;camStep=2;updStep();thumb(URL.createObjectURL(blob));return}
-  /* ถ่ายป้าย: ตัดเอาเฉพาะในกรอบเส้นตรง ๆ ไม่ให้ระบบเดาครอปเอง */
-  if(tagStep()){const gc=document.createElement('canvas'),gw=c.width*GUIDE,gh=c.height*GUIDE;gc.width=900;gc.height=Math.round(900/TAG_RATIO);const gx=gc.getContext('2d');gx.imageSmoothingQuality='high';
-    gx.drawImage(c,(c.width-gw)/2,(c.height-gh)/2,gw,gh,0,0,gc.width,gc.height);var gb=await new Promise(res=>gc.toBlob(res,'image/jpeg',.92))}
-  if(camMode==='tag'){closeCam();if(cur&&cur.it){cur.newTag=gb;rtApply()}return}
-  if(camMode==='pair'&&camStep===2){
-    const b2=gb,pf=pairFirst,comb=await combinePair(pf,gb,true);pairFirst=null;const q=addBlob(comb,b2);q.raw=pf;q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
+  /* ลงผ้าใหม่ รูปที่ 2 (ระบบเดิม): ถ้ากรอบยังไม่เขียวเตือนก่อน แตะซ้ำภายใน 3 วินาทีค่อยถ่ายจริง แล้วให้ระบบครอปตามป้ายสีน้ำเงินเอง */
+  if(camMode==='pair'&&camStep===2&&liveOk<2&&Date.now()-liveWarnAt>3000){liveWarnAt=Date.now();banner('ยังไม่เจอป้ายเต็มใบในกรอบ แตะถ่ายอีกครั้งถ้าจะถ่ายเลย',3000);return}
+  liveWarnAt=0;
+  if(camMode==='pair'&&camStep===2){const GK=guideK(),gc=document.createElement('canvas'),gw=Math.round(c.width*GK),gh=Math.round(c.height*GK);gc.width=gw;gc.height=gh;
+    gc.getContext('2d').drawImage(c,(c.width-gw)/2,(c.height-gh)/2,gw,gh,0,0,gw,gh);const gb=await new Promise(res=>gc.toBlob(res,'image/jpeg',.92));tagGuided.add(gb);
+    const b2=await tagBlob(gb),pf=pairFirst,comb=await combinePair(pf,gb);pairFirst=null;const q=addBlob(comb,b2);q.raw=pf;q.ex=q.ex||[];pairQ=q;camShots++;camStep=3;updStep();thumb(q.url);return}
+  /* ถ่ายป้ายใหม่ (หน้าแก้ไข): ตัดเอาเฉพาะในกรอบเส้นตรง ๆ ไม่ให้ระบบเดาครอปเอง */
+  if(camMode==='tag'){const GK=guideK(),gc=document.createElement('canvas'),gw=c.width*GK,gh=c.height*GK;gc.width=900;gc.height=Math.round(900/TAG_RATIO);const gx=gc.getContext('2d');gx.imageSmoothingQuality='high';
+    gx.drawImage(c,(c.width-gw)/2,(c.height-gh)/2,gw,gh,0,0,gc.width,gc.height);const gb=await new Promise(res=>gc.toBlob(res,'image/jpeg',.92));
+    closeCam();if(cur&&cur.it){cur.newTag=gb;rtApply()}return}
   if(camMode==='pair'){if(!pairQ)return;const u=URL.createObjectURL(blob);pairQ.ex.push({blob,url:u});thumb(u);if(cur&&cur.q===pairQ)renderExtras();
     if(camStep>=7){closeCam();return}camStep++;updStep();return}
   const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
@@ -3099,6 +3106,6 @@ body{font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
 .prange input:focus{outline:none}.prange:focus-within{box-shadow:0 0 0 2px #0071e3 inset}
 .prange button{border:0;background:#e8e8ed;width:22px;height:22px;min-height:0;padding:0;border-radius:50%;font-size:11px;cursor:pointer;margin-left:2px}
 </style>
-<style>#tagGuide .tagpat{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,255,255,.7);stroke-width:1.2;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}#tagGuide.ok .tagpat{stroke:rgba(125,255,154,.85)}</style>
+<style>#tagGuide:not(.fixed) .tagpat{display:none}#tagGuide .tagpat{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,255,255,.7);stroke-width:1.2;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}#tagGuide.ok .tagpat{stroke:rgba(125,255,154,.85)}</style>
 </body>
 </html>
