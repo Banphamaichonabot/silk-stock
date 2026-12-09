@@ -1392,7 +1392,7 @@ const SILK=['ไหมจุล','ไหมบ้าน','ไหมผสม','�
 const TECH=['ไม่ระบุ','มัดหมี่ 2 ตะกอ','มัดหมี่ 3 ตะกอ','ทอยกดอก','อื่นๆ'];
 const DYE=['ไม่ระบุ','สีธรรมชาติ','สีเคมี'];
 const SUITS=['ตัดชุด','ออกงาน','งานแต่ง','ใส่ทำงาน','ของฝาก'];
-const DEF_SIZE='กว้าง 1 ม. ยาว 1.8 ม.';
+const FAB_LEN=['1.8','1.9','2.0'];const DEF_SIZE='กว้าง 1 ม. ยาว 1.8 ม.';
 const ST={ready:'พร้อมขาย',reserved:'จองแล้ว',sold:'ขายแล้ว'};
 const FIELDS=['code','price','cost','category','subtype','color_main','pattern','size','detail','silk','tech','dye','origin','flaw','post','chat'];
 let pin='',AI=false,items=[],patterns=null,queue=[],cur=null,stF='all',suitSel=new Set();
@@ -1442,7 +1442,7 @@ const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IP[n]}</svg
 const opts=(el,arr)=>{el.innerHTML=arr.map(v=>`<option>${esc(v)}</option>`).join('')};
 const CATS=['ผ้าไหม','เสื้อผ้า','กระเป๋า','ของที่ระลึก'];opts($('#category'),CATS);
 /* ช่องกรอกแต่ละหมวด */
-const CATF={'ผ้าไหม':{size:'ขนาด (ปกติ 1 × 1.8 ม. แก้เฉพาะผืนที่ไม่ปกติ)',ph:'กว้าง 1 ม. ยาว 1.8 ม.',pat:'ชื่อลาย',sub:['สายฝน','น้ำไหล','รวมดาว','ผ้าหน้านาง'],subLbl:'ประเภทผ้า (ไม่บังคับ แสดงเป็นหมวดย่อยในหน้าร้าน)'},
+const CATF={'ผ้าไหม':{size:'ขนาด (กดเลือกความยาว หรือพิมพ์เองถ้าไม่ปกติ)',ph:'กว้าง 1 ม. ยาว 1.8 ม.',pat:'ชื่อลาย',sub:['สายฝน','น้ำไหล','รวมดาว','ผ้าหน้านาง'],subLbl:'ประเภทผ้า (ไม่บังคับ แสดงเป็นหมวดย่อยในหน้าร้าน)'},
   'เสื้อผ้า':{size:'ไซซ์ / สัดส่วน',ph:'เช่น M อก 38 นิ้ว ยาว 26 นิ้ว',chips:['S','M','L','XL','2XL','3XL','ฟรีไซซ์'],pat:'ลายผ้า (ไม่บังคับ)',sub:['เสื้อ','กางเกง','ชุด','กระโปรง','อื่นๆ'],det:'เช่น แขนสั้น คอจีน มีซับใน'},
   'กระเป๋า':{size:'ขนาด',ph:'กว้าง 25 × สูง 18 × ลึก 8 ซม.',pat:'ลายผ้า (ไม่บังคับ)',sub:['สะพายข้าง','ถือ','คลัตช์','เป้','กระเป๋าสตางค์','อื่นๆ'],det:'เช่น ซิปบน ช่องใน 2 ช่อง สายยาวปรับได้'},
   'ของที่ระลึก':{size:'ขนาด (ไม่บังคับ)',ph:'เช่น ยาว 8 ซม.',pat:'ลายผ้า (ไม่บังคับ)',sub:['ดอกไม้','พวงกุญแจ','เข็มกลัด','กิ๊บ/ที่คาดผม','ของตกแต่ง','อื่นๆ'],det:'เช่น ดอกกุหลาบ 3 ดอก พร้อมห่อของขวัญ'}};
@@ -1450,14 +1450,17 @@ function catDraw(){const v=$('#category').value,F=CATF[v]||CATF['ผ้าไห
   document.querySelectorAll('.fabonly').forEach(e=>e.classList.toggle('hide',!fab));document.querySelectorAll('.catonly').forEach(e=>e.classList.toggle('hide',fab));$('#subWrap').classList.toggle('hide',!F.sub.length);$('#subLbl').textContent=F.subLbl||'ชนิด';
   $('#sizeLbl').textContent=F.size;$('#size').placeholder=F.ph;$('#patLbl').textContent=F.pat;$('#detail').placeholder=F.det||'';
   const sz=$('#size');if(!fab&&sz.value===DEF_SIZE)sz.value='';if(fab&&!sz.value)sz.value=DEF_SIZE;
-  const sc=$('#sizeChips');sc.classList.toggle('hide',!F.chips);sc.innerHTML=(F.chips||[]).map(x=>`<button type="button" data-sz="${x}" aria-pressed="${sz.value.split(/\s+/)[0]===x}">${x}</button>`).join('');
+  const sc=$('#sizeChips');sc.classList.toggle('hide',!F.chips&&!fab);
+  /* ผ้าไหม: กดเลือกความยาว 1.8 / 1.9 / 2.0 ม. (ความกว้างคงตามที่กรอก ปกติ 1 ม.) */
+  sc.innerHTML=fab?FAB_LEN.map(x=>`<button type="button" data-len="${x}" aria-pressed="${new RegExp('ยาว\\s*'+x.replace('.','\\.')+'(?![\\d])').test(sz.value)}">ยาว ${x} ม.</button>`).join(''):(F.chips||[]).map(x=>`<button type="button" data-sz="${x}" aria-pressed="${sz.value.split(/\s+/)[0]===x}">${x}</button>`).join('');
   const st=$('#subtype');if(st.value&&!F.sub.includes(st.value)&&!fab){}$('#subSeg').innerHTML=F.sub.map(x=>`<button type="button" data-st="${x}" aria-pressed="${st.value===x}">${x}</button>`).join('');
   const un=fab?'ผืน':{'เสื้อผ้า':'ตัว','กระเป๋า':'ใบ'}[v]||'ชิ้น';$('#priceLbl').textContent=`ราคา (บาท ต่อ 1 ${un})`;document.querySelectorAll('#qtySeg [data-qty]').forEach(b=>b.textContent=b.dataset.qty+' '+un);$('#colSw').parentElement.firstElementChild.firstChild.textContent=fab?'สีผ้า ':'สี ';
   $('#subLbl').textContent={'เสื้อผ้า':'ชนิดเสื้อผ้า','กระเป๋า':'ชนิดกระเป๋า','ของที่ระลึก':'ชนิดของที่ระลึก'}[v]||'ชนิด'}
 catDraw();$('#catSeg').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;$('#category').value=b.dataset.c;if(cur)cur.catTouched=true;const F=CATF[b.dataset.c];if(!F.sub.includes($('#subtype').value))$('#subtype').value='';
   if(!F.chips&&/^(S|M|L|XL|2XL|3XL|ฟรีไซซ์)\b/.test($('#size').value))$('#size').value='';catDraw();renderExtras()};
 $('#subSeg').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;const st=$('#subtype');st.value=st.value===b.dataset.st?'':b.dataset.st;catDraw()};
-$('#sizeChips').onclick=e=>{const b=e.target.closest('[data-sz]');if(!b)return;const sz=$('#size'),rest=sz.value.replace(/^(S|M|L|XL|2XL|3XL|ฟรีไซซ์)\b\s*/,'');sz.value=(b.dataset.sz+' '+rest).trim();catDraw()};
+$('#size').addEventListener('input',()=>{const v=$('#size').value;document.querySelectorAll('#sizeChips [data-len]').forEach(b=>b.setAttribute('aria-pressed',new RegExp('ยาว\\s*'+b.dataset.len.replace('.','\\.')+'(?![\\d])').test(v)))});
+$('#sizeChips').onclick=e=>{const L=e.target.closest('[data-len]');if(L){const sz=$('#size'),w=(sz.value.match(/กว้าง\s*([\d.]+)/)||[])[1]||'1';sz.value=`กว้าง ${w} ม. ยาว ${L.dataset.len} ม.`;catDraw();return}const b=e.target.closest('[data-sz]');if(!b)return;const sz=$('#size'),rest=sz.value.replace(/^(S|M|L|XL|2XL|3XL|ฟรีไซซ์)\b\s*/,'');sz.value=(b.dataset.sz+' '+rest).trim();catDraw()};
 const isFabric=c=>!c||c==='ผ้าไหม'||c==='ผ้ามัดหมี่'||c==='ผ้าผืน';
 opts($('#silk'),SILK);opts($('#tech'),TECH);opts($('#dye'),DYE);
 /* ลงผ้าใหม่ต้องเลือกเทคนิคการทอ: ช่องเริ่มว่าง (ไม่เลือก = บันทึกไม่ได้) */$('#tech').insertBefore(new Option('— เลือกเทคนิคการทอ —',''),$('#tech').firstChild);$('#tech').addEventListener('change',()=>markField('tech',false));
@@ -2640,7 +2643,7 @@ function patShow(target,r,j,reg){const box=$('#patAi');if(!box)return;
   const parts=reg&&reg.parts.length?`<div class="patparts">ส่วนที่คล้าย: `+reg.parts.slice(0,3).map(q=>`<b>${esc(q.pattern)}</b> ${Math.round(q.share*100)}%`).join(' · ')+(reg.parts.length?'':'')+`<small> (แบ่งผืนเป็น ${reg.cells.length} ส่วน)</small></div>`
     :reg===false?'':(!reg?'<div class="patparts patstep">กำลังดูทีละส่วน…</div>':'<div class="patparts">ดูทีละส่วนแล้วยังไม่เห็นลายที่ระบบรู้จักชัดๆ</div>');
   box.innerHTML=`<span class="lbl">ระบบคิดว่า${near}${why?' · '+why:''}</span>`+opts.map((x,i)=>`<button type="button" class="${i?'':'top'}" data-p="${esc(x.pattern)}"><b>${esc(x.pattern)}</b>${x.p!=null?' '+pctTxt(x.p):''}</button>`).join('')+parts;
-  const inp=$('#pattern'),v=inp.value.trim();if(cur===target&&(!v||(target.patAuto&&v===target.patAuto))){inp.value=j.pattern;target.patAuto=j.pattern;inp.dataset.ai='1'}}
+  /* ไม่ใส่ชื่อลายให้เอง: แสดงเป็นปุ่มแนะนำ ให้คนกดเลือกเอง */}
 $('#patAi').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;$('#pattern').value=b.dataset.p;$('#pattern').dataset.ai='';$('#pattern').dispatchEvent(new Event('input'))};
 /* จำแนกหมวดสินค้า: เทียบกับสินค้าที่ร้านบันทึกไว้ (ความจำในร้าน) ถ้ายังไม่มั่นใจให้ AI ช่วยดู */
 let catMem=[],catMemP=null;
