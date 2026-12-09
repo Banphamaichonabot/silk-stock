@@ -145,6 +145,34 @@ async def main():
         await pg.set_viewport_size({'width':390,'height':800}); await pg.wait_for_timeout(300); await pg.screenshot(path='/tmp/nc/stk_mob.png',clip={'x':0,'y':0,'width':390,'height':520})
         ok(not errs,'ค้นหา: ไม่มี error',errs); await pg.context.close()
     except Exception as e: ok(False,'ค้นหา',repr(e))
+    # พิมพ์ป้าย: รหัสค้างในเครื่อง + พิมพ์ซ้ำรหัสเดิม
+    try:
+        PI=[{"id":"A-110","code":"A-110","price":2590,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"ลายนาค","color_main":"ม่วงอ่อน","category":"ผ้าไหม","tech":"มัดหมี่ 3 ตะกอ","created_at":"2026-12-09"}]
+        class M4(Mock):
+            async def h(s,route):
+                b2=json.loads(route.request.post_data or '{}'); s.calls.append(b2); a=b2.get('action')
+                if a=='list': return await route.fulfill(status=200,content_type='application/json',body=json.dumps({"items":PI,"sales":[],"patterns":[]}))
+                if a=='tagpeek': return await route.fulfill(status=200,content_type='application/json',body=json.dumps({"next":"A-208","used":207}))
+                if a=='tagreserve': return await route.fulfill(status=200,content_type='application/json',body=json.dumps({"codes":["A-208"],"next":"A-209"}))
+                return await route.fulfill(status=200,content_type='application/json',body='{"ok":true}')
+        m=M4(); m.calls=[]; pg,errs,dl=await page(b,m)
+        await pg.evaluate("localStorage.setItem('silkPP',JSON.stringify({next:'A-591',kind:'re'}))"); await pg.reload(); await pg.wait_for_timeout(1500)
+        await tab(pg,'tag'); await pg.wait_for_timeout(800)
+        v=await pg.input_value('#ppCode'); ok(v=='A-208','รหัสค้างในเครื่อง (A-591) ถูกแก้เป็นรหัสถัดไปจริง',v)
+        ok(await pg.get_attribute('[data-ppkind="code"]','aria-selected')=='true','เปิดหน้ามาเป็นโหมดรหัสใหม่เสมอ')
+        await pg.click('[data-ppkind="re"]'); await pg.fill('#ppCode','A-110'); await pg.wait_for_timeout(200)
+        ok(await pg.input_value('#ppPrice')=='2590','พิมพ์ซ้ำ: ดึงราคาจากคลังให้', await pg.input_value('#ppPrice'))
+        await pg.fill('#ppPrice','2790'); await pg.wait_for_timeout(200)
+        t=await pg.evaluate("document.getElementById('ppRe').textContent"); ok('ไม่ตรงกับในคลัง' in t and await pg.locator('[data-reedit]').count()==1,'ราคาไม่ตรงคลัง เตือน + ปุ่มแก้ในคลัง',t)
+        n0=len([c for c in m.calls if c.get('action')=='tagreserve'])
+        await pg.click('#ppPrint'); await pg.wait_for_timeout(500)
+        n1=len([c for c in m.calls if c.get('action')=='tagreserve']); sheet=await pg.evaluate("document.getElementById('ppSheet').textContent")
+        ok(n1==n0 and 'A-110' in sheet and '2,790' in sheet,'พิมพ์ซ้ำไม่จองรหัสใหม่ พิมพ์รหัสเดิมราคาใหม่',[n0,n1,sheet[:40]])
+        await pg.fill('#ppCode','A-300'); await pg.wait_for_timeout(200)
+        ok(await pg.is_disabled('#ppPrint') and 'ยังไม่เคยใช้' in await pg.evaluate("document.getElementById('ppRe').textContent"),'รหัสที่ยังไม่เคยใช้ พิมพ์ซ้ำไม่ได้')
+        await pg.click('[data-ppkind="code"]'); v=await pg.input_value('#ppCode'); ok(v=='A-208' and not await pg.is_disabled('#ppPrint'),'กลับโหมดรหัสใหม่ ได้รหัสถัดไปคืน',v)
+        ok(not errs,'พิมพ์ซ้ำ: ไม่มี error',errs); await pg.context.close()
+    except Exception as e: ok(False,'พิมพ์ซ้ำ',repr(e))
     # หาผืนที่ยังกรอกไม่ครบ + แก้ทีละผืนต่อกัน
     try:
         MI=[{"id":"D-1","code":"D-1","price":2500,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"","color_main":"แดง","category":"ผ้าไหม","size":"1 × 1.8 ม.","tech":"มัดหมี่ 3 ตะกอ","created_at":"2026-12-05"},
