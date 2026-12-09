@@ -147,9 +147,9 @@ async def main():
     except Exception as e: ok(False,'ค้นหา',repr(e))
     # หาผืนที่ยังกรอกไม่ครบ + แก้ทีละผืนต่อกัน
     try:
-        MI=[{"id":"D-1","code":"D-1","price":2500,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"","color_main":"แดง","category":"ผ้าไหม","tech":"มัดหมี่ 3 ตะกอ","created_at":"2026-12-05"},
-            {"id":"D-2","code":"D-2","price":2600,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"ลายนาค","color_main":"แดง","category":"ผ้าไหม","tech":"มัดหมี่ 3 ตะกอ","created_at":"2026-12-04"},
-            {"id":"D-3","code":"D-3","price":2700,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"","color_main":"","category":"ผ้าไหม","tech":"ไม่ระบุ","created_at":"2026-12-03"}]
+        MI=[{"id":"D-1","code":"D-1","price":2500,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"","color_main":"แดง","category":"ผ้าไหม","size":"1 × 1.8 ม.","tech":"มัดหมี่ 3 ตะกอ","created_at":"2026-12-05"},
+            {"id":"D-2","code":"D-2","price":2600,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"ลายนาค","color_main":"แดง","category":"ผ้าไหม","size":"1 × 1.8 ม.","tech":"มัดหมี่ 3 ตะกอ","created_at":"2026-12-04"},
+            {"id":"D-3","code":"D-3","price":2700,"qty":1,"status":"ready","img_path":"a.jpg","extra_paths":[],"pattern":"","color_main":"","category":"ผ้าไหม","size":"1 × 1.8 ม.","tech":"ไม่ระบุ","created_at":"2026-12-03"}]
         class M3(Mock):
             async def h(s,route):
                 b2=json.loads(route.request.post_data or '{}')
@@ -161,14 +161,14 @@ async def main():
             await route.fulfill(status=200,content_type='application/json',body=json.dumps({"costs":{"D-2":1500}} if b2.get('action')=='costs' else {"ok":True,"log":[]}))
         await pg.route("**/functions/v1/silk-log",lg); await pg.reload(); await pg.wait_for_timeout(2500); await tab(pg,"stock")
         C="[...document.querySelectorAll('#cards [data-card]')].map(e=>e.dataset.card)"
-        cnt=await pg.evaluate("[...document.querySelectorAll('#missCk .mk')].map(e=>e.textContent.trim())")
-        ok(any('ยังไม่มีชื่อลาย 2' in x for x in cnt) and any('ยังไม่มีต้นทุน 2' in x for x in cnt) and any('ยังไม่มีเทคนิคการทอ 1' in x for x in cnt),'นับผืนที่ขาดแต่ละข้อ',cnt)
-        await pg.click('#missBox summary'); await pg.click('[data-miss=pattern]'); await pg.wait_for_timeout(300)
+        cnt=await pg.evaluate("[...document.querySelectorAll('#missCk .mk')].map(e=>e.textContent.replace(/\\s+/g,''))")
+        ok(not any(x.startswith('ขนาด') for x in cnt) and any(x=='ชื่อลาย2' for x in cnt) and any(x=='ต้นทุน2' for x in cnt) and any(x=='เทคนิคการทอ1' for x in cnt),'นับผืนที่ขาดแต่ละข้อ',cnt)
+        await pg.click('#missBox summary'); await pg.click('label:has([data-miss=pattern])'); await pg.wait_for_timeout(300)
         r=await pg.evaluate(C); ok(r==['D-1','D-3'],'ติ๊กยังไม่มีชื่อลาย',r)
         mz=await pg.evaluate("document.querySelector('#cards .mz').textContent"); ok('ชื่อลาย' in mz,'การ์ดบอกว่าขาดอะไร',mz)
-        await pg.click('[data-miss=tech]'); await pg.wait_for_timeout(300); r=await pg.evaluate(C); ok(r==['D-1','D-3'],'ติ๊กหลายข้อ = ขาดข้อใดข้อหนึ่ง',r)
-        await pg.click('[data-miss=pattern]'); await pg.wait_for_timeout(300); r=await pg.evaluate(C); ok(r==['D-3'],'เหลือแค่เทคนิค',r)
-        await pg.click('[data-miss=pattern]'); await pg.wait_for_timeout(300); await pg.locator('#missBox').screenshot(path='/tmp/nc/missbox.png')
+        await pg.click('label:has([data-miss=tech])'); await pg.wait_for_timeout(300); r=await pg.evaluate(C); ok(r==['D-1','D-3'],'ติ๊กหลายข้อ = ขาดข้อใดข้อหนึ่ง',r)
+        await pg.click('label:has([data-miss=pattern])'); await pg.wait_for_timeout(300); r=await pg.evaluate(C); ok(r==['D-3'],'เหลือแค่เทคนิค',r)
+        await pg.click('label:has([data-miss=pattern])'); await pg.wait_for_timeout(300); await pg.locator('#missBox').screenshot(path='/tmp/nc/missbox.png')
         await pg.click('#missGo'); await pg.wait_for_timeout(700)
         rb=await pg.evaluate("document.querySelector('#runBar').textContent"); sv=await pg.evaluate("document.querySelector('#save').textContent")
         ok('1 / 2' in rb and 'ชื่อลาย' in rb and sv=='บันทึก แล้วไปผืนถัดไป','แก้ทีละผืน: แถบบอกลำดับและที่ขาด',[rb,sv])

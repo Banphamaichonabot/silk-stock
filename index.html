@@ -457,10 +457,15 @@ dialog::backdrop{background:#0008}
 .selll .si button{width:40px;min-height:40px;padding:0;flex:0 0 auto}.selll .si .sn{display:block;margin-top:4px;color:var(--ink)}.selll .si .sn select{min-height:34px;padding:0 8px;width:auto;font-size:15px}.selll .si button.alt{width:auto;padding:0 10px;font-size:13px}
 .selll .ch{padding:10px;border-radius:12px;background:var(--bg);font-size:14px}.selll .ch .row{gap:6px;margin-top:6px;flex-wrap:wrap}
 .sellgo{width:100%;min-height:50px;margin-top:14px;font-size:17px}
-.missbox .mb{padding:0 0 14px}.mks{display:flex;flex-wrap:wrap;gap:8px}
-.mk{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;background:var(--bg);font-size:14px;cursor:pointer;user-select:none}
-.mk input{width:18px;height:18px;margin:0;accent-color:var(--red2)}.mk small{color:var(--mut)}.mk.on{background:var(--ink);color:#fff}.mk.on small{color:#ffffffb0}
-.missbox .row{gap:8px;margin:12px 0 8px;flex-wrap:wrap}.missbox #missN{font-weight:600;color:var(--red2);margin-left:6px}
+.missbox summary>span{font-weight:600}.missbox #missN{margin-left:auto;color:var(--red2);font-weight:600}
+.missbox .mb{padding:2px 0 14px;border-top:1px solid #0000000f}.missbox .mhd{margin:12px 0 10px;font-size:13px;color:var(--mut)}
+.mks{display:flex;flex-wrap:wrap;gap:6px}
+.mk{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;background:var(--bg);font-size:14px;cursor:pointer;user-select:none;transition:background .15s}
+.mk input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.mk:focus-within{outline:2px solid var(--red2);outline-offset:2px}
+.mk small{min-width:22px;padding:1px 6px;border-radius:999px;background:#0000000d;color:var(--mut);font-size:12px;text-align:center}
+.mk.on{background:var(--ink);color:#fff}.mk.on small{background:#ffffff26;color:#fff}.mk.on::before{content:'';width:10px;height:6px;margin:-3px 0 0 -2px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.missbox .mact{display:flex;align-items:center;gap:16px;margin-top:14px}.missbox .mact .pri{min-height:42px;padding:0 20px}
+.crange+.crange,.crange+.costsum{margin-top:10px}#codeRange+#costSum,#missBox+#codeRange{margin-top:10px}
 .c .mz{display:block;color:#c25a00;font-size:12.5px;font-weight:600;margin-bottom:2px}
 .runbar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;margin-bottom:12px;border-radius:12px;background:#fff4e5;color:#7a3e00;font-size:14px}
 .runbar b{font-size:15px}.runbar .linkbtn{margin-left:auto}
@@ -475,9 +480,9 @@ dialog::backdrop{background:#0008}
     <button type="button" id="selBtn" class="selbtn" aria-pressed="false" title="เลือกหลายรายการเพื่อดาวน์โหลดรูป"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> เลือก</button>
     <button type="button" id="sellBtn" class="selbtn sellbtn" title="ถ่ายป้ายหรือพิมพ์รหัส เพื่อเปลี่ยนเป็นขายแล้ว"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg> ปิดการขาย</button>
   </div>
-  <details id="missBox" class="crange missbox"><summary><span>หาผืนที่ยังกรอกไม่ครบ <b id="missN"></b></span></summary><div class="mb"><div id="missCk" class="mks"></div>
-    <div class="row"><button type="button" id="missGo" class="pri" hidden>แก้ทีละผืน</button><button type="button" id="missClr" hidden>ล้างที่ติ๊ก</button></div>
-    <small class="note">ติ๊กได้หลายข้อ จะแสดงผืนที่ยังขาดอย่างน้อยหนึ่งข้อ ใช้ร่วมกับช่องค้นหา สถานะ และช่วงราคาได้ กด "แก้ทีละผืน" แล้วบันทึกจะไปผืนถัดไปเอง</small></div></details>
+  <details id="missBox" class="crange missbox"><summary><span>ข้อมูลที่ยังกรอกไม่ครบ</span><b id="missN"></b></summary><div class="mb">
+    <p class="mhd">เลือกช่องที่ยังว่าง (เลือกหลายข้อ = ขาดข้อใดข้อหนึ่ง)</p><div id="missCk" class="mks"></div>
+    <div class="mact" id="missAct" hidden><button type="button" id="missGo" class="pri">แก้ทีละผืน</button><button type="button" id="missClr" class="linkbtn">ล้างที่เลือก</button></div></div></details>
   <details id="codeRange" class="crange hide"><summary></summary><div class="crb"></div></details>
   <div id="costSum" class="costsum hide"></div>
   <div id="cards" class="cards"></div>
@@ -2320,9 +2325,11 @@ const MISS=[['pattern','ชื่อลาย',it=>!it.pattern,'pattern'],['cost
 let missOn=new Set();try{missOn=new Set(JSON.parse(localStorage.getItem('silkMiss')||'[]').filter(k=>MISS.some(m=>m[0]===k)))}catch(_){}
 const missOf=it=>MISS.filter(m=>missOn.has(m[0])&&m[2](it));
 function renderMiss(pool){const box=$('#missCk');if(!box)return;
-  box.innerHTML=MISS.map(([k,l,f])=>{const n=pool.filter(f).length;return `<label class="mk${missOn.has(k)?' on':''}"><input type="checkbox" data-miss="${k}"${missOn.has(k)?' checked':''}>ยังไม่มี${esc(l)} <small>${n}</small></label>`}).join('');
-  const act=missOn.size>0;$('#missClr').hidden=!act;$('#missGo').hidden=!act||!lastList.length;$('#missGo').textContent=`แก้ทีละผืน (${lastList.length})`;
-  $('#missN').textContent=act?`ติ๊กไว้ ${missOn.size} ข้อ · ${lastList.length} ผืน`:'';if(act)$('#missBox').open=true}
+  /* ข้อที่ไม่มีผืนไหนขาดเลย ไม่ต้องโชว์ (ยกเว้นติ๊กค้างไว้) */
+  const L=MISS.map(([k,l,f])=>({k,l,n:pool.filter(f).length})).filter(x=>x.n||missOn.has(x.k));
+  box.innerHTML=L.length?L.map(({k,l,n})=>`<label class="mk${missOn.has(k)?' on':''}"><input type="checkbox" data-miss="${k}"${missOn.has(k)?' checked':''}><span>${esc(l)}</span><small>${n}</small></label>`).join(''):'<span class="note">ทุกผืนกรอกครบแล้ว</span>';
+  const act=missOn.size>0;$('#missAct').hidden=!act;$('#missGo').disabled=!lastList.length;$('#missGo').textContent=`แก้ทีละผืน (${lastList.length})`;
+  $('#missN').textContent=act?`${lastList.length} ผืน`:'';$('#missBox').classList.toggle('act',act);if(act)$('#missBox').open=true}
 /* แก้ต่อกันทีละผืน: เก็บลำดับรายการตอนเริ่ม (แก้ครบแล้วผืนจะหลุดจากรายการ แต่ลำดับยังเดินต่อได้) */
 let run=null;
 function runStart(ids,i=0){run={ids,i};const it=items.find(x=>x.id===ids[i]);if(it)openItem(it)}
