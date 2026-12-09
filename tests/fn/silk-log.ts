@@ -23,16 +23,14 @@ function clean(e: any) {
   if (e.shot) { const d = new Date(String(e.shot)); if (!isNaN(+d)) ev.shot = d.toISOString(); }
   return ev;
 }
-const WK = "works/index.json";
 type Work = { id: string; img: string; th: string; w: number; h: number; cap: string; t: string };
+// รายการผลงานเก็บใน settings key "works" (bucket รับเฉพาะไฟล์รูป)
 async function wkList(): Promise<Work[]> {
-  const { data } = await sb.storage.from("silk").download(WK);
-  if (!data) return [];
-  try { const j = JSON.parse(await data.text()); return Array.isArray(j.works) ? j.works : []; } catch { return []; }
+  const { data } = await sb.from("settings").select("value").eq("key", "works").maybeSingle();
+  return Array.isArray(data?.value) ? data!.value : [];
 }
 async function wkSave(l: Work[]) {
-  const body = new Blob([JSON.stringify({ updated: new Date().toISOString(), works: l })], { type: "application/json" });
-  const { error } = await sb.storage.from("silk").upload(WK, body, { upsert: true, contentType: "application/json", cacheControl: "30" });
+  const { error } = await sb.from("settings").upsert({ key: "works", value: l });
   return !error;
 }
 const b64 = (s: unknown) => { const m = String(s ?? "").replace(/^data:image\/\w+;base64,/, ""); if (!m || m.length > 4_000_000) return null; try { const u = Uint8Array.from(atob(m), (c) => c.charCodeAt(0)); return u.length > 100 && u[0] === 0xff && u[1] === 0xd8 ? u : null; } catch { return null; } };
@@ -51,6 +49,12 @@ async function works(b: any) {
     if (!(await wkSave(l))) return out({ error: "db" }, 500);
     return out({ ok: true, works: l });
   }
+  if (b.action === "works_gc") { // ลบรูปใน works/ ที่ไม่อยู่ในรายการแล้ว
+    const { data } = await sb.storage.from("silk").list("works", { limit: 1000 });
+    const keep = new Set(l.flatMap((x) => [x.img, x.th])), gone = (data ?? []).map((f: any) => "works/" + f.name).filter((p: string) => !keep.has(p));
+    if (gone.length) await sb.storage.from("silk").remove(gone);
+    return out({ ok: true, removed: gone.length });
+  }
   const id = wid(b.wid), i = l.findIndex((x) => x.id === id); if (i < 0) return out({ error: "notfound" }, 404);
   if (b.action === "works_cap") l[i].cap = txt(b.cap, 120);
   else if (b.action === "works_move") { const j = i + (Number(b.dir) < 0 ? -1 : 1); if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; }
@@ -62,15 +66,17 @@ async function works(b: any) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return out({ error: "method" }, 405);
-  if (!pinOk(req.headers.get("x-shop-pin"))) return out({ error: "pin" }, 401);
   let b: any = {}; try { b = await req.json(); } catch { return out({ error: "bad json" }, 400); }
+  // หน้าร้านอ่านรายการผลงานได้โดยไม่ต้องใช้ PIN (อ่านอย่างเดียว)
+  if (b.action === "works_pub") { const l = await wkList(); return new Response(JSON.stringify({ works: l.map(({ id, img, th, w, h, cap }) => ({ id, img, th, w, h, cap })) }), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } }); }
+  if (!pinOk(req.headers.get("x-shop-pin"))) return out({ error: "pin" }, 401);
   // ต้นทุนของทุกผืน (เห็นเฉพาะหน้าคลัง)
   if (b.action === "costs") {
     const { data } = await sb.from("items").select("id,cost").not("cost", "is", null).limit(5000);
     const m: Record<string, number> = {}; for (const r of data ?? []) m[r.id] = r.cost;
     return out({ costs: m });
   }
-  // รีวิวงานที่ร้าน (ผลงานตัดชุด): รูปเก็บที่ storage silk/works/ และรายการที่ works/index.json (หน้าร้านอ่านไฟล์นี้ตรง ๆ)
+  // รีวิวงานที่ร้าน (ผลงานตัดชุด): รูปเก็บที่ storage silk/works/ รายการเก็บใน settings "works" หน้าร้านอ่านผ่าน works_pub
   if (String(b.action || "").startsWith("works")) return await works(b);
   const id = cleanId(b.id); if (!id) return out({ error: "id" }, 400);
   const { data: it } = await sb.from("items").select("created_at,updated_at,log").eq("id", id).maybeSingle();
