@@ -1475,18 +1475,21 @@ $('#loginForm').onsubmit=async e=>{e.preventDefault();pin=$('#pinIn').value.trim
   try{const r=await api('login');AI=!!r.ai;try{localStorage.setItem('silkPin',pin)}catch(_){}$('#login').classList.add('hide');$('#pinIn').value='';applyAI();load()}
   catch(err){if(err.code!=='pin')$('#loginSt').textContent='เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต'}};
 /* ===== สีผ้า: อ่านสีหลักจากรูป แล้วจับคู่กับชื่อสีของร้าน (32 สี) + จำจากที่ร้านเลือกจริง ===== */
-const COLORS=[['ดำ','#171718'],['กรม','#0f1725'],['น้ำตาล','#342922'],['เทาอ่อน','#9ba0b5'],['ขาว','#f2f2f2'],['เหลืองอ่อน','#cbc78a'],['เหลือง','#dace32'],['ทองอ่อน','#b89851'],
-  ['ทอง','#ad7f32'],['ชา','#793926'],['ส้มอ่อน','#d68a39'],['ส้ม','#e57a3e'],['โอล์ดโรสอ่อน','#e2c5bf'],['แดง','#bc202e'],['แดงเข้ม','#7b1626'],['ชมพูอ่อน','#d6b0cb'],['ชมพู','#e972ac'],['ชมพูเข้ม','#c52782'],
-  ['ม่วงแดง','#4a1e38'],['ม่วงอ่อน','#7050a2'],['ม่วงเข้ม','#26184d'],['ม่วงกะปิ','#724164'],['ฟ้าอ่อน','#93b8ce'],['ฟ้า','#1aa0d6'],['ฟ้าน้ำทะเล','#107d9e'],['น้ำเงิน','#204498'],
-  ['เขียวมิ้นท์อ่อน','#98d1c8'],['เขียวมิ้นท์','#1c9189'],['เขียวอ่อน','#44a74b'],['เขียว','#0f824e'],['เขียวเข้ม','#14332e'],['เขียวตอง','#959f3d']];
+/* สีที่คนเรียกกันในผ้าไหมชนบท (อิงตารางไหมร้านบุญดี 64 สี รวมสีที่ใกล้กันมากเหลือ 34 สี)
+   [ชื่อ, สีโชว์ (ตามตารางไหม), สีที่ใช้เทียบ (ปรับให้ตรงกับสีผ้าที่ถ่ายรูปจริง ซึ่งจะทึบและมืดกว่าสีไหมในตาราง)] */
+const COLORS=[['ดำ','#1e2130','#27272b'],['เทา','#848e9d','#807d85'],['ครีม','#f6efcf','#f6efcf'],['กรมท่า','#242647','#2c2d48'],['น้ำเงิน','#3338b8','#24378c'],['ฟ้า','#2d67c7','#385da9'],['ฟ้าอ่อน','#93b8ce','#7c98aa'],['น้ำทะเล','#2a7fa8','#336f90'],['เขียวมรกต','#278b8e','#30797b'],['เขียวมิ้นท์','#98d1c8','#7eaba4'],['เขียวหัวเป็ด','#2f5f45','#335843'],['เขียว','#2e9450','#33804a'],['เขียวตอง','#9cb836','#9d8c3f'],['เขียวขี้ม้า','#7a7d55','#6b6e4e'],['เหลืองอ่อน','#e9df9a','#bcb47e'],['เหลือง','#ffcb1c','#cfa523'],['เหลืองทอง','#ffa02e','#d1852e'],['ทอง','#bf923d','#a17c3a'],['ทองอ่อน','#b8a173','#a08f6e'],['ส้ม','#f07536','#c86634'],['น้ำตาล','#673f40','#603f40'],['ชา','#7a3a28','#492937'],['แดง','#f92039','#d22f37'],['แดงครั่ง','#d42240','#b62f3d'],['เลือดหมู','#9e2640','#8c2f3f'],['ม่วงแดง','#5e2140','#6b3251'],['ชมพูอ่อน','#f4b6cf','#baa4d7'],['ชมพู','#f0659f','#c75a87'],['บานเย็น','#d8237f','#7d168c'],['โอรส','#f2737f','#c9656d'],['โอล์ดโรส','#dcaaa3','#b58d88'],['ม่วงกะปิ','#8a4a6e','#945c93'],['ม่วงอ่อน','#7a5ab0','#6a57a4'],['ม่วงเข้ม','#2b1d52','#413054']];
+/* ชื่อเก่า/ชื่อเรียกอื่น → ชื่อในตาราง (ของที่บันทึกไว้ก่อนยังค้นเจอ และสีที่ร้านเคยสอนก็ยังใช้ได้) */
+const C_ALIAS={"เทาอ่อน": "เทา", "ตะกั่ว": "เทา", "ขาว": "ครีม", "งาช้าง": "ครีม", "กรม": "กรมท่า", "น้ำเงินแก่": "น้ำเงิน", "น้ำเงินสด": "น้ำเงิน", "คราม": "น้ำเงิน", "ฟ้าน้ำทะเล": "น้ำทะเล", "เขียวมิ้นท์": "เขียวมรกต", "มรกต": "เขียวมรกต", "เขียวมิ้นท์อ่อน": "เขียวมิ้นท์", "มิ้นท์": "เขียวมิ้นท์", "เขียวเข้ม": "เขียวหัวเป็ด", "เขียวแก่": "เขียวหัวเป็ด", "เขียวอ่อน": "เขียว", "เขียวสด": "เขียว", "เขียวกลาง": "เขียว", "เขียวตองอ่อน": "เขียวตอง", "ขี้ม้า": "เขียวขี้ม้า", "แก่นขนุน": "เขียวขี้ม้า", "เหลืองสด": "เหลือง", "เหลืองไข่": "เหลืองทอง", "ส้มอ่อน": "ส้ม", "ส้มแก่": "ส้ม", "ระกำทอง": "ส้ม", "น้ำตาลแก่": "น้ำตาล", "แดงสด": "แดง", "เลือดนก": "แดง", "ครั่ง": "แดงครั่ง", "แดงเข้ม": "เลือดหมู", "เม็ดมะขาม": "ม่วงแดง", "พลัม": "ม่วงแดง", "กุหลาบ": "ชมพู", "ชมพูเข้ม": "บานเย็น", "โอโรส": "โอรส", "โอล์ดโรสอ่อน": "โอล์ดโรส", "กะปิ": "ม่วงกะปิ", "ม่วง": "ม่วงอ่อน", "ม่วงสด": "ม่วงอ่อน", "ดอกอัญชัน": "ม่วงอ่อน", "เทาเข้ม": "ดำ", "มะปราง": "โอรส", "พีช": "โอรส", "มะกอก": "เขียวขี้ม้า", "เขียวมะกอก": "เขียวขี้ม้า", "โอลด์โรส": "โอล์ดโรส", "ชมพูโอรส": "โอล์ดโรส", "มิ้น": "เขียวมิ้นท์", "ทะเล": "น้ำทะเล", "น้ำตาลเข้ม": "ชา", "ม่วงพลัม": "ม่วงแดง", "ไวน์": "เลือดหมู"};
+const cNorm=n=>C_ALIAS[n]||n;
 function rgb2lab(r,g,b){const f=c=>{c/=255;return c>.04045?Math.pow((c+.055)/1.055,2.4):c/12.92};const R=f(r),G=f(g),B=f(b);
   let x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(R*.0193+G*.1192+B*.9505)/1.08883;const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
   x=h(x);y=h(y);z=h(z);return [116*y-16,500*(x-y),200*(y-z)]}
-const PAL=COLORS.map(([n,h])=>({n,h,lab:rgb2lab(parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16))}));
+const hex2lab=h=>rgb2lab(parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16));
+/* lab = ใช้อ่านสีจากรูป, slab = สีตามชื่อ (ใช้หา "สีใกล้เคียง" ตอนค้น) */
+const PAL=COLORS.map(([n,h,m])=>({n,h,lab:hex2lab(m),slab:hex2lab(h)}));
 /* ค้นหาในคลัง: ค้นได้ทุกช่อง (รหัส ลาย สี ชนิดไหม เทคนิค สีย้อม ขนาด ที่มา ตำหนิ ข้อความโพสต์ ฯลฯ) พิมพ์ติดกันหรือเว้นวรรคก็ได้
    คำที่ลูกค้าชอบถาม: 2/3 ตะกอ ไหมจุล ไหมบ้าน สีธรรมชาติ สีเคมี ชุด ลดราคา ตำหนิ และราคา (ไม่เกิน3000, 2000-3000, >2500)
    ค้นสี: แสดงสีนั้นก่อน แล้วแยกส่วน "สีใกล้เคียง" เรียงจากใกล้สุด (วัดระยะสีแบบ Lab) */
-const C_ALIAS={'ม่วง':'ม่วงอ่อน','เลือดหมู':'แดงเข้ม','ครั่ง':'แดงเข้ม','แดงครั่ง':'แดงเข้ม','บานเย็น':'ชมพูเข้ม','ครีม':'ขาว','งาช้าง':'ขาว','กรมท่า':'กรม','โอรส':'ส้มอ่อน','มะปราง':'ส้มอ่อน','พีช':'ส้มอ่อน','คราม':'น้ำเงิน','เทา':'เทาอ่อน','เทาเข้ม':'ดำ','ขี้ม้า':'เขียวตอง','เขียวขี้ม้า':'เขียวตอง','มะกอก':'เขียวตอง','เขียวมะกอก':'เขียวตอง','กะปิ':'ม่วงกะปิ','เหลืองทอง':'ทอง','โอลด์โรส':'โอล์ดโรสอ่อน','โอล์ดโรส':'โอล์ดโรสอ่อน','ชมพูโอรส':'โอล์ดโรสอ่อน','มิ้นท์':'เขียวมิ้นท์','มิ้น':'เขียวมิ้นท์','ทะเล':'ฟ้าน้ำทะเล','น้ำตาลเข้ม':'ชา','ม่วงพลัม':'ม่วงแดง','พลัม':'ม่วงแดง','ไวน์':'แดงเข้ม'};
 const S_SYN={'สองตะกอ':'2ตะกอ','สามตะกอ':'3ตะกอ','ธรรมชาติ':'ธรรมชาติ','เคมี':'สีเคมี'};
 const S_FLAGS={'ชุด':it=>(it.qty||1)>1,'ลดราคา':it=>!!promoPrice(it),'โปร':it=>!!promoPrice(it),'ตำหนิ':it=>!!String(it.flaw||'').trim(),'มีตำหนิ':it=>!!String(it.flaw||'').trim()};
 const sNorm=t=>String(t||'').toLowerCase().replace(/\s+/g,'').replace(/^สี(?=.)/,'');
@@ -1504,9 +1507,9 @@ function sHay(it){return sNorm([it.code,it.pattern,it.category,it.subtype,it.det
 function searchItems(q,pool){const T=sTokens(q),cols=T.filter(x=>x.color),rest=T.filter(x=>!x.color);
   const base=pool.filter(it=>{const h=sHay(it),pr=promoPrice(it)||it.price||0;return rest.every(x=>x.price?pr>=x.price[0]&&pr<=x.price[1]:x.flag?x.flag(it):h.includes(x.t)||(/^\d+$/.test(x.t)&&pr===+x.t))});
   if(!cols.length)return {exact:base,near:[],cols:[]};
-  const fam=(it,c)=>[it.color_main,it.color_sub].some(n=>{n=sNorm(n);return n&&(n===c.color||n.startsWith(c.color)||n===c.pal.n||n.startsWith(c.pal.n)||(C_ALIAS[c.color]&&n.includes(c.color)))});
+  const fam=(it,c)=>[it.color_main,it.color_sub].some(n=>{n=cNorm(sNorm(n));return n&&(n===c.color||n.startsWith(c.color)||n===c.pal.n||n.startsWith(c.pal.n)||(C_ALIAS[c.color]&&n.includes(c.color)))});
   const exact=base.filter(it=>cols.every(c=>fam(it,c)));
-  const near=base.filter(it=>!exact.includes(it)).map(it=>{const p=palOf(it.color_main),p2=palOf(it.color_sub);const d=Math.max(...cols.map(c=>Math.min(p?dE(p.lab,c.pal.lab):1e9,p2?dE(p2.lab,c.pal.lab)+6:1e9)));return {it,d}}).filter(x=>x.d<58).sort((a,b)=>a.d-b.d).map(x=>x.it);
+  const near=base.filter(it=>!exact.includes(it)).map(it=>{const p=palOf(it.color_main),p2=palOf(it.color_sub);const d=Math.max(...cols.map(c=>Math.min(p?dE(p.slab,c.pal.slab):1e9,p2?dE(p2.slab,c.pal.slab)+6:1e9)));return {it,d}}).filter(x=>x.d<58).sort((a,b)=>a.d-b.d).map(x=>x.it);
   return {exact,near,cols}}
 const dE=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 /* สีผ้า = สีพื้น ไม่ใช่สีลาย
@@ -1531,13 +1534,17 @@ async function detectColor(blob){const u=URL.createObjectURL(blob);try{const i=a
     while(sp){const q=st[--sp];sz++;const x=q%W,y=(q-x)/W;
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const r=Y*W+X;if(!seen[r]&&lab[r]===k){seen[r]=1;st[sp++]=r}}}
     modes[k].cnt+=sz;if(sz>modes[k].big)modes[k].big=sz}
-  const ok=modes.filter(m=>m.cnt>N*.06);if(!ok.length)return null;
+  /* รูปเสื้อผ้ามักติดผนังขาวเป็นผืนใหญ่ ถ้ามีสีอื่นเป็นผืนพอสมควร ให้ข้ามสีขาวเทาๆ ไป */
+  let ok=modes.filter(m=>m.cnt>N*.06);if(!ok.length)return null;const nb=ok.filter(m=>!isWall(m.c));if(nb.length)ok=nb;
   const top=ok.sort((a,b)=>b.big-a.big)[0],L=top.c.map(x=>Math.round(x*10)/10);return {lab:L,...nameColor(L)}}finally{URL.revokeObjectURL(u)}}
 /* ตั้งชื่อสี: ดูจากที่ร้านเคยเลือกให้สีใกล้ๆ กันก่อน ถ้ายังไม่เคย ใช้สีมาตรฐานที่ใกล้ที่สุด */
 let sharedC=[];try{sharedC=JSON.parse(localStorage.getItem('silkColorsShared')||'[]')}catch(_){}
 const CRE=/^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?\|.{1,30}$/;
-const parseC=s=>{const [v,n]=s.split('|');const lab=v.split(',').map(Number);return {lab,n}};
-function nameColor(lab){const votes={};let near=0;for(const s of [...sharedC,...lsGetC()].map(parseC)){const dd=dE(lab,s.lab);if(dd<14){votes[s.n]=(votes[s.n]||0)+1/(1+dd);near++}}
+const parseC=s=>{const [v,n]=s.split('|');const lab=v.split(',').map(Number);return {lab,n:cNorm(n)}};
+const isWall=l=>l[0]>78&&Math.hypot(l[1],l[2])<10;
+/* สีที่สอนไว้แต่จริงๆ เป็นผนังขาว (ชื่อไม่ใช่สีขาว/เทา) ไม่เอามาโหวต */
+const goodC=s=>!(isWall(s.lab)&&!['ครีม','เทา'].includes(s.n));
+function nameColor(lab){const votes={};let near=0;for(const s of [...sharedC,...lsGetC()].map(parseC).filter(goodC)){const dd=dE(lab,s.lab);if(dd<10){votes[s.n]=(votes[s.n]||0)+1/(1+dd);near++}}
   const pal=PAL.map(p=>({n:p.n,d:dE(lab,p.lab)})).sort((a,b)=>a.d-b.d);
   if(near){const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0][0];return {name:best,alt:[...new Set([...Object.keys(votes),...pal.map(p=>p.n)])].filter(n=>n!==best).slice(0,2),learned:true}}
   return {name:pal[0].n,alt:pal.slice(1,3).map(p=>p.n),learned:false}}
@@ -1547,11 +1554,11 @@ let cFlushing=false;
 async function flushColors(){const q=lsGetC();if(!q.length||cFlushing)return;cFlushing=true;let ok=false;
   try{const r=await api('colors',{add:q});if(r&&Array.isArray(r.colors)){ok=true;try{localStorage.setItem('silkColorsQ',JSON.stringify(lsGetC().slice(q.length)))}catch(_){}sharedC=r.colors.filter(x=>CRE.test(x));try{localStorage.setItem('silkColorsShared',JSON.stringify(sharedC))}catch(_){}}}catch(_){}
   finally{cFlushing=false}if(ok&&lsGetC().length)flushColors()}
-function learnColor(lab,name){if(!lab||!name||!COLORS.some(c=>c[0]===name))return;const q=lsGetC();q.push(lab.map(x=>Math.round(x*10)/10).join(',')+'|'+name);try{localStorage.setItem('silkColorsQ',JSON.stringify(q.slice(-100)))}catch(_){}flushColors()}
+function learnColor(lab,name){name=cNorm(name);if(!lab||!name||!COLORS.some(c=>c[0]===name))return;const q=lsGetC();q.push(lab.map(x=>Math.round(x*10)/10).join(',')+'|'+name);try{localStorage.setItem('silkColorsQ',JSON.stringify(q.slice(-100)))}catch(_){}flushColors()}
 let colSug=null;
 function setColor(name,det){$('#color_main').value=name||'';colSug=det||colSug;renderSw()}
-function renderSw(){const v=$('#color_main').value,sug=colSug&&cur&&cur.q&&cur.q.color===colSug?[colSug.name,...(colSug.alt||[])]:[];
-  const extra=v&&!COLORS.some(c=>c[0]===v)?[[v,'#ffffff']]:[];
+function renderSw(){const v=cNorm($('#color_main').value),sug=colSug&&cur&&cur.q&&cur.q.color===colSug?[colSug.name,...(colSug.alt||[])]:[];
+  const extra=v&&!COLORS.some(c=>c[0]===v)?[[v,'#ffffff']]:[];if(v!==$('#color_main').value)$('#color_main').value=v;
   $('#colSw').innerHTML=[...extra,...COLORS].map(([n,h])=>`<button type="button" role="radio" aria-checked="${n===v}" class="${sug.includes(n)?'sug':''}" data-col="${esc(n)}"><i style="background:${h}"></i>${esc(n)}</button>`).join('');
   const h=$('#colHint');h.textContent=cur&&cur.q&&cur.q.color&&v===cur.q.color.name?(cur.q.color.learned?'เลือกจากรูป ตามที่ร้านเคยเลือก':'เลือกจากรูป แตะสีอื่นได้ถ้าไม่ตรง'):''}
 $('#colSw').onclick=e=>{const b=e.target.closest('[data-col]');if(!b)return;const n=b.dataset.col;$('#color_main').value=n;renderSw()};
@@ -2116,7 +2123,7 @@ function applyRead(q){const t=$('#tagread');t.className='tagread';markField('cod
   if(q.color&&!$('#color_main').value)setColor(q.color.name,q.color);else renderSw();
   if(q.st==='error'||!q.read){t.classList.add('bad');t.textContent='อ่านป้ายไม่ได้ กรอกรหัสและราคาเองได้เลย';markField('code',1);markField('price',1);return}
   const r=q.read;const set=(k,v)=>{const el=$('#'+k);if(!el.value&&v!=null&&v!=='')el.value=v};
-  if(r.code)$('#code').value=r.code;if(r.price)$('#price').value=r.price;set('color_main',r.color_main);renderSw();
+  if(r.code)$('#code').value=r.code;if(r.price)$('#price').value=r.price;set('color_main',cNorm(r.color_main||''));renderSw();
   const {c,p}=readIssues(q);markField('code',c.length);markField('price',p.length);
   const notes=[...c.map(x=>'รหัส: '+x),...p.map(x=>'ราคา: '+x)];if(r.fixed)notes.push(`แก้ "${r.fixed}" เป็น ${r.code} ให้แล้ว`);if(r.note)notes.push(String(r.note));
   const ok=!c.length&&!p.length;t.classList.add(ok?'ok':'bad');
