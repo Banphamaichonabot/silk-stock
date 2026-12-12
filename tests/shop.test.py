@@ -40,6 +40,11 @@ async def page(b,mock,w=1280,h=900,init=None,url=BASE):
     pg=await b.new_page(viewport={'width':w,'height':h}); errs=[]; pg.set_default_timeout(6000)
     pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.route('**/functions/v1/silk-api',mock.h)
+    async def lg(route):  # silk-log: action shop ตอบแบบเดียวกับ silk-api (หน้าเว็บใช้ตัวนี้ก่อน)
+        b2=json.loads(route.request.post_data or '{}')
+        if b2.get('action')=='shop': return await mock.h(route)
+        await route.fulfill(status=200,content_type='application/json',body='{"works":[]}')
+    await pg.route('**/functions/v1/silk-log',lg)
     await pg.route(re.compile(r'.*(maps\.google|googleapis|gstatic|tiktok|facebook|fbcdn).*'),lambda r:r.abort())
     await pg.route(re.compile(r'.*cdn\.jsdelivr\.net.*'),lambda r:r.abort())
     await pg.route('**/qrcode.min.js',lambda r:r.fulfill(path='/tmp/pp/node_modules/qrcode-generator/qrcode.js'))
@@ -437,6 +442,22 @@ async def main():
         ok(not errs,'หมวดย่อย: ไม่มี error',errs); await pg.close(); ITEMS=keep
     except Exception as e:
         R['fail'].append('หมวดย่อย: '+str(e).split(chr(10))[0][:150])
+    # เปิดครั้งถัดไป: โชว์สินค้าที่จำไว้ทันที ไม่ต้องรอเซิร์ฟเวอร์
+    try:
+        m=Mock(); pg,errs=await page(b,m); await pg.wait_for_timeout(1500)
+        n0=await pg.evaluate("(window.__SILK_ALL||[]).filter(p=>p._stock).length")
+        async def slow(route):
+            await asyncio.sleep(4); await route.fulfill(status=200,content_type='application/json',body=json.dumps({"items":[],"i18n":{},"shop":{},"checkout":{"on":False}}))
+        await pg.unroute('**/functions/v1/silk-log'); await pg.unroute('**/functions/v1/silk-api')
+        await pg.route('**/functions/v1/silk-log',slow); await pg.route('**/functions/v1/silk-api',slow)
+        await pg.reload(); await pg.wait_for_timeout(700)
+        n1=await pg.evaluate("(window.__SILK_ALL||[]).filter(p=>p._stock).length")
+        ok(n0>0 and n1==n0,'เปิดซ้ำ: โชว์สินค้าจากที่จำไว้ทันที (ไม่รอเซิร์ฟเวอร์ 4 วิ)',[n0,n1])
+        await pg.wait_for_timeout(4500); n2=await pg.evaluate("(window.__SILK_ALL||[]).filter(p=>p._stock).length")
+        ok(n2==0,'ข้อมูลใหม่มาถึงแล้วอัปเดตตาม (ของขายหมดหายไป)',n2)
+        ok(not errs,'แคชหน้าร้าน: ไม่มี error',errs); await pg.close()
+    except Exception as e:
+        R['fail'].append('แคชหน้าร้าน: '+str(e).split(chr(10))[0][:150])
     try: await pg.close()
     except Exception: pass
     await b.close()

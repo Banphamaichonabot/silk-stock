@@ -63,11 +63,60 @@ async function works(b: any) {
   if (!(await wkSave(l))) return out({ error: "db" }, 500);
   return out({ ok: true, works: l });
 }
+
+/* ---------- หน้าร้าน: รายการสินค้าพร้อมขาย (อ่านอย่างเดียว ไม่ต้องใช้ PIN) ----------
+   กฎราคา/สต็อกเหมือน silk-api action "shop" ทุกอย่าง แต่โหลดคำแปลทั้งตารางทีเดียว
+   (ของเดิมส่งชื่อลาย/สีไทยทั้งหมดใน URL ยาว ~9KB ทำให้ client ลองใหม่หลายรอบ ช้า ~8 วิ) */
+const SHOP_COLS = "id,code,price,qty,category,subtype,detail,color_main,pattern,size,silk,tech,dye,suits,post,img_path,extra_paths,created_at";
+const PROMO_FLOOR = 0.3;
+async function salePrices() {
+  const now = new Date().toISOString();
+  const { data: pr } = await sb.from("promos").select("name,ends_at,items").eq("active", true).lte("starts_at", now).or(`ends_at.is.null,ends_at.gt.${now}`);
+  const best: Record<string, { price: number; name: string; ends: string | null }> = {};
+  for (const p of pr ?? []) for (const x of (p.items ?? []) as { id: string; price: number }[]) {
+    const v = Math.round(Number(x.price) || 0);
+    if (v > 0 && (!best[x.id] || v < best[x.id].price)) best[x.id] = { price: v, name: p.name, ends: p.ends_at };
+  }
+  return best;
+}
+function finalPrice(it: Record<string, unknown>, best: Record<string, { price: number }>) {
+  const o = Number(it.price) || 0, b = best[String(it.id)];
+  return b && b.price < o && b.price >= Math.ceil(o * PROMO_FLOOR) ? b.price : o;
+}
+async function checkoutCfg() {
+  const { data } = await sb.from("settings").select("value").eq("key", "checkout").maybeSingle();
+  const v = (data?.value ?? {}) as Record<string, unknown>;
+  return { on: !!v.on, ship: Math.max(0, Math.round(Number(v.ship) || 0)), hold: Math.min(60, Math.max(5, Math.round(Number(v.hold) || 15))), promptpay: String(v.promptpay ?? "").replace(/\D/g, "") };
+}
+async function heldQty() {
+  const now = new Date().toISOString();
+  const { data } = await sb.from("orders").select("id,items,status,expires_at").in("status", ["pending", "review"]);
+  const held: Record<string, number> = {};
+  for (const o of data ?? []) {
+    if (o.status === "pending" && o.expires_at && o.expires_at < now) continue;
+    for (const x of (o.items ?? []) as { id: string; n: number }[]) held[x.id] = (held[x.id] ?? 0) + (Number(x.n) || 0);
+  }
+  return held;
+}
+async function shopData() {
+  const [{ data, error }, { data: st }, best, cfg, held, { data: terms }] = await Promise.all([
+    sb.from("items").select(SHOP_COLS).eq("status", "ready").order("created_at", { ascending: false }).limit(500),
+    sb.from("settings").select("value").eq("key", "shop").maybeSingle(),
+    salePrices(), checkoutCfg(), heldQty(),
+    sb.from("i18n_terms").select("th,en").limit(2000),
+  ]);
+  if (error) return null;
+  const items = (data ?? []).filter((it: any) => (Number(it.qty) || 1) - (held[it.id] ?? 0) > 0).map((it: Record<string, unknown>) => { const b = best[String(it.id)], f = finalPrice(it, best); return b && f < (Number(it.price) || 0) ? { ...it, sale_price: f, sale_name: b.name, sale_ends: b.ends } : it; });
+  const want = new Set<string>(); for (const it of items as any[]) { if (it.pattern) want.add(String(it.pattern).trim()); if (it.color_main) want.add(String(it.color_main).trim()); }
+  const i18n: Record<string, string> = {}; for (const r of terms ?? []) if (want.has(r.th)) i18n[r.th] = r.en;
+  return { items, i18n, shop: st?.value ?? {}, checkout: { on: cfg.on && !!cfg.promptpay, ship: cfg.ship, hold: cfg.hold } };
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return out({ error: "method" }, 405);
   let b: any = {}; try { b = await req.json(); } catch { return out({ error: "bad json" }, 400); }
   // หน้าร้านอ่านรายการผลงานได้โดยไม่ต้องใช้ PIN (อ่านอย่างเดียว)
+  if (b.action === "shop") { const d = await shopData(); return d ? new Response(JSON.stringify(d), { headers: { ...cors, "Content-Type": "application/json" } }) : out({ error: "db" }, 500); }
   if (b.action === "works_pub") { const l = await wkList(); return new Response(JSON.stringify({ works: l.map(({ id, img, th, w, h, cap }) => ({ id, img, th, w, h, cap })) }), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } }); }
   if (!pinOk(req.headers.get("x-shop-pin"))) return out({ error: "pin" }, 401);
   // ต้นทุนของทุกผืน (เห็นเฉพาะหน้าคลัง)
